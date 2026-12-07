@@ -3,6 +3,7 @@ dist
 .output
 .vinxi
 .tanstack
+.netlify
 .env
 .env.local
 *.log
