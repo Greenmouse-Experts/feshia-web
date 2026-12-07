@@ -97,7 +97,7 @@ function LoginPage() {
         <Card className="bg-primary text-primary-foreground">
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-lg text-white">
-              <KeyRound className="h-5 w-5 text-teal-400" />
+              <KeyRound className="h-5 w-5 text-pink-400" />
               Demo Role Accounts (1-Click)
             </CardTitle>
             <CardDescription className="text-slate-300">
@@ -118,7 +118,7 @@ function LoginPage() {
                     <p className="text-sm font-semibold text-white">{u.name}</p>
                     <p className="text-xs text-slate-300">{u.email}</p>
                   </div>
-                  <Badge variant="accent" className="bg-teal-500/20 text-teal-200 border-transparent">
+                  <Badge variant="accent" className="bg-pink-500/20 text-pink-200 border-transparent">
                     {u.role}
                   </Badge>
                 </button>

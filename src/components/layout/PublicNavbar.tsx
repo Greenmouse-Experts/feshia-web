@@ -1,88 +1,221 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from '@tanstack/react-router'
-import { GraduationCap, Menu, Sparkles, X } from 'lucide-react'
+import { ChevronDown, Menu, Sparkles, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useAuth } from '@/store/authStore'
 import { useUiStore } from '@/store/uiStore'
 import { getDashboardRouteForRole } from '@/api/authApi'
 
-const NAV_LINKS = [
-  { to: '/', label: 'Home' },
-  { to: '/universities', label: 'Universities' },
-  { to: '/destinations', label: 'Destinations' },
-  { to: '/ai-search', label: 'AI Search' },
-  { to: '/events', label: 'Events' },
-  { to: '/blogs', label: 'Blogs' },
-  { to: '/faqs', label: 'FAQs' },
-  { to: '/about', label: 'About Us' },
-  { to: '/contact', label: 'Contact' },
-] as const
+type DropdownKey = 'discover' | 'resources' | 'about' | null
+
+const FESHIA_LOGO =
+  'https://res.cloudinary.com/greenmouse-tech/image/upload/v1750848536/feshia%20Images/Frame_1_puzgs4.png'
 
 export function PublicNavbar() {
   const [mobileOpen, setMobileOpen] = useState(false)
+  const [openMenu, setOpenMenu] = useState<DropdownKey>(null)
+  const navRef = useRef<HTMLDivElement>(null)
   const { user, logout } = useAuth()
   const openChat = useUiStore((s) => s.openChat)
   const openEnquiryModal = useUiStore((s) => s.openEnquiryModal)
 
+  useEffect(() => {
+    function handleOutside(e: MouseEvent) {
+      if (navRef.current && !navRef.current.contains(e.target as Node)) {
+        setOpenMenu(null)
+      }
+    }
+    document.addEventListener('mousedown', handleOutside)
+    return () => document.removeEventListener('mousedown', handleOutside)
+  }, [])
+
+  const toggleMenu = (key: Exclude<DropdownKey, null>) => {
+    setOpenMenu((prev) => (prev === key ? null : key))
+  }
+
   return (
-    <header className="sticky top-0 z-40 border-b border-border bg-card/95 backdrop-blur-md">
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
-        <Link to="/" className="flex items-center gap-2.5 font-bold text-primary">
-          <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary text-white">
-            <GraduationCap className="h-5 w-5" />
-          </div>
-          <div className="leading-none">
-            <span className="text-lg tracking-tight">FESHIA</span>
-            <span className="block text-[10px] font-medium tracking-wider text-muted-foreground uppercase">
-              Edufacts Consulting
-            </span>
-          </div>
+    <header className="sticky top-0 z-40 border-b border-border/80 bg-white/95 backdrop-blur-md">
+      <div
+        ref={navRef}
+        className="mx-auto flex h-18 max-w-7xl items-center justify-between gap-6 px-4 sm:px-6 lg:px-8"
+      >
+        {/* Brand Logo */}
+        <Link to="/" className="flex shrink-0 items-center gap-2.5">
+          <img
+            src={FESHIA_LOGO}
+            alt="FESHIA"
+            className="h-10 w-auto object-contain"
+            draggable={false}
+          />
         </Link>
 
+        {/* Uncongested Desktop Navigation (4 concise top-level items) */}
         <nav className="hidden items-center gap-1 lg:flex">
-          {NAV_LINKS.map((item) => (
-            <Link
-              key={item.to}
-              to={item.to}
-              activeProps={{ className: 'text-accent bg-accent/10' }}
-              className="rounded-md px-2.5 py-1.5 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
+          <Link
+            to="/"
+            activeOptions={{ exact: true }}
+            activeProps={{ className: 'text-accent bg-secondary' }}
+            className="rounded-lg px-3.5 py-2 text-sm font-medium text-foreground/80 transition-colors hover:bg-secondary hover:text-accent"
+          >
+            Home
+          </Link>
+
+          {/* Discover Dropdown */}
+          <div className="relative">
+            <button
+              type="button"
+              onClick={() => toggleMenu('discover')}
+              className="inline-flex items-center gap-1 rounded-lg px-3.5 py-2 text-sm font-medium text-foreground/80 transition-colors hover:bg-secondary hover:text-accent cursor-pointer"
             >
-              {item.label}
-            </Link>
-          ))}
+              Discover
+              <ChevronDown
+                className={`h-4 w-4 transition-transform ${openMenu === 'discover' ? 'rotate-180 text-accent' : ''}`}
+              />
+            </button>
+            {openMenu === 'discover' && (
+              <div className="absolute top-full left-0 mt-2 w-60 rounded-xl border border-border bg-white p-1.5 shadow-xl">
+                <Link
+                  to="/universities"
+                  onClick={() => setOpenMenu(null)}
+                  className="block rounded-lg px-3 py-2.5 text-sm hover:bg-secondary"
+                >
+                  <p className="font-semibold text-foreground">University Directory</p>
+                  <p className="text-xs text-muted-foreground">Search global cached institutions</p>
+                </Link>
+                <Link
+                  to="/destinations"
+                  onClick={() => setOpenMenu(null)}
+                  className="block rounded-lg px-3 py-2.5 text-sm hover:bg-secondary"
+                >
+                  <p className="font-semibold text-foreground">Study Destinations</p>
+                  <p className="text-xs text-muted-foreground">UK, USA, Canada, Germany & more</p>
+                </Link>
+                <Link
+                  to="/ai-search"
+                  onClick={() => setOpenMenu(null)}
+                  className="block rounded-lg px-3 py-2.5 text-sm hover:bg-secondary"
+                >
+                  <p className="flex items-center gap-1.5 font-semibold text-accent">
+                    <Sparkles className="h-3.5 w-3.5" /> AI Deep Search
+                  </p>
+                  <p className="text-xs text-muted-foreground">Natural-language admission research</p>
+                </Link>
+              </div>
+            )}
+          </div>
+
+          {/* Resources Dropdown */}
+          <div className="relative">
+            <button
+              type="button"
+              onClick={() => toggleMenu('resources')}
+              className="inline-flex items-center gap-1 rounded-lg px-3.5 py-2 text-sm font-medium text-foreground/80 transition-colors hover:bg-secondary hover:text-accent cursor-pointer"
+            >
+              Resources
+              <ChevronDown
+                className={`h-4 w-4 transition-transform ${openMenu === 'resources' ? 'rotate-180 text-accent' : ''}`}
+              />
+            </button>
+            {openMenu === 'resources' && (
+              <div className="absolute top-full left-0 mt-2 w-56 rounded-xl border border-border bg-white p-1.5 shadow-xl">
+                <Link
+                  to="/blogs"
+                  onClick={() => setOpenMenu(null)}
+                  className="block rounded-lg px-3 py-2.5 text-sm hover:bg-secondary"
+                >
+                  <p className="font-semibold text-foreground">Blogs & Student Stories</p>
+                  <p className="text-xs text-muted-foreground">Guides & lived experiences</p>
+                </Link>
+                <Link
+                  to="/events"
+                  onClick={() => setOpenMenu(null)}
+                  className="block rounded-lg px-3 py-2.5 text-sm hover:bg-secondary"
+                >
+                  <p className="font-semibold text-foreground">Events & Webinars</p>
+                  <p className="text-xs text-muted-foreground">Upcoming fairs & clinics</p>
+                </Link>
+                <Link
+                  to="/faqs"
+                  onClick={() => setOpenMenu(null)}
+                  className="block rounded-lg px-3 py-2.5 text-sm hover:bg-secondary"
+                >
+                  <p className="font-semibold text-foreground">FAQs</p>
+                  <p className="text-xs text-muted-foreground">Admissions, visas & platform</p>
+                </Link>
+              </div>
+            )}
+          </div>
+
+          {/* About Dropdown */}
+          <div className="relative">
+            <button
+              type="button"
+              onClick={() => toggleMenu('about')}
+              className="inline-flex items-center gap-1 rounded-lg px-3.5 py-2 text-sm font-medium text-foreground/80 transition-colors hover:bg-secondary hover:text-accent cursor-pointer"
+            >
+              About
+              <ChevronDown
+                className={`h-4 w-4 transition-transform ${openMenu === 'about' ? 'rotate-180 text-accent' : ''}`}
+              />
+            </button>
+            {openMenu === 'about' && (
+              <div className="absolute top-full left-0 mt-2 w-52 rounded-xl border border-border bg-white p-1.5 shadow-xl">
+                <Link
+                  to="/about"
+                  onClick={() => setOpenMenu(null)}
+                  className="block rounded-lg px-3 py-2 text-sm font-medium text-foreground hover:bg-secondary"
+                >
+                  About FESHIA
+                </Link>
+                <Link
+                  to="/talk-to-consultant"
+                  onClick={() => setOpenMenu(null)}
+                  className="block rounded-lg px-3 py-2 text-sm font-medium text-foreground hover:bg-secondary"
+                >
+                  Consultancy Services
+                </Link>
+                <Link
+                  to="/contact"
+                  onClick={() => setOpenMenu(null)}
+                  className="block rounded-lg px-3 py-2 text-sm font-medium text-foreground hover:bg-secondary"
+                >
+                  Contact Us
+                </Link>
+              </div>
+            )}
+          </div>
         </nav>
 
-        <div className="hidden items-center gap-2 lg:flex">
-          <Button variant="ghost" size="sm" onClick={openChat}>
-            <Sparkles className="h-4 w-4 text-accent" />
-            AI Assistant
-          </Button>
-          <Button
-            variant="accent"
-            size="sm"
-            onClick={() => openEnquiryModal({ source: 'TALK_TO_CONSULTANT' })}
-          >
-            Talk to a Consultant
-          </Button>
+        {/* Concise Right Actions */}
+        <div className="hidden items-center gap-3 lg:flex">
           {user ? (
-            <div className="flex items-center gap-2 pl-1">
+            <>
               <Button asChild variant="outline" size="sm">
                 <Link to={getDashboardRouteForRole(user.role)}>Dashboard</Link>
               </Button>
               <Button variant="ghost" size="sm" onClick={logout}>
-                Sign out
+                Sign Out
               </Button>
-            </div>
+            </>
           ) : (
-            <Button asChild variant="outline" size="sm">
+            <Button asChild variant="ghost" size="sm">
               <Link to="/auth/login">Sign In</Link>
             </Button>
           )}
+          <Button
+            variant="accent"
+            size="sm"
+            className="rounded-full px-5"
+            onClick={() => openEnquiryModal({ source: 'TALK_TO_CONSULTANT' })}
+          >
+            Talk to a Consultant
+          </Button>
         </div>
 
+        {/* Mobile Toggle */}
         <button
           type="button"
-          className="rounded-md p-2 text-foreground lg:hidden"
+          className="rounded-lg p-2 text-foreground hover:bg-secondary lg:hidden"
           onClick={() => setMobileOpen((prev) => !prev)}
           aria-label="Toggle navigation menu"
         >
@@ -90,15 +223,27 @@ export function PublicNavbar() {
         </button>
       </div>
 
+      {/* Mobile Menu */}
       {mobileOpen && (
-        <div className="border-t border-border bg-card px-4 py-4 lg:hidden">
-          <div className="flex flex-col gap-1">
-            {NAV_LINKS.map((item) => (
+        <div className="border-t border-border bg-white px-4 py-5 lg:hidden">
+          <div className="grid grid-cols-2 gap-2">
+            {[
+              { to: '/', label: 'Home' },
+              { to: '/universities', label: 'Universities' },
+              { to: '/destinations', label: 'Destinations' },
+              { to: '/ai-search', label: 'AI Deep Search' },
+              { to: '/blogs', label: 'Blogs' },
+              { to: '/events', label: 'Events' },
+              { to: '/faqs', label: 'FAQs' },
+              { to: '/about', label: 'About Us' },
+              { to: '/talk-to-consultant', label: 'Consultancy' },
+              { to: '/contact', label: 'Contact' },
+            ].map((item) => (
               <Link
                 key={item.to}
                 to={item.to}
                 onClick={() => setMobileOpen(false)}
-                className="rounded-md px-3 py-2 text-sm font-medium text-foreground hover:bg-secondary"
+                className="rounded-lg px-3 py-2 text-sm font-medium text-foreground hover:bg-secondary hover:text-accent"
               >
                 {item.label}
               </Link>
@@ -125,7 +270,7 @@ export function PublicNavbar() {
               Talk to a Consultant
             </Button>
             {user ? (
-              <Button asChild onClick={() => setMobileOpen(false)}>
+              <Button asChild variant="outline" onClick={() => setMobileOpen(false)}>
                 <Link to={getDashboardRouteForRole(user.role)}>Go to Dashboard</Link>
               </Button>
             ) : (

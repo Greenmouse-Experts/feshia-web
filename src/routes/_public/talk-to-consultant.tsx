@@ -1,6 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { CheckCircle2, FileCheck2, GraduationCap, Plane } from 'lucide-react'
-import { PageHeader } from '@/components/layout/PageHeader'
+import { PublicPageBanner } from '@/components/layout/PublicPageBanner'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { useUiStore } from '@/store/uiStore'
@@ -36,20 +36,24 @@ function TalkToConsultantPage() {
   ]
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6 lg:px-8 space-y-8">
-      <PageHeader
+    <>
+      <PublicPageBanner
+        eyebrow="Personalized Advisory"
         title="Talk to a FESHIA Consultant"
         description="Get personalized study abroad guidance from Edufacts Consulting advisors without needing an account first."
+        breadcrumbLabel="Talk to a Consultant"
         actions={
           <Button
             size="lg"
             variant="accent"
+            className="rounded-full"
             onClick={() => openEnquiryModal({ source: 'TALK_TO_CONSULTANT' })}
           >
             Request Consultant Callback
           </Button>
         }
       />
+      <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6 lg:px-8 space-y-8">
 
       <div className="grid gap-6 md:grid-cols-2">
         {services.map((s) => {
@@ -69,6 +73,7 @@ function TalkToConsultantPage() {
           )
         })}
       </div>
-    </div>
+      </div>
+    </>
   )
 }

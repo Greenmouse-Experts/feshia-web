@@ -88,7 +88,7 @@ export function DashboardShell({
           <div className="rounded-lg bg-white/5 p-3">
             <p className="truncate text-sm font-medium text-white">{user?.name}</p>
             <p className="truncate text-xs text-slate-400">{user?.email}</p>
-            <Badge variant="accent" className="mt-2 bg-teal-500/20 text-teal-200 border-transparent">
+            <Badge variant="accent" className="mt-2 bg-pink-500/20 text-pink-200 border-transparent">
               {roleLabel}
             </Badge>
           </div>

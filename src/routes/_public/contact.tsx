@@ -1,7 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { Clock, Mail, MapPin, Phone } from 'lucide-react'
 import { useCmsSection } from '@/api/publicApi'
-import { PageHeader } from '@/components/layout/PageHeader'
+import { PublicPageBanner } from '@/components/layout/PublicPageBanner'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { useUiStore } from '@/store/uiStore'
@@ -22,11 +22,14 @@ function ContactPage() {
   }
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6 lg:px-8 space-y-8">
-      <PageHeader
+    <>
+      <PublicPageBanner
+        eyebrow="Get In Touch"
         title="Contact Us"
         description="Reach Edufacts Consulting for general enquiries, partnerships, or student support."
+        breadcrumbLabel="Contact Us"
       />
+      <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6 lg:px-8 space-y-8">
       <div className="grid gap-6 md:grid-cols-2">
         <Card>
           <CardHeader>
@@ -82,6 +85,7 @@ function ContactPage() {
           </CardContent>
         </Card>
       </div>
-    </div>
+      </div>
+    </>
   )
 }

@@ -1,7 +1,7 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { z } from 'zod'
 import { useUniversities } from '@/api/publicApi'
-import { PageHeader } from '@/components/layout/PageHeader'
+import { PublicPageBanner } from '@/components/layout/PublicPageBanner'
 import { PageLoader } from '@/components/layout/PageLoader'
 import { UniversityFilters } from './-components/UniversityFilters'
 import { UniversityGrid } from './-components/UniversityGrid'
@@ -31,25 +31,29 @@ function UniversitiesPage() {
   }
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
-      <PageHeader
+    <>
+      <PublicPageBanner
+        eyebrow="Cached Global Directory"
         title="University Directory"
-        description="Cached institutional records aggregated from Hipo, Univs, DEQAR, and Edlink with source provenance."
+        description="Search institutional records aggregated from Hipo, Univs, DEQAR, and Edlink with transparent source provenance."
+        breadcrumbLabel="Universities"
       />
-      <UniversityFilters
-        search={search}
-        country={country}
-        onSearchChange={(val) => updateSearch({ search: val })}
-        onCountryChange={(val) => updateSearch({ country: val })}
-      />
-      {universitiesQuery.isLoading ? (
-        <PageLoader label="Searching cached university directory..." />
-      ) : (
-        <UniversityGrid
-          universities={universitiesQuery.data ?? []}
-          onResetFilters={() => updateSearch({ search: '', country: 'ALL' })}
+      <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
+        <UniversityFilters
+          search={search}
+          country={country}
+          onSearchChange={(val) => updateSearch({ search: val })}
+          onCountryChange={(val) => updateSearch({ country: val })}
         />
-      )}
-    </div>
+        {universitiesQuery.isLoading ? (
+          <PageLoader label="Searching cached university directory..." />
+        ) : (
+          <UniversityGrid
+            universities={universitiesQuery.data ?? []}
+            onResetFilters={() => updateSearch({ search: '', country: 'ALL' })}
+          />
+        )}
+      </div>
+    </>
   )
 }

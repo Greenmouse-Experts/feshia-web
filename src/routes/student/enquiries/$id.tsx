@@ -88,7 +88,7 @@ function StudentEnquiryDetailPage() {
                 key={act.id}
                 className={`rounded-lg border p-3.5 text-sm ${
                   act.type === 'STUDENT_FOLLOWUP'
-                    ? 'border-teal-200 bg-teal-50/50 ml-6'
+                    ? 'border-pink-200 bg-pink-50/50 ml-6'
                     : 'border-border bg-secondary/40 mr-6'
                 }`}
               >

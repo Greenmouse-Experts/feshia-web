@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { createFileRoute } from '@tanstack/react-router'
 import { HelpCircle } from 'lucide-react'
 import { usePublicFaqs } from '@/api/publicApi'
-import { PageHeader } from '@/components/layout/PageHeader'
+import { PublicPageBanner } from '@/components/layout/PublicPageBanner'
 import { PageLoader } from '@/components/layout/PageLoader'
 import {
   Accordion,
@@ -32,13 +32,16 @@ function FaqsPage() {
   )
 
   return (
-    <div className="mx-auto max-w-4xl px-4 py-10 sm:px-6 lg:px-8 space-y-8">
-      <PageHeader
+    <>
+      <PublicPageBanner
+        eyebrow="Help Center"
         title="Frequently Asked Questions"
         description="Answers to common questions about studying abroad, university admissions, and how FESHIA works."
+        breadcrumbLabel="FAQs"
         actions={
           <Button
             variant="accent"
+            className="rounded-full"
             onClick={() => openEnquiryModal({ source: 'TALK_TO_CONSULTANT' })}
           >
             <HelpCircle className="h-4 w-4" />
@@ -46,6 +49,7 @@ function FaqsPage() {
           </Button>
         }
       />
+      <div className="mx-auto max-w-4xl px-4 py-10 sm:px-6 lg:px-8 space-y-8">
 
       <div className="flex flex-wrap gap-2">
         {CATEGORIES.map((cat) => (
@@ -72,6 +76,7 @@ function FaqsPage() {
           </Accordion>
         </CardContent>
       </Card>
-    </div>
+      </div>
+    </>
   )
 }

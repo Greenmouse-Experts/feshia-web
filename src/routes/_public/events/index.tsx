@@ -1,7 +1,7 @@
 import { Link, createFileRoute } from '@tanstack/react-router'
 import { Calendar, MapPin, Video } from 'lucide-react'
 import { usePublicEvents } from '@/api/publicApi'
-import { PageHeader } from '@/components/layout/PageHeader'
+import { PublicPageBanner } from '@/components/layout/PublicPageBanner'
 import { PageLoader } from '@/components/layout/PageLoader'
 import { EmptyState } from '@/components/layout/EmptyState'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
@@ -73,23 +73,27 @@ function EventsPage() {
   }
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
-      <PageHeader
+    <>
+      <PublicPageBanner
+        eyebrow="Live Sessions & Fairs"
         title="Events & Admission Fairs"
         description="Join upcoming FESHIA webinars, university clinics, and pre-departure briefings."
+        breadcrumbLabel="Events"
       />
-      <Tabs defaultValue="upcoming">
-        <TabsList>
-          <TabsTrigger value="upcoming">Upcoming ({upcoming.length})</TabsTrigger>
-          <TabsTrigger value="past">Past ({past.length})</TabsTrigger>
-        </TabsList>
-        <TabsContent value="upcoming">
-          {renderList(upcoming, 'Check back soon for upcoming webinars and fairs.')}
-        </TabsContent>
-        <TabsContent value="past">
-          {renderList(past, 'No past events recorded yet.')}
-        </TabsContent>
-      </Tabs>
-    </div>
+      <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
+        <Tabs defaultValue="upcoming">
+          <TabsList>
+            <TabsTrigger value="upcoming">Upcoming ({upcoming.length})</TabsTrigger>
+            <TabsTrigger value="past">Past ({past.length})</TabsTrigger>
+          </TabsList>
+          <TabsContent value="upcoming">
+            {renderList(upcoming, 'Check back soon for upcoming webinars and fairs.')}
+          </TabsContent>
+          <TabsContent value="past">
+            {renderList(past, 'No past events recorded yet.')}
+          </TabsContent>
+        </Tabs>
+      </div>
+    </>
   )
 }

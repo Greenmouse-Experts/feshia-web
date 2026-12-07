@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Link, createFileRoute } from '@tanstack/react-router'
 import { AlertTriangle, ExternalLink, Loader2, Search, Sparkles, UserRoundCheck } from 'lucide-react'
 import { useAiDeepSearch, type AiDeepSearchResult } from '@/api/publicApi'
-import { PageHeader } from '@/components/layout/PageHeader'
+import { PublicPageBanner } from '@/components/layout/PublicPageBanner'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
@@ -36,11 +36,14 @@ function AiSearchPage() {
   }
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6 lg:px-8 space-y-8">
-      <PageHeader
+    <>
+      <PublicPageBanner
+        eyebrow="AI Research Assistant"
         title="AI-Powered Deep Search"
         description="Ask natural-language questions about universities, programmes, tuition, and visa pathways across approved educational sources."
+        breadcrumbLabel="AI Deep Search"
       />
+      <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6 lg:px-8 space-y-8">
 
       <Card>
         <CardContent className="p-5">
@@ -172,6 +175,7 @@ function AiSearchPage() {
           </div>
         </div>
       )}
-    </div>
+      </div>
+    </>
   )
 }
