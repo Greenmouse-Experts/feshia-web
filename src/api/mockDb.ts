@@ -128,6 +128,7 @@ export const mockDestinations: StudyDestination[] = [
   {
     id: 'dest-canada',
     country: 'Canada',
+    slug: 'canada',
     tagline: 'Co-op work-integrated learning & clear post-graduation pathways',
     description:
       'Canada combines affordable world-class education in Toronto, Vancouver, and Montreal with welcoming Post-Graduation Work Permit (PGWP) options.',
@@ -141,6 +142,7 @@ export const mockDestinations: StudyDestination[] = [
   {
     id: 'dest-germany',
     country: 'Germany',
+    slug: 'germany',
     tagline: 'Low-to-zero tuition public universities & engineering excellence',
     description:
       'Public universities in Germany charge minimal semester contributions even for international students, with growing English-taught Master’s programmes.',
@@ -154,6 +156,7 @@ export const mockDestinations: StudyDestination[] = [
   {
     id: 'dest-china',
     country: 'China',
+    slug: 'china',
     tagline: 'CSC Scholarships, English-taught MBBS & cutting-edge tech hubs',
     description:
       'Rapidly rising global universities in Beijing, Shanghai, and Hangzhou offer generous Chinese Government Scholarships (CSC) and English-medium STEM & Medicine.',
@@ -167,6 +170,7 @@ export const mockDestinations: StudyDestination[] = [
   {
     id: 'dest-russia',
     country: 'Russia',
+    slug: 'russia',
     tagline: 'Globally recognized medical & aerospace degrees at accessible cost',
     description:
       'Russian federal universities in Moscow, Saint Petersburg, and Kazan are popular for English-medium Medicine, Engineering, and Open Doors scholarships.',

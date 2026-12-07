@@ -1,0 +1,110 @@
+import { Link, createFileRoute } from '@tanstack/react-router'
+import { Bell, Calendar, FileText, MessageSquare } from 'lucide-react'
+import { useAuth } from '@/store/authStore'
+import { useStudentDashboard } from '@/api/studentApi'
+import { PageHeader } from '@/components/layout/PageHeader'
+import { PageLoader } from '@/components/layout/PageLoader'
+import { StatCard } from '@/components/data-display/StatCard'
+import { StatusBadge } from '@/components/data-display/StatusBadge'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Button } from '@/components/ui/button'
+import { formatDateTime } from '@/lib/utils'
+
+export const Route = createFileRoute('/student/')({
+  component: StudentDashboardPage,
+})
+
+function StudentDashboardPage() {
+  const { user } = useAuth()
+  const { data, isLoading } = useStudentDashboard(user?.id ?? '')
+
+  if (isLoading || !data) return <PageLoader label="Loading your student dashboard..." />
+
+  return (
+    <div className="space-y-6">
+      <PageHeader
+        title={`Welcome back, ${user?.name?.split(' ')[0] ?? 'Student'}`}
+        description="Track your linked university enquiries, upcoming consultations, and blog submissions."
+        actions={
+          <Button asChild variant="accent">
+            <Link to="/student/appointments">Book Appointment</Link>
+          </Button>
+        }
+      />
+
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <StatCard label="Linked Enquiries" value={data.enquiries.length} icon={MessageSquare} />
+        <StatCard
+          label="Appointments"
+          value={data.appointments.filter((a) => a.status !== 'CANCELLED').length}
+          icon={Calendar}
+        />
+        <StatCard label="Submitted Blogs" value={data.blogs.length} icon={FileText} />
+        <StatCard label="Notifications" value={data.notifications.length} icon={Bell} />
+      </div>
+
+      <div className="grid gap-6 lg:grid-cols-2">
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between">
+            <CardTitle>Your Linked Enquiries</CardTitle>
+            <Link to="/student/enquiries" className="text-xs font-medium text-accent hover:underline">
+              View All
+            </Link>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            {data.enquiries.map((enq) => (
+              <div
+                key={enq.id}
+                className="flex items-center justify-between gap-3 rounded-lg border border-border p-3.5"
+              >
+                <div>
+                  <p className="text-xs font-mono text-muted-foreground">{enq.referenceNumber}</p>
+                  <p className="font-semibold text-sm">
+                    {enq.universityName ?? enq.destinationCountry}
+                  </p>
+                  <p className="text-xs text-muted-foreground">{enq.programmeInterest}</p>
+                </div>
+                <div className="flex flex-col items-end gap-2">
+                  <StatusBadge status={enq.studentFacingStatus} />
+                  <Button asChild size="sm" variant="outline">
+                    <Link to="/student/enquiries/$id" params={{ id: enq.id }}>
+                      Follow Up
+                    </Link>
+                  </Button>
+                </div>
+              </div>
+            ))}
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between">
+            <CardTitle>Upcoming Appointments</CardTitle>
+            <Link to="/student/appointments" className="text-xs font-medium text-accent hover:underline">
+              Manage
+            </Link>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            {data.appointments.map((apt) => (
+              <div
+                key={apt.id}
+                className="flex items-center justify-between gap-3 rounded-lg border border-border p-3.5"
+              >
+                <div>
+                  <p className="font-semibold text-sm">{apt.type}</p>
+                  <p className="text-xs text-muted-foreground">
+                    {formatDateTime(apt.scheduledAt)}
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    Advisor: {apt.adminName ?? 'Pending assignment'}
+                  </p>
+                </div>
+                <StatusBadge status={apt.status} />
+              </div>
+            ))}
+          </CardContent>
+        </Card>
+      </div>
+    </div>
+  )
+}

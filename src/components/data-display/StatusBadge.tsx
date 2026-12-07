@@ -1,0 +1,42 @@
+import { Badge, type BadgeProps } from '@/components/ui/badge'
+
+const STATUS_VARIANTS: Record<string, BadgeProps['variant']> = {
+  'New Lead': 'info',
+  Contacted: 'accent',
+  'Contact Attempted': 'secondary',
+  'Awaiting Response': 'warning',
+  'Follow-up Required': 'warning',
+  Interested: 'info',
+  Qualified: 'success',
+  'Transferred to Application Admin': 'default',
+  'Not Interested': 'destructive',
+  Closed: 'secondary',
+  'Not Invited': 'secondary',
+  'Invitation Sent': 'info',
+  Registered: 'success',
+  'Invitation Expired': 'destructive',
+  PENDING: 'warning',
+  CONFIRMED: 'success',
+  ACCEPTED: 'success',
+  APPROVED: 'success',
+  ACTIVE: 'success',
+  HEALTHY: 'success',
+  DELIVERED: 'success',
+  RESCHEDULED: 'info',
+  PENDING_REVIEW: 'warning',
+  DRAFT: 'secondary',
+  CANCELLED: 'destructive',
+  REJECTED: 'destructive',
+  INACTIVE: 'destructive',
+  DEGRADED: 'destructive',
+  FAILED: 'destructive',
+  'Handover Accepted': 'info',
+  'Admission Completed': 'success',
+  'Offer Received': 'success',
+  'Not Proceeding': 'destructive',
+}
+
+export function StatusBadge({ status }: { status: string }) {
+  const variant = STATUS_VARIANTS[status] ?? 'secondary'
+  return <Badge variant={variant}>{status}</Badge>
+}

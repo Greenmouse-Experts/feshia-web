@@ -1,0 +1,78 @@
+import { Link, createFileRoute } from '@tanstack/react-router'
+import { ArrowLeft, Calendar, MapPin, Video } from 'lucide-react'
+import { usePublicEvent } from '@/api/publicApi'
+import { PageLoader } from '@/components/layout/PageLoader'
+import { Card, CardContent } from '@/components/ui/card'
+import { Button } from '@/components/ui/button'
+import { Badge } from '@/components/ui/badge'
+import { formatDateTime } from '@/lib/utils'
+import { useUiStore } from '@/store/uiStore'
+
+export const Route = createFileRoute('/_public/events/$id')({
+  component: EventDetailPage,
+})
+
+function EventDetailPage() {
+  const { id } = Route.useParams()
+  const { data: evt, isLoading, isError } = usePublicEvent(id)
+  const openEnquiryModal = useUiStore((s) => s.openEnquiryModal)
+
+  if (isLoading) return <PageLoader label="Loading event details..." />
+  if (isError || !evt) {
+    return (
+      <div className="mx-auto max-w-4xl px-4 py-16 text-center">
+        <p className="text-lg font-semibold">Event not found</p>
+        <Button asChild variant="outline" className="mt-4">
+          <Link to="/events">Back to Events</Link>
+        </Button>
+      </div>
+    )
+  }
+
+  return (
+    <div className="mx-auto max-w-4xl px-4 py-10 sm:px-6 lg:px-8 space-y-6">
+      <Link
+        to="/events"
+        className="inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-foreground"
+      >
+        <ArrowLeft className="h-4 w-4" />
+        Back to Events
+      </Link>
+
+      <Card className="overflow-hidden">
+        <div className="h-64 bg-slate-200">
+          <img src={evt.imageUrl} alt={evt.title} className="h-full w-full object-cover" />
+        </div>
+        <CardContent className="p-6 sm:p-8 space-y-5">
+          <Badge variant={evt.isVirtual ? 'info' : 'secondary'}>
+            {evt.isVirtual ? 'Virtual Webinar' : 'In-Person / Hybrid'}
+          </Badge>
+          <h1 className="text-2xl font-bold sm:text-3xl">{evt.title}</h1>
+          <div className="flex flex-wrap gap-6 text-sm text-muted-foreground">
+            <span className="flex items-center gap-2">
+              <Calendar className="h-4 w-4 text-accent" />
+              {formatDateTime(evt.eventDate)}
+            </span>
+            <span className="flex items-center gap-2">
+              {evt.isVirtual ? (
+                <Video className="h-4 w-4 text-accent" />
+              ) : (
+                <MapPin className="h-4 w-4 text-accent" />
+              )}
+              {evt.locationOrLink}
+            </span>
+          </div>
+          <p className="text-sm leading-relaxed text-foreground">{evt.description}</p>
+          <div className="pt-2">
+            <Button
+              variant="accent"
+              onClick={() => openEnquiryModal({ source: 'TALK_TO_CONSULTANT' })}
+            >
+              Register Interest / Talk to a Consultant
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  )
+}
