@@ -1,11 +1,12 @@
 import { Outlet, createFileRoute } from '@tanstack/react-router'
-import { LayoutDashboard, Users } from 'lucide-react'
+import { Bell, LayoutDashboard, UserCog } from 'lucide-react'
 import { DashboardShell, type SidebarNavItem } from '@/components/layout/DashboardShell'
 import { RoleGuard } from '@/components/layout/RoleGuard'
 
 const NAV_ITEMS: SidebarNavItem[] = [
   { to: '/crm', label: 'Lead Queue', icon: LayoutDashboard, exact: true },
-  { to: '/crm', label: 'All Prospects', icon: Users },
+  { to: '/crm/notifications', label: 'Notifications', icon: Bell },
+  { to: '/crm/profile', label: 'Profile Settings', icon: UserCog },
 ]
 
 export const Route = createFileRoute('/crm')({
@@ -19,6 +20,8 @@ function CrmLayout() {
         workspaceTitle="Customer Rep CRM"
         roleLabel="Customer Representative"
         navItems={NAV_ITEMS}
+        notificationsTo="/crm/notifications"
+        profileTo="/crm/profile"
       >
         <Outlet />
       </DashboardShell>

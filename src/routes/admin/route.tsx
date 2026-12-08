@@ -1,5 +1,5 @@
 import { Outlet, createFileRoute } from '@tanstack/react-router'
-import { BarChart3, History, Settings, ShieldCheck } from 'lucide-react'
+import { BarChart3, Bell, History, Settings, ShieldCheck, UserCog } from 'lucide-react'
 import { DashboardShell, type SidebarNavItem } from '@/components/layout/DashboardShell'
 import { RoleGuard } from '@/components/layout/RoleGuard'
 
@@ -8,6 +8,8 @@ const NAV_ITEMS: SidebarNavItem[] = [
   { to: '/admin/users', label: 'Users & RBAC', icon: ShieldCheck },
   { to: '/admin/audit-logs', label: 'Audit Logs', icon: History },
   { to: '/admin/settings', label: 'Settings & API Sync', icon: Settings },
+  { to: '/admin/notifications', label: 'Notifications', icon: Bell },
+  { to: '/admin/profile', label: 'Profile Settings', icon: UserCog },
 ]
 
 export const Route = createFileRoute('/admin')({
@@ -21,6 +23,8 @@ function AdminLayout() {
         workspaceTitle="Super Admin Console"
         roleLabel="Super Admin"
         navItems={NAV_ITEMS}
+        notificationsTo="/admin/notifications"
+        profileTo="/admin/profile"
       >
         <Outlet />
       </DashboardShell>

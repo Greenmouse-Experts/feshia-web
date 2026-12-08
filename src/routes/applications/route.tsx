@@ -1,11 +1,12 @@
 import { Outlet, createFileRoute } from '@tanstack/react-router'
-import { ClipboardCheck, FolderKanban } from 'lucide-react'
+import { Bell, FolderKanban, UserCog } from 'lucide-react'
 import { DashboardShell, type SidebarNavItem } from '@/components/layout/DashboardShell'
 import { RoleGuard } from '@/components/layout/RoleGuard'
 
 const NAV_ITEMS: SidebarNavItem[] = [
   { to: '/applications', label: 'Applications & Handovers', icon: FolderKanban, exact: true },
-  { to: '/applications', label: 'Processing Pipeline', icon: ClipboardCheck },
+  { to: '/applications/notifications', label: 'Notifications', icon: Bell },
+  { to: '/applications/profile', label: 'Profile Settings', icon: UserCog },
 ]
 
 export const Route = createFileRoute('/applications')({
@@ -19,6 +20,8 @@ function ApplicationsLayout() {
         workspaceTitle="Application Officer"
         roleLabel="Application Admin"
         navItems={NAV_ITEMS}
+        notificationsTo="/applications/notifications"
+        profileTo="/applications/profile"
       >
         <Outlet />
       </DashboardShell>

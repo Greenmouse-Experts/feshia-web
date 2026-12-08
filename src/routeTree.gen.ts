@@ -24,10 +24,14 @@ import { Route as PublicFaqsRouteImport } from './routes/_public/faqs'
 import { Route as PublicTalkToConsultantRouteImport } from './routes/_public/talk-to-consultant'
 import { Route as AdminIndexRouteImport } from './routes/admin/index'
 import { Route as AdminAuditLogsRouteImport } from './routes/admin/audit-logs'
+import { Route as AdminNotificationsRouteImport } from './routes/admin/notifications'
+import { Route as AdminProfileRouteImport } from './routes/admin/profile'
 import { Route as AdminSettingsRouteImport } from './routes/admin/settings'
 import { Route as AdminUsersRouteImport } from './routes/admin/users'
 import { Route as ApplicationsIndexRouteImport } from './routes/applications/index'
 import { Route as ApplicationsIdRouteImport } from './routes/applications/$id'
+import { Route as ApplicationsNotificationsRouteImport } from './routes/applications/notifications'
+import { Route as ApplicationsProfileRouteImport } from './routes/applications/profile'
 import { Route as AuthForgotPasswordRouteImport } from './routes/auth/forgot-password'
 import { Route as AuthLoginRouteImport } from './routes/auth/login'
 import { Route as AuthRegisterRouteImport } from './routes/auth/register'
@@ -35,11 +39,16 @@ import { Route as CmsIndexRouteImport } from './routes/cms/index'
 import { Route as CmsEventsRouteImport } from './routes/cms/events'
 import { Route as CmsFaqsRouteImport } from './routes/cms/faqs'
 import { Route as CmsModerationRouteImport } from './routes/cms/moderation'
+import { Route as CmsNotificationsRouteImport } from './routes/cms/notifications'
+import { Route as CmsProfileRouteImport } from './routes/cms/profile'
 import { Route as CmsSectionsRouteImport } from './routes/cms/sections'
 import { Route as CrmIndexRouteImport } from './routes/crm/index'
+import { Route as CrmNotificationsRouteImport } from './routes/crm/notifications'
+import { Route as CrmProfileRouteImport } from './routes/crm/profile'
 import { Route as StudentIndexRouteImport } from './routes/student/index'
 import { Route as StudentAppointmentsRouteImport } from './routes/student/appointments'
 import { Route as StudentBlogsRouteImport } from './routes/student/blogs'
+import { Route as StudentNotificationsRouteImport } from './routes/student/notifications'
 import { Route as StudentProfileRouteImport } from './routes/student/profile'
 import { Route as PublicBlogsIndexRouteImport } from './routes/_public/blogs/index'
 import { Route as PublicBlogsSlugRouteImport } from './routes/_public/blogs/$slug'
@@ -127,6 +136,16 @@ const AdminAuditLogsRoute = AdminAuditLogsRouteImport.update({
   path: '/audit-logs',
   getParentRoute: () => AdminRouteRoute,
 } as any)
+const AdminNotificationsRoute = AdminNotificationsRouteImport.update({
+  id: '/notifications',
+  path: '/notifications',
+  getParentRoute: () => AdminRouteRoute,
+} as any)
+const AdminProfileRoute = AdminProfileRouteImport.update({
+  id: '/profile',
+  path: '/profile',
+  getParentRoute: () => AdminRouteRoute,
+} as any)
 const AdminSettingsRoute = AdminSettingsRouteImport.update({
   id: '/settings',
   path: '/settings',
@@ -145,6 +164,17 @@ const ApplicationsIndexRoute = ApplicationsIndexRouteImport.update({
 const ApplicationsIdRoute = ApplicationsIdRouteImport.update({
   id: '/$id',
   path: '/$id',
+  getParentRoute: () => ApplicationsRouteRoute,
+} as any)
+const ApplicationsNotificationsRoute =
+  ApplicationsNotificationsRouteImport.update({
+    id: '/notifications',
+    path: '/notifications',
+    getParentRoute: () => ApplicationsRouteRoute,
+  } as any)
+const ApplicationsProfileRoute = ApplicationsProfileRouteImport.update({
+  id: '/profile',
+  path: '/profile',
   getParentRoute: () => ApplicationsRouteRoute,
 } as any)
 const AuthForgotPasswordRoute = AuthForgotPasswordRouteImport.update({
@@ -182,6 +212,16 @@ const CmsModerationRoute = CmsModerationRouteImport.update({
   path: '/moderation',
   getParentRoute: () => CmsRouteRoute,
 } as any)
+const CmsNotificationsRoute = CmsNotificationsRouteImport.update({
+  id: '/notifications',
+  path: '/notifications',
+  getParentRoute: () => CmsRouteRoute,
+} as any)
+const CmsProfileRoute = CmsProfileRouteImport.update({
+  id: '/profile',
+  path: '/profile',
+  getParentRoute: () => CmsRouteRoute,
+} as any)
 const CmsSectionsRoute = CmsSectionsRouteImport.update({
   id: '/sections',
   path: '/sections',
@@ -190,6 +230,16 @@ const CmsSectionsRoute = CmsSectionsRouteImport.update({
 const CrmIndexRoute = CrmIndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => CrmRouteRoute,
+} as any)
+const CrmNotificationsRoute = CrmNotificationsRouteImport.update({
+  id: '/notifications',
+  path: '/notifications',
+  getParentRoute: () => CrmRouteRoute,
+} as any)
+const CrmProfileRoute = CrmProfileRouteImport.update({
+  id: '/profile',
+  path: '/profile',
   getParentRoute: () => CrmRouteRoute,
 } as any)
 const StudentIndexRoute = StudentIndexRouteImport.update({
@@ -205,6 +255,11 @@ const StudentAppointmentsRoute = StudentAppointmentsRouteImport.update({
 const StudentBlogsRoute = StudentBlogsRouteImport.update({
   id: '/blogs',
   path: '/blogs',
+  getParentRoute: () => StudentRouteRoute,
+} as any)
+const StudentNotificationsRoute = StudentNotificationsRouteImport.update({
+  id: '/notifications',
+  path: '/notifications',
   getParentRoute: () => StudentRouteRoute,
 } as any)
 const StudentProfileRoute = StudentProfileRouteImport.update({
@@ -282,18 +337,27 @@ export interface FileRoutesByFullPath {
   '/faqs': typeof PublicFaqsRoute
   '/talk-to-consultant': typeof PublicTalkToConsultantRoute
   '/admin/audit-logs': typeof AdminAuditLogsRoute
+  '/admin/notifications': typeof AdminNotificationsRoute
+  '/admin/profile': typeof AdminProfileRoute
   '/admin/settings': typeof AdminSettingsRoute
   '/admin/users': typeof AdminUsersRoute
   '/applications/$id': typeof ApplicationsIdRoute
+  '/applications/notifications': typeof ApplicationsNotificationsRoute
+  '/applications/profile': typeof ApplicationsProfileRoute
   '/auth/forgot-password': typeof AuthForgotPasswordRoute
   '/auth/login': typeof AuthLoginRoute
   '/auth/register': typeof AuthRegisterRoute
   '/cms/events': typeof CmsEventsRoute
   '/cms/faqs': typeof CmsFaqsRoute
   '/cms/moderation': typeof CmsModerationRoute
+  '/cms/notifications': typeof CmsNotificationsRoute
+  '/cms/profile': typeof CmsProfileRoute
   '/cms/sections': typeof CmsSectionsRoute
+  '/crm/notifications': typeof CrmNotificationsRoute
+  '/crm/profile': typeof CrmProfileRoute
   '/student/appointments': typeof StudentAppointmentsRoute
   '/student/blogs': typeof StudentBlogsRoute
+  '/student/notifications': typeof StudentNotificationsRoute
   '/student/profile': typeof StudentProfileRoute
   '/admin/': typeof AdminIndexRoute
   '/applications/': typeof ApplicationsIndexRoute
@@ -320,18 +384,27 @@ export interface FileRoutesByTo {
   '/faqs': typeof PublicFaqsRoute
   '/talk-to-consultant': typeof PublicTalkToConsultantRoute
   '/admin/audit-logs': typeof AdminAuditLogsRoute
+  '/admin/notifications': typeof AdminNotificationsRoute
+  '/admin/profile': typeof AdminProfileRoute
   '/admin/settings': typeof AdminSettingsRoute
   '/admin/users': typeof AdminUsersRoute
   '/applications/$id': typeof ApplicationsIdRoute
+  '/applications/notifications': typeof ApplicationsNotificationsRoute
+  '/applications/profile': typeof ApplicationsProfileRoute
   '/auth/forgot-password': typeof AuthForgotPasswordRoute
   '/auth/login': typeof AuthLoginRoute
   '/auth/register': typeof AuthRegisterRoute
   '/cms/events': typeof CmsEventsRoute
   '/cms/faqs': typeof CmsFaqsRoute
   '/cms/moderation': typeof CmsModerationRoute
+  '/cms/notifications': typeof CmsNotificationsRoute
+  '/cms/profile': typeof CmsProfileRoute
   '/cms/sections': typeof CmsSectionsRoute
+  '/crm/notifications': typeof CrmNotificationsRoute
+  '/crm/profile': typeof CrmProfileRoute
   '/student/appointments': typeof StudentAppointmentsRoute
   '/student/blogs': typeof StudentBlogsRoute
+  '/student/notifications': typeof StudentNotificationsRoute
   '/student/profile': typeof StudentProfileRoute
   '/': typeof PublicIndexRoute
   '/admin': typeof AdminIndexRoute
@@ -366,18 +439,27 @@ export interface FileRoutesById {
   '/_public/faqs': typeof PublicFaqsRoute
   '/_public/talk-to-consultant': typeof PublicTalkToConsultantRoute
   '/admin/audit-logs': typeof AdminAuditLogsRoute
+  '/admin/notifications': typeof AdminNotificationsRoute
+  '/admin/profile': typeof AdminProfileRoute
   '/admin/settings': typeof AdminSettingsRoute
   '/admin/users': typeof AdminUsersRoute
   '/applications/$id': typeof ApplicationsIdRoute
+  '/applications/notifications': typeof ApplicationsNotificationsRoute
+  '/applications/profile': typeof ApplicationsProfileRoute
   '/auth/forgot-password': typeof AuthForgotPasswordRoute
   '/auth/login': typeof AuthLoginRoute
   '/auth/register': typeof AuthRegisterRoute
   '/cms/events': typeof CmsEventsRoute
   '/cms/faqs': typeof CmsFaqsRoute
   '/cms/moderation': typeof CmsModerationRoute
+  '/cms/notifications': typeof CmsNotificationsRoute
+  '/cms/profile': typeof CmsProfileRoute
   '/cms/sections': typeof CmsSectionsRoute
+  '/crm/notifications': typeof CrmNotificationsRoute
+  '/crm/profile': typeof CrmProfileRoute
   '/student/appointments': typeof StudentAppointmentsRoute
   '/student/blogs': typeof StudentBlogsRoute
+  '/student/notifications': typeof StudentNotificationsRoute
   '/student/profile': typeof StudentProfileRoute
   '/_public/': typeof PublicIndexRoute
   '/admin/': typeof AdminIndexRoute
@@ -413,18 +495,27 @@ export interface FileRouteTypes {
     | '/faqs'
     | '/talk-to-consultant'
     | '/admin/audit-logs'
+    | '/admin/notifications'
+    | '/admin/profile'
     | '/admin/settings'
     | '/admin/users'
     | '/applications/$id'
+    | '/applications/notifications'
+    | '/applications/profile'
     | '/auth/forgot-password'
     | '/auth/login'
     | '/auth/register'
     | '/cms/events'
     | '/cms/faqs'
     | '/cms/moderation'
+    | '/cms/notifications'
+    | '/cms/profile'
     | '/cms/sections'
+    | '/crm/notifications'
+    | '/crm/profile'
     | '/student/appointments'
     | '/student/blogs'
+    | '/student/notifications'
     | '/student/profile'
     | '/admin/'
     | '/applications/'
@@ -451,18 +542,27 @@ export interface FileRouteTypes {
     | '/faqs'
     | '/talk-to-consultant'
     | '/admin/audit-logs'
+    | '/admin/notifications'
+    | '/admin/profile'
     | '/admin/settings'
     | '/admin/users'
     | '/applications/$id'
+    | '/applications/notifications'
+    | '/applications/profile'
     | '/auth/forgot-password'
     | '/auth/login'
     | '/auth/register'
     | '/cms/events'
     | '/cms/faqs'
     | '/cms/moderation'
+    | '/cms/notifications'
+    | '/cms/profile'
     | '/cms/sections'
+    | '/crm/notifications'
+    | '/crm/profile'
     | '/student/appointments'
     | '/student/blogs'
+    | '/student/notifications'
     | '/student/profile'
     | '/'
     | '/admin'
@@ -496,18 +596,27 @@ export interface FileRouteTypes {
     | '/_public/faqs'
     | '/_public/talk-to-consultant'
     | '/admin/audit-logs'
+    | '/admin/notifications'
+    | '/admin/profile'
     | '/admin/settings'
     | '/admin/users'
     | '/applications/$id'
+    | '/applications/notifications'
+    | '/applications/profile'
     | '/auth/forgot-password'
     | '/auth/login'
     | '/auth/register'
     | '/cms/events'
     | '/cms/faqs'
     | '/cms/moderation'
+    | '/cms/notifications'
+    | '/cms/profile'
     | '/cms/sections'
+    | '/crm/notifications'
+    | '/crm/profile'
     | '/student/appointments'
     | '/student/blogs'
+    | '/student/notifications'
     | '/student/profile'
     | '/_public/'
     | '/admin/'
@@ -645,6 +754,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminAuditLogsRouteImport
       parentRoute: typeof AdminRouteRoute
     }
+    '/admin/notifications': {
+      id: '/admin/notifications'
+      path: '/notifications'
+      fullPath: '/admin/notifications'
+      preLoaderRoute: typeof AdminNotificationsRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
+    '/admin/profile': {
+      id: '/admin/profile'
+      path: '/profile'
+      fullPath: '/admin/profile'
+      preLoaderRoute: typeof AdminProfileRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
     '/admin/settings': {
       id: '/admin/settings'
       path: '/settings'
@@ -671,6 +794,20 @@ declare module '@tanstack/react-router' {
       path: '/$id'
       fullPath: '/applications/$id'
       preLoaderRoute: typeof ApplicationsIdRouteImport
+      parentRoute: typeof ApplicationsRouteRoute
+    }
+    '/applications/notifications': {
+      id: '/applications/notifications'
+      path: '/notifications'
+      fullPath: '/applications/notifications'
+      preLoaderRoute: typeof ApplicationsNotificationsRouteImport
+      parentRoute: typeof ApplicationsRouteRoute
+    }
+    '/applications/profile': {
+      id: '/applications/profile'
+      path: '/profile'
+      fullPath: '/applications/profile'
+      preLoaderRoute: typeof ApplicationsProfileRouteImport
       parentRoute: typeof ApplicationsRouteRoute
     }
     '/auth/forgot-password': {
@@ -722,6 +859,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CmsModerationRouteImport
       parentRoute: typeof CmsRouteRoute
     }
+    '/cms/notifications': {
+      id: '/cms/notifications'
+      path: '/notifications'
+      fullPath: '/cms/notifications'
+      preLoaderRoute: typeof CmsNotificationsRouteImport
+      parentRoute: typeof CmsRouteRoute
+    }
+    '/cms/profile': {
+      id: '/cms/profile'
+      path: '/profile'
+      fullPath: '/cms/profile'
+      preLoaderRoute: typeof CmsProfileRouteImport
+      parentRoute: typeof CmsRouteRoute
+    }
     '/cms/sections': {
       id: '/cms/sections'
       path: '/sections'
@@ -734,6 +885,20 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/crm/'
       preLoaderRoute: typeof CrmIndexRouteImport
+      parentRoute: typeof CrmRouteRoute
+    }
+    '/crm/notifications': {
+      id: '/crm/notifications'
+      path: '/notifications'
+      fullPath: '/crm/notifications'
+      preLoaderRoute: typeof CrmNotificationsRouteImport
+      parentRoute: typeof CrmRouteRoute
+    }
+    '/crm/profile': {
+      id: '/crm/profile'
+      path: '/profile'
+      fullPath: '/crm/profile'
+      preLoaderRoute: typeof CrmProfileRouteImport
       parentRoute: typeof CrmRouteRoute
     }
     '/student/': {
@@ -755,6 +920,13 @@ declare module '@tanstack/react-router' {
       path: '/blogs'
       fullPath: '/student/blogs'
       preLoaderRoute: typeof StudentBlogsRouteImport
+      parentRoute: typeof StudentRouteRoute
+    }
+    '/student/notifications': {
+      id: '/student/notifications'
+      path: '/notifications'
+      fullPath: '/student/notifications'
+      preLoaderRoute: typeof StudentNotificationsRouteImport
       parentRoute: typeof StudentRouteRoute
     }
     '/student/profile': {
@@ -846,6 +1018,8 @@ declare module '@tanstack/react-router' {
 
 interface AdminRouteRouteChildren {
   AdminAuditLogsRoute: typeof AdminAuditLogsRoute
+  AdminNotificationsRoute: typeof AdminNotificationsRoute
+  AdminProfileRoute: typeof AdminProfileRoute
   AdminSettingsRoute: typeof AdminSettingsRoute
   AdminUsersRoute: typeof AdminUsersRoute
   AdminIndexRoute: typeof AdminIndexRoute
@@ -853,6 +1027,8 @@ interface AdminRouteRouteChildren {
 
 const AdminRouteRouteChildren: AdminRouteRouteChildren = {
   AdminAuditLogsRoute: AdminAuditLogsRoute,
+  AdminNotificationsRoute: AdminNotificationsRoute,
+  AdminProfileRoute: AdminProfileRoute,
   AdminSettingsRoute: AdminSettingsRoute,
   AdminUsersRoute: AdminUsersRoute,
   AdminIndexRoute: AdminIndexRoute,
@@ -864,11 +1040,15 @@ const AdminRouteRouteWithChildren = AdminRouteRoute._addFileChildren(
 
 interface ApplicationsRouteRouteChildren {
   ApplicationsIdRoute: typeof ApplicationsIdRoute
+  ApplicationsNotificationsRoute: typeof ApplicationsNotificationsRoute
+  ApplicationsProfileRoute: typeof ApplicationsProfileRoute
   ApplicationsIndexRoute: typeof ApplicationsIndexRoute
 }
 
 const ApplicationsRouteRouteChildren: ApplicationsRouteRouteChildren = {
   ApplicationsIdRoute: ApplicationsIdRoute,
+  ApplicationsNotificationsRoute: ApplicationsNotificationsRoute,
+  ApplicationsProfileRoute: ApplicationsProfileRoute,
   ApplicationsIndexRoute: ApplicationsIndexRoute,
 }
 
@@ -895,6 +1075,8 @@ interface CmsRouteRouteChildren {
   CmsEventsRoute: typeof CmsEventsRoute
   CmsFaqsRoute: typeof CmsFaqsRoute
   CmsModerationRoute: typeof CmsModerationRoute
+  CmsNotificationsRoute: typeof CmsNotificationsRoute
+  CmsProfileRoute: typeof CmsProfileRoute
   CmsSectionsRoute: typeof CmsSectionsRoute
   CmsIndexRoute: typeof CmsIndexRoute
 }
@@ -903,6 +1085,8 @@ const CmsRouteRouteChildren: CmsRouteRouteChildren = {
   CmsEventsRoute: CmsEventsRoute,
   CmsFaqsRoute: CmsFaqsRoute,
   CmsModerationRoute: CmsModerationRoute,
+  CmsNotificationsRoute: CmsNotificationsRoute,
+  CmsProfileRoute: CmsProfileRoute,
   CmsSectionsRoute: CmsSectionsRoute,
   CmsIndexRoute: CmsIndexRoute,
 }
@@ -912,11 +1096,15 @@ const CmsRouteRouteWithChildren = CmsRouteRoute._addFileChildren(
 )
 
 interface CrmRouteRouteChildren {
+  CrmNotificationsRoute: typeof CrmNotificationsRoute
+  CrmProfileRoute: typeof CrmProfileRoute
   CrmIndexRoute: typeof CrmIndexRoute
   CrmLeadsIdRoute: typeof CrmLeadsIdRoute
 }
 
 const CrmRouteRouteChildren: CrmRouteRouteChildren = {
+  CrmNotificationsRoute: CrmNotificationsRoute,
+  CrmProfileRoute: CrmProfileRoute,
   CrmIndexRoute: CrmIndexRoute,
   CrmLeadsIdRoute: CrmLeadsIdRoute,
 }
@@ -928,6 +1116,7 @@ const CrmRouteRouteWithChildren = CrmRouteRoute._addFileChildren(
 interface StudentRouteRouteChildren {
   StudentAppointmentsRoute: typeof StudentAppointmentsRoute
   StudentBlogsRoute: typeof StudentBlogsRoute
+  StudentNotificationsRoute: typeof StudentNotificationsRoute
   StudentProfileRoute: typeof StudentProfileRoute
   StudentIndexRoute: typeof StudentIndexRoute
   StudentEnquiriesIdRoute: typeof StudentEnquiriesIdRoute
@@ -937,6 +1126,7 @@ interface StudentRouteRouteChildren {
 const StudentRouteRouteChildren: StudentRouteRouteChildren = {
   StudentAppointmentsRoute: StudentAppointmentsRoute,
   StudentBlogsRoute: StudentBlogsRoute,
+  StudentNotificationsRoute: StudentNotificationsRoute,
   StudentProfileRoute: StudentProfileRoute,
   StudentIndexRoute: StudentIndexRoute,
   StudentEnquiriesIdRoute: StudentEnquiriesIdRoute,

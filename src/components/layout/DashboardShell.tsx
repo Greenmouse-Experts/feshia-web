@@ -1,16 +1,17 @@
 import { useState, type ReactNode } from 'react'
 import { Link, useNavigate } from '@tanstack/react-router'
 import {
-  Bell,
   ExternalLink,
   GraduationCap,
   LogOut,
   Menu,
+  UserCog,
   X,
   type LucideIcon,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
+import { NotificationsPopover } from '@/components/layout/NotificationsPopover'
 import { useAuth } from '@/store/authStore'
 import { cn } from '@/lib/utils'
 
@@ -25,6 +26,8 @@ interface DashboardShellProps {
   workspaceTitle: string
   roleLabel: string
   navItems: SidebarNavItem[]
+  notificationsTo?: string
+  profileTo?: string
   children: ReactNode
 }
 
@@ -32,6 +35,8 @@ export function DashboardShell({
   workspaceTitle,
   roleLabel,
   navItems,
+  notificationsTo,
+  profileTo,
   children,
 }: DashboardShellProps) {
   const [sidebarOpen, setSidebarOpen] = useState(false)
@@ -167,14 +172,27 @@ export function DashboardShell({
           </div>
 
           <div className="flex items-center gap-3">
-            <div className="relative rounded-full p-2 text-muted-foreground hover:bg-secondary">
-              <Bell className="h-4 w-4" />
-              <span className="absolute top-1.5 right-1.5 h-2 w-2 rounded-full bg-accent" />
-            </div>
-            <div className={cn('hidden text-right sm:block')}>
-              <p className="text-xs font-semibold text-foreground">{user?.name}</p>
-              <p className="text-[11px] text-muted-foreground">{roleLabel}</p>
-            </div>
+            <NotificationsPopover notificationsTo={notificationsTo} />
+            {profileTo ? (
+              <Link
+                to={profileTo}
+                className="flex items-center gap-2.5 rounded-lg px-2 py-1 transition-colors hover:bg-secondary"
+                title="Profile Settings"
+              >
+                <div className={cn('hidden text-right sm:block')}>
+                  <p className="text-xs font-semibold text-foreground">{user?.name}</p>
+                  <p className="text-[11px] text-muted-foreground">{roleLabel}</p>
+                </div>
+                <div className="flex h-8 w-8 items-center justify-center rounded-full bg-secondary text-accent">
+                  <UserCog className="h-4 w-4" />
+                </div>
+              </Link>
+            ) : (
+              <div className={cn('hidden text-right sm:block')}>
+                <p className="text-xs font-semibold text-foreground">{user?.name}</p>
+                <p className="text-[11px] text-muted-foreground">{roleLabel}</p>
+              </div>
+            )}
           </div>
         </header>
 
