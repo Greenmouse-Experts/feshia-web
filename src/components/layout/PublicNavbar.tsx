@@ -34,7 +34,7 @@ export function PublicNavbar() {
   }
 
   return (
-    <header className="sticky top-0 z-40 border-b border-border/80 bg-white/95 backdrop-blur-md">
+    <header className="sticky top-0 z-40 border-b border-white/10 bg-[#111115]/95 text-white backdrop-blur-md">
       <div
         ref={navRef}
         className="mx-auto flex h-18 max-w-7xl items-center justify-between gap-6 px-4 sm:px-6 lg:px-8"
@@ -44,7 +44,7 @@ export function PublicNavbar() {
           <img
             src={FESHIA_LOGO}
             alt="FESHIA"
-            className="h-10 w-auto object-contain"
+            className="h-11 w-auto object-contain"
             draggable={false}
           />
         </Link>
@@ -54,8 +54,8 @@ export function PublicNavbar() {
           <Link
             to="/"
             activeOptions={{ exact: true }}
-            activeProps={{ className: 'text-accent bg-secondary' }}
-            className="rounded-lg px-3.5 py-2 text-sm font-medium text-foreground/80 transition-colors hover:bg-secondary hover:text-accent"
+            activeProps={{ className: 'text-[#ED268F] bg-white/10' }}
+            className="rounded-lg px-3.5 py-2 text-sm font-medium text-zinc-200 transition-colors hover:bg-white/10 hover:text-[#ED268F]"
           >
             Home
           </Link>
@@ -65,15 +65,15 @@ export function PublicNavbar() {
             <button
               type="button"
               onClick={() => toggleMenu('discover')}
-              className="inline-flex items-center gap-1 rounded-lg px-3.5 py-2 text-sm font-medium text-foreground/80 transition-colors hover:bg-secondary hover:text-accent cursor-pointer"
+              className="inline-flex items-center gap-1 rounded-lg px-3.5 py-2 text-sm font-medium text-zinc-200 transition-colors hover:bg-white/10 hover:text-[#ED268F] cursor-pointer"
             >
               Discover
               <ChevronDown
-                className={`h-4 w-4 transition-transform ${openMenu === 'discover' ? 'rotate-180 text-accent' : ''}`}
+                className={`h-4 w-4 transition-transform ${openMenu === 'discover' ? 'rotate-180 text-[#ED268F]' : ''}`}
               />
             </button>
             {openMenu === 'discover' && (
-              <div className="absolute top-full left-0 mt-2 w-60 rounded-xl border border-border bg-white p-1.5 shadow-xl">
+              <div className="absolute top-full left-0 mt-2 w-60 rounded-xl border border-border bg-white p-1.5 text-foreground shadow-xl">
                 <Link
                   to="/universities"
                   onClick={() => setOpenMenu(null)}
@@ -109,15 +109,15 @@ export function PublicNavbar() {
             <button
               type="button"
               onClick={() => toggleMenu('resources')}
-              className="inline-flex items-center gap-1 rounded-lg px-3.5 py-2 text-sm font-medium text-foreground/80 transition-colors hover:bg-secondary hover:text-accent cursor-pointer"
+              className="inline-flex items-center gap-1 rounded-lg px-3.5 py-2 text-sm font-medium text-zinc-200 transition-colors hover:bg-white/10 hover:text-[#ED268F] cursor-pointer"
             >
               Resources
               <ChevronDown
-                className={`h-4 w-4 transition-transform ${openMenu === 'resources' ? 'rotate-180 text-accent' : ''}`}
+                className={`h-4 w-4 transition-transform ${openMenu === 'resources' ? 'rotate-180 text-[#ED268F]' : ''}`}
               />
             </button>
             {openMenu === 'resources' && (
-              <div className="absolute top-full left-0 mt-2 w-56 rounded-xl border border-border bg-white p-1.5 shadow-xl">
+              <div className="absolute top-full left-0 mt-2 w-56 rounded-xl border border-border bg-white p-1.5 text-foreground shadow-xl">
                 <Link
                   to="/blogs"
                   onClick={() => setOpenMenu(null)}
@@ -151,15 +151,15 @@ export function PublicNavbar() {
             <button
               type="button"
               onClick={() => toggleMenu('about')}
-              className="inline-flex items-center gap-1 rounded-lg px-3.5 py-2 text-sm font-medium text-foreground/80 transition-colors hover:bg-secondary hover:text-accent cursor-pointer"
+              className="inline-flex items-center gap-1 rounded-lg px-3.5 py-2 text-sm font-medium text-zinc-200 transition-colors hover:bg-white/10 hover:text-[#ED268F] cursor-pointer"
             >
               About
               <ChevronDown
-                className={`h-4 w-4 transition-transform ${openMenu === 'about' ? 'rotate-180 text-accent' : ''}`}
+                className={`h-4 w-4 transition-transform ${openMenu === 'about' ? 'rotate-180 text-[#ED268F]' : ''}`}
               />
             </button>
             {openMenu === 'about' && (
-              <div className="absolute top-full left-0 mt-2 w-52 rounded-xl border border-border bg-white p-1.5 shadow-xl">
+              <div className="absolute top-full left-0 mt-2 w-52 rounded-xl border border-border bg-white p-1.5 text-foreground shadow-xl">
                 <Link
                   to="/about"
                   onClick={() => setOpenMenu(null)}
@@ -190,15 +190,30 @@ export function PublicNavbar() {
         <div className="hidden items-center gap-3 lg:flex">
           {user ? (
             <>
-              <Button asChild variant="outline" size="sm">
+              <Button
+                asChild
+                variant="outline"
+                size="sm"
+                className="border-white/25 bg-white/5 text-white hover:bg-white/15 hover:text-white"
+              >
                 <Link to={getDashboardRouteForRole(user.role)}>Dashboard</Link>
               </Button>
-              <Button variant="ghost" size="sm" onClick={logout}>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={logout}
+                className="text-zinc-200 hover:bg-white/10 hover:text-white"
+              >
                 Sign Out
               </Button>
             </>
           ) : (
-            <Button asChild variant="ghost" size="sm">
+            <Button
+              asChild
+              variant="ghost"
+              size="sm"
+              className="text-zinc-200 hover:bg-white/10 hover:text-white"
+            >
               <Link to="/auth/login">Sign In</Link>
             </Button>
           )}
@@ -215,7 +230,7 @@ export function PublicNavbar() {
         {/* Mobile Toggle */}
         <button
           type="button"
-          className="rounded-lg p-2 text-foreground hover:bg-secondary lg:hidden"
+          className="rounded-lg p-2 text-white hover:bg-white/10 lg:hidden"
           onClick={() => setMobileOpen((prev) => !prev)}
           aria-label="Toggle navigation menu"
         >
@@ -225,7 +240,7 @@ export function PublicNavbar() {
 
       {/* Mobile Menu */}
       {mobileOpen && (
-        <div className="border-t border-border bg-white px-4 py-5 lg:hidden">
+        <div className="border-t border-white/10 bg-[#111115] px-4 py-5 text-white lg:hidden">
           <div className="grid grid-cols-2 gap-2">
             {[
               { to: '/', label: 'Home' },
@@ -243,21 +258,22 @@ export function PublicNavbar() {
                 key={item.to}
                 to={item.to}
                 onClick={() => setMobileOpen(false)}
-                className="rounded-lg px-3 py-2 text-sm font-medium text-foreground hover:bg-secondary hover:text-accent"
+                className="rounded-lg px-3 py-2 text-sm font-medium text-zinc-200 hover:bg-white/10 hover:text-[#ED268F]"
               >
                 {item.label}
               </Link>
             ))}
           </div>
-          <div className="mt-4 flex flex-col gap-2 border-t border-border pt-4">
+          <div className="mt-4 flex flex-col gap-2 border-t border-white/10 pt-4">
             <Button
               variant="outline"
+              className="border-white/25 bg-white/5 text-white hover:bg-white/15"
               onClick={() => {
                 setMobileOpen(false)
                 openChat()
               }}
             >
-              <Sparkles className="h-4 w-4 text-accent" />
+              <Sparkles className="h-4 w-4 text-[#ED268F]" />
               Ask AI Assistant
             </Button>
             <Button
@@ -270,11 +286,21 @@ export function PublicNavbar() {
               Talk to a Consultant
             </Button>
             {user ? (
-              <Button asChild variant="outline" onClick={() => setMobileOpen(false)}>
+              <Button
+                asChild
+                variant="outline"
+                className="border-white/25 bg-white/5 text-white hover:bg-white/15"
+                onClick={() => setMobileOpen(false)}
+              >
                 <Link to={getDashboardRouteForRole(user.role)}>Go to Dashboard</Link>
               </Button>
             ) : (
-              <Button asChild variant="outline" onClick={() => setMobileOpen(false)}>
+              <Button
+                asChild
+                variant="outline"
+                className="border-white/25 bg-white/5 text-white hover:bg-white/15"
+                onClick={() => setMobileOpen(false)}
+              >
                 <Link to="/auth/login">Sign In</Link>
               </Button>
             )}
