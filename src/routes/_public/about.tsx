@@ -31,7 +31,7 @@ function AboutPage() {
   return (
     <>
       <PublicPageBanner
-        eyebrow="Edufacts Consulting"
+        eyebrow="Our Platform"
         title="About FESHIA"
         description="Unifying global university discovery, AI-assisted research, and dedicated human admission advisory."
         breadcrumbLabel="About Us"

@@ -273,7 +273,7 @@ export function LatestUpdatesSection({
               Ready to Start Your International Admission Journey?
             </h2>
             <p className="mx-auto max-w-2xl text-sm text-zinc-300">
-              Speak with an Edufacts Consulting advisor today. Get personalized university shortlists, document checklists, and visa guidance.
+              Speak with a FESHIA advisor today. Get personalized university shortlists, document checklists, and visa guidance.
             </p>
             <div className="flex flex-wrap justify-center gap-3 pt-3">
               <Button

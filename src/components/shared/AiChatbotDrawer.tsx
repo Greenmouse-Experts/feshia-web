@@ -37,7 +37,7 @@ export function AiChatbotDrawer() {
 
       const reply = matchedUni
         ? `Here is what our cached directory shows for ${matchedUni.name} (${matchedUni.country}): ${matchedUni.overview ?? 'Institutional overview available on the university page.'} Remember: AI guidance does not guarantee admission or visa approval.`
-        : `For "${trimmed}", FESHIA supports destinations across the UK, USA, Canada, Germany, China, and Russia. Would you like to speak directly with an Edufacts Consulting advisor for personalized eligibility and scholarship guidance?`
+        : `For "${trimmed}", FESHIA supports destinations across the UK, USA, Canada, Germany, China, and Russia. Would you like to speak directly with a FESHIA advisor for personalized eligibility and scholarship guidance?`
 
       addChatMessage({
         id: `bot-${Date.now()}`,

@@ -19,7 +19,23 @@ interface HomeHeroProps {
   secondaryCta: string
 }
 
-const ROTATING_WORDS = ['universities', 'countries', 'courses'] as const
+const HERO_SLIDES = [
+  {
+    word: 'universities',
+    image:
+      'https://res.cloudinary.com/greenmouse-tech/image/upload/v1750798784/feshia%20Images/ee_xqsqvy.png',
+  },
+  {
+    word: 'countries',
+    image:
+      'https://res.cloudinary.com/greenmouse-tech/image/upload/v1750798784/feshia%20Images/e_phuaht.png',
+  },
+  {
+    word: 'courses',
+    image:
+      'https://res.cloudinary.com/greenmouse-tech/image/upload/v1750798783/feshia%20Images/f485edaabae2d8781953e293e65c57b7_u0fjuq.png',
+  },
+] as const
 
 export function HomeHero({
   subheadline,
@@ -28,14 +44,14 @@ export function HomeHero({
 }: HomeHeroProps) {
   const navigate = useNavigate()
   const openEnquiryModal = useUiStore((s) => s.openEnquiryModal)
-  const [wordIdx, setWordIdx] = useState(0)
+  const [slideIdx, setSlideIdx] = useState(0)
   const [searchText, setSearchText] = useState('')
   const [country, setCountry] = useState('ALL')
 
   useEffect(() => {
     const timer = setInterval(() => {
-      setWordIdx((prev) => (prev + 1) % ROTATING_WORDS.length)
-    }, 3800)
+      setSlideIdx((prev) => (prev + 1) % HERO_SLIDES.length)
+    }, 4500)
     return () => clearInterval(timer)
   }, [])
 
@@ -50,45 +66,46 @@ export function HomeHero({
     })
   }
 
+  const activeSlide = HERO_SLIDES[slideIdx]
+
   return (
     <section className="relative overflow-hidden bg-[#111115] text-white">
-      {/* Background video with FESHIA fallback poster image */}
-      <video
-        autoPlay
-        loop
-        muted
-        playsInline
-        poster="https://res.cloudinary.com/greenmouse-tech/image/upload/v1750798783/feshia%20Images/f485edaabae2d8781953e293e65c57b7_u0fjuq.png"
-        className="absolute inset-0 h-full w-full object-cover opacity-30"
-      >
-        <source
-          src="https://assets.mixkit.co/videos/preview/mixkit-students-walking-in-a-university-campus-4519-large.mp4"
-          type="video/mp4"
+      {/* Visible rotating hero background images */}
+      {HERO_SLIDES.map((slide, idx) => (
+        <img
+          key={slide.word}
+          src={slide.image}
+          alt={`Study abroad ${slide.word}`}
+          className={`absolute inset-0 h-full w-full object-cover object-center transition-opacity duration-700 ${
+            idx === slideIdx ? 'opacity-100' : 'opacity-0'
+          }`}
         />
-      </video>
-      <div className="absolute inset-0 bg-gradient-to-br from-[#111115]/95 via-[#1e1019]/85 to-[#ED268F]/35" />
+      ))}
+
+      {/* Subtle directional scrim for text legibility while keeping the background photo clear */}
+      <div className="absolute inset-0 bg-gradient-to-r from-[#111115]/80 via-[#111115]/45 to-[#111115]/15" />
 
       <div className="relative mx-auto max-w-7xl px-4 py-18 sm:px-6 sm:py-24 lg:px-8">
         <div className="max-w-3xl space-y-6">
-          <div className="inline-flex items-center gap-2 rounded-full border border-[#ED268F]/40 bg-[#ED268F]/15 px-3.5 py-1 text-xs font-semibold text-pink-200">
+          <div className="inline-flex items-center gap-2 rounded-full border border-[#ED268F]/50 bg-[#111115]/60 px-3.5 py-1 text-xs font-semibold text-pink-200 backdrop-blur-xs">
             <Globe2 className="h-3.5 w-3.5 text-[#ED268F]" />
-            Edufacts Consulting • Global Study Abroad Platform
+            FESHIA • Global Study Abroad Platform
           </div>
 
-          <h1 className="text-3xl font-extrabold tracking-tight sm:text-5xl lg:text-6xl leading-[1.1]">
+          <h1 className="text-3xl font-extrabold tracking-tight sm:text-5xl lg:text-6xl leading-[1.1] drop-shadow-sm">
             Explore{' '}
-            <span className="text-[#ED268F]">{ROTATING_WORDS[wordIdx]}</span>{' '}
+            <span className="text-[#ED268F]">{activeSlide.word}</span>{' '}
             that match your global career aspirations.
           </h1>
 
-          <p className="max-w-2xl text-base text-zinc-200 sm:text-lg leading-relaxed">
+          <p className="max-w-2xl text-base text-zinc-100 sm:text-lg leading-relaxed drop-shadow-xs">
             {subheadline}
           </p>
 
-          {/* Integrated Quick Search Bar (merged from feshia-old SearchBar) */}
+          {/* Integrated Quick Search Bar */}
           <form
             onSubmit={handleQuickSearch}
-            className="mt-4 flex flex-col gap-2.5 rounded-2xl border border-white/15 bg-white/95 p-2.5 text-foreground shadow-2xl backdrop-blur-md sm:flex-row sm:items-center"
+            className="mt-4 flex flex-col gap-2.5 rounded-2xl border border-white/20 bg-white/95 p-2.5 text-foreground shadow-2xl backdrop-blur-md sm:flex-row sm:items-center"
           >
             <div className="relative flex-1">
               <Search className="absolute top-3 left-3 h-4 w-4 text-muted-foreground" />
@@ -130,7 +147,7 @@ export function HomeHero({
             <Button
               size="lg"
               variant="outline"
-              className="rounded-full border-white/30 bg-white/10 text-white hover:bg-[#ED268F] hover:border-[#ED268F] hover:text-white"
+              className="rounded-full border-white/40 bg-[#111115]/45 text-white hover:bg-[#ED268F] hover:border-[#ED268F] hover:text-white backdrop-blur-xs"
               onClick={() => openEnquiryModal({ source: 'TALK_TO_CONSULTANT' })}
             >
               {secondaryCta}
@@ -139,7 +156,7 @@ export function HomeHero({
               asChild
               size="lg"
               variant="ghost"
-              className="text-pink-200 hover:bg-white/10 hover:text-white"
+              className="text-pink-100 bg-[#111115]/30 hover:bg-white/15 hover:text-white backdrop-blur-xs"
             >
               <Link to="/ai-search">
                 <Sparkles className="h-4 w-4 text-[#ED268F]" />

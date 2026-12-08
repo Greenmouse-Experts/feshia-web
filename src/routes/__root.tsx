@@ -21,6 +21,15 @@ export const Route = createRootRoute({
       { title: 'FESHIA — Study Abroad & University Admission Platform' },
     ],
     links: [
+      {
+        rel: 'icon',
+        type: 'image/png',
+        href: 'https://res.cloudinary.com/greenmouse-tech/image/upload/v1750764748/feshia%20Images/Logo_1_1_gzqz7i.png',
+      },
+      {
+        rel: 'apple-touch-icon',
+        href: 'https://res.cloudinary.com/greenmouse-tech/image/upload/v1750764748/feshia%20Images/Logo_1_1_gzqz7i.png',
+      },
       { rel: 'stylesheet', href: appCss },
       {
         rel: 'stylesheet',

@@ -778,7 +778,7 @@ export const mockEvents: EventItem[] = [
     imageUrl:
       'https://images.unsplash.com/photo-1515187029135-18ee286d815b?auto=format&fit=crop&w=1000&q=80',
     eventDate: '2027-01-14T14:00:00Z',
-    locationOrLink: 'Edufacts Consulting Hub, Victoria Island, Lagos + Zoom',
+    locationOrLink: 'FESHIA Advisory Hub, Victoria Island, Lagos + Zoom',
     isVirtual: false,
     isPublished: true,
   },
@@ -852,7 +852,7 @@ export const mockCmsSections: CmsSection[] = [
     content: {
       headline: 'Discover Global Universities. Navigate Admissions With Confidence.',
       subheadline:
-        'Explore verified institutions across the UK, USA, Canada, Germany, China, and Russia — backed by AI research and dedicated Edufacts Consulting advisors.',
+        'Explore verified institutions across the UK, USA, Canada, Germany, China, and Russia — backed by AI research and dedicated FESHIA advisors.',
       primaryCta: 'Explore Universities',
       secondaryCta: 'Talk to a Consultant',
     },
@@ -862,10 +862,10 @@ export const mockCmsSections: CmsSection[] = [
   {
     id: 'cms-2',
     sectionKey: 'about_us',
-    title: 'About FESHIA & Edufacts Consulting',
+    title: 'About FESHIA',
     content: {
       ourStory:
-        'FESHIA was built for Edufacts Consulting by Greenmouse Technologies to unify fragmented university research, AI-assisted discovery, and structured human advisory in one transparent platform.',
+        'FESHIA was built by Greenmouse Technologies to unify fragmented university research, AI-assisted discovery, and structured human advisory in one transparent platform.',
       whatWeDo:
         'We connect prospective international students with cached institutional directories, personalized advisor follow-ups, appointment scheduling, and end-to-end admission guidance.',
       ourMission:

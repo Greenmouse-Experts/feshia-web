@@ -33,7 +33,7 @@ function HomePage() {
   const heroContent = heroQuery.data?.content ?? {
     headline: 'Discover Global Universities. Navigate Admissions With Confidence.',
     subheadline:
-      'Explore verified institutions across the UK, USA, Canada, Germany, China, and Russia — backed by AI research and dedicated Edufacts Consulting advisors.',
+      'Explore verified institutions across the UK, USA, Canada, Germany, China, and Russia — backed by AI research and dedicated FESHIA advisors.',
     primaryCta: 'Explore Universities',
     secondaryCta: 'Talk to a Consultant',
   }

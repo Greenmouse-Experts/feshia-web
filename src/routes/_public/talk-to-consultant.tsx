@@ -40,7 +40,7 @@ function TalkToConsultantPage() {
       <PublicPageBanner
         eyebrow="Personalized Advisory"
         title="Talk to a FESHIA Consultant"
-        description="Get personalized study abroad guidance from Edufacts Consulting advisors without needing an account first."
+        description="Get personalized study abroad guidance from FESHIA advisors without needing an account first."
         breadcrumbLabel="Talk to a Consultant"
         actions={
           <Button

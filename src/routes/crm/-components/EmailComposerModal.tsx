@@ -64,7 +64,7 @@ How to get started:
 
 Best regards,
 ${user?.name ?? 'FESHIA Advisor'}
-FESHIA — Student Advisory Team (Edufacts Consulting)`
+FESHIA — Student Advisory Team`
 
   const handleSend = async (e: React.FormEvent) => {
     e.preventDefault()

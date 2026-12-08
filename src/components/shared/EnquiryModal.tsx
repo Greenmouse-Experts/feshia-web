@@ -279,7 +279,7 @@ export function EnquiryModal() {
                   )}
                 />
                 <label htmlFor="consent" className="text-xs text-muted-foreground leading-relaxed">
-                  I consent to FESHIA & Edufacts Consulting processing my personal information to respond to my study abroad enquiry in accordance with NDPA privacy rules.
+                  I consent to FESHIA processing my personal information to respond to my study abroad enquiry in accordance with NDPA privacy rules.
                 </label>
               </div>
               {form.formState.errors.consentGiven && (

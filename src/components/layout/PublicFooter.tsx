@@ -18,7 +18,7 @@ export function PublicFooter() {
               draggable={false}
             />
             <p className="max-w-sm text-sm text-zinc-400 leading-relaxed">
-              International study abroad discovery, AI-assisted university research, and dedicated admission advisory by Edufacts Consulting.
+              International study abroad discovery, AI-assisted university research, and dedicated admission advisory by FESHIA.
             </p>
             <ul className="space-y-2.5 text-xs text-zinc-300 pt-1">
               <li className="flex items-start gap-2">
@@ -75,7 +75,7 @@ export function PublicFooter() {
         </div>
 
         <div className="mt-12 flex flex-col items-center justify-between gap-3 border-t border-white/10 pt-6 text-xs text-zinc-500 sm:flex-row">
-          <p>© {new Date().getFullYear()} FESHIA — Edufacts Consulting. Built by Greenmouse Technologies.</p>
+          <p>© {new Date().getFullYear()} FESHIA. Built by Greenmouse Technologies.</p>
           <p>NDPA Compliant • AI Guidance Non-Guaranteed</p>
         </div>
       </div>
