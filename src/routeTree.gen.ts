@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as PublicRouteImport } from './routes/_public'
 import { Route as AdminRouteRouteImport } from './routes/admin/route'
 import { Route as ApplicationsRouteRouteImport } from './routes/applications/route'
+import { Route as AuthRouteRouteImport } from './routes/auth/route'
 import { Route as CmsRouteRouteImport } from './routes/cms/route'
 import { Route as CrmRouteRouteImport } from './routes/crm/route'
 import { Route as StudentRouteRouteImport } from './routes/student/route'
@@ -64,6 +65,11 @@ const AdminRouteRoute = AdminRouteRouteImport.update({
 const ApplicationsRouteRoute = ApplicationsRouteRouteImport.update({
   id: '/applications',
   path: '/applications',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthRouteRoute = AuthRouteRouteImport.update({
+  id: '/auth',
+  path: '/auth',
   getParentRoute: () => rootRouteImport,
 } as any)
 const CmsRouteRoute = CmsRouteRouteImport.update({
@@ -142,19 +148,19 @@ const ApplicationsIdRoute = ApplicationsIdRouteImport.update({
   getParentRoute: () => ApplicationsRouteRoute,
 } as any)
 const AuthForgotPasswordRoute = AuthForgotPasswordRouteImport.update({
-  id: '/auth/forgot-password',
-  path: '/auth/forgot-password',
-  getParentRoute: () => rootRouteImport,
+  id: '/forgot-password',
+  path: '/forgot-password',
+  getParentRoute: () => AuthRouteRoute,
 } as any)
 const AuthLoginRoute = AuthLoginRouteImport.update({
-  id: '/auth/login',
-  path: '/auth/login',
-  getParentRoute: () => rootRouteImport,
+  id: '/login',
+  path: '/login',
+  getParentRoute: () => AuthRouteRoute,
 } as any)
 const AuthRegisterRoute = AuthRegisterRouteImport.update({
-  id: '/auth/register',
-  path: '/auth/register',
-  getParentRoute: () => rootRouteImport,
+  id: '/register',
+  path: '/register',
+  getParentRoute: () => AuthRouteRoute,
 } as any)
 const CmsIndexRoute = CmsIndexRouteImport.update({
   id: '/',
@@ -265,6 +271,7 @@ const StudentEnquiriesIdRoute = StudentEnquiriesIdRouteImport.update({
 export interface FileRoutesByFullPath {
   '/admin': typeof AdminRouteRouteWithChildren
   '/applications': typeof ApplicationsRouteRouteWithChildren
+  '/auth': typeof AuthRouteRouteWithChildren
   '/cms': typeof CmsRouteRouteWithChildren
   '/crm': typeof CrmRouteRouteWithChildren
   '/student': typeof StudentRouteRouteWithChildren
@@ -306,6 +313,7 @@ export interface FileRoutesByFullPath {
   '/student/enquiries/': typeof StudentEnquiriesIndexRoute
 }
 export interface FileRoutesByTo {
+  '/auth': typeof AuthRouteRouteWithChildren
   '/about': typeof PublicAboutRoute
   '/ai-search': typeof PublicAiSearchRoute
   '/contact': typeof PublicContactRoute
@@ -347,6 +355,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/admin': typeof AdminRouteRouteWithChildren
   '/applications': typeof ApplicationsRouteRouteWithChildren
+  '/auth': typeof AuthRouteRouteWithChildren
   '/cms': typeof CmsRouteRouteWithChildren
   '/crm': typeof CrmRouteRouteWithChildren
   '/student': typeof StudentRouteRouteWithChildren
@@ -393,6 +402,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/admin'
     | '/applications'
+    | '/auth'
     | '/cms'
     | '/crm'
     | '/student'
@@ -434,6 +444,7 @@ export interface FileRouteTypes {
     | '/student/enquiries/'
   fileRoutesByTo: FileRoutesByTo
   to:
+    | '/auth'
     | '/about'
     | '/ai-search'
     | '/contact'
@@ -474,6 +485,7 @@ export interface FileRouteTypes {
     | '__root__'
     | '/admin'
     | '/applications'
+    | '/auth'
     | '/cms'
     | '/crm'
     | '/student'
@@ -519,13 +531,11 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   AdminRouteRoute: typeof AdminRouteRouteWithChildren
   ApplicationsRouteRoute: typeof ApplicationsRouteRouteWithChildren
+  AuthRouteRoute: typeof AuthRouteRouteWithChildren
   CmsRouteRoute: typeof CmsRouteRouteWithChildren
   CrmRouteRoute: typeof CrmRouteRouteWithChildren
   StudentRouteRoute: typeof StudentRouteRouteWithChildren
   PublicRoute: typeof PublicRouteWithChildren
-  AuthForgotPasswordRoute: typeof AuthForgotPasswordRoute
-  AuthLoginRoute: typeof AuthLoginRoute
-  AuthRegisterRoute: typeof AuthRegisterRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -549,6 +559,13 @@ declare module '@tanstack/react-router' {
       path: '/applications'
       fullPath: '/applications'
       preLoaderRoute: typeof ApplicationsRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth': {
+      id: '/auth'
+      path: '/auth'
+      fullPath: '/auth'
+      preLoaderRoute: typeof AuthRouteRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/cms': {
@@ -658,24 +675,24 @@ declare module '@tanstack/react-router' {
     }
     '/auth/forgot-password': {
       id: '/auth/forgot-password'
-      path: '/auth/forgot-password'
+      path: '/forgot-password'
       fullPath: '/auth/forgot-password'
       preLoaderRoute: typeof AuthForgotPasswordRouteImport
-      parentRoute: typeof rootRouteImport
+      parentRoute: typeof AuthRouteRoute
     }
     '/auth/login': {
       id: '/auth/login'
-      path: '/auth/login'
+      path: '/login'
       fullPath: '/auth/login'
       preLoaderRoute: typeof AuthLoginRouteImport
-      parentRoute: typeof rootRouteImport
+      parentRoute: typeof AuthRouteRoute
     }
     '/auth/register': {
       id: '/auth/register'
-      path: '/auth/register'
+      path: '/register'
       fullPath: '/auth/register'
       preLoaderRoute: typeof AuthRegisterRouteImport
-      parentRoute: typeof rootRouteImport
+      parentRoute: typeof AuthRouteRoute
     }
     '/cms/': {
       id: '/cms/'
@@ -858,6 +875,22 @@ const ApplicationsRouteRouteChildren: ApplicationsRouteRouteChildren = {
 const ApplicationsRouteRouteWithChildren =
   ApplicationsRouteRoute._addFileChildren(ApplicationsRouteRouteChildren)
 
+interface AuthRouteRouteChildren {
+  AuthForgotPasswordRoute: typeof AuthForgotPasswordRoute
+  AuthLoginRoute: typeof AuthLoginRoute
+  AuthRegisterRoute: typeof AuthRegisterRoute
+}
+
+const AuthRouteRouteChildren: AuthRouteRouteChildren = {
+  AuthForgotPasswordRoute: AuthForgotPasswordRoute,
+  AuthLoginRoute: AuthLoginRoute,
+  AuthRegisterRoute: AuthRegisterRoute,
+}
+
+const AuthRouteRouteWithChildren = AuthRouteRoute._addFileChildren(
+  AuthRouteRouteChildren,
+)
+
 interface CmsRouteRouteChildren {
   CmsEventsRoute: typeof CmsEventsRoute
   CmsFaqsRoute: typeof CmsFaqsRoute
@@ -954,13 +987,11 @@ const PublicRouteWithChildren =
 const rootRouteChildren: RootRouteChildren = {
   AdminRouteRoute: AdminRouteRouteWithChildren,
   ApplicationsRouteRoute: ApplicationsRouteRouteWithChildren,
+  AuthRouteRoute: AuthRouteRouteWithChildren,
   CmsRouteRoute: CmsRouteRouteWithChildren,
   CrmRouteRoute: CrmRouteRouteWithChildren,
   StudentRouteRoute: StudentRouteRouteWithChildren,
   PublicRoute: PublicRouteWithChildren,
-  AuthForgotPasswordRoute: AuthForgotPasswordRoute,
-  AuthLoginRoute: AuthLoginRoute,
-  AuthRegisterRoute: AuthRegisterRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

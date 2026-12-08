@@ -21,7 +21,7 @@ function ForgotPasswordPage() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-4 py-12">
+    <div className="flex flex-1 items-center justify-center bg-background px-4 py-12">
       <Card className="w-full max-w-md">
         <CardHeader>
           <Link to="/auth/login" className="mb-2 inline-flex items-center gap-2 text-primary font-bold">
