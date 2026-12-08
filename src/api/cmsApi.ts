@@ -122,6 +122,63 @@ export function useModerateBlog() {
   })
 }
 
+export function useUpdateCmsBlog() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async ({
+      blogId,
+      ...payload
+    }: {
+      blogId: string
+      title?: string
+      category?: string
+      excerpt?: string
+      content?: string
+      status?: BlogPost['status']
+    }) => {
+      try {
+        const res = await apiClient.patch(`/cms/blogs/${blogId}`, payload)
+        return unwrapEnvelope<BlogPost>(res.data)
+      } catch (err) {
+        if (!isNetworkOrServerUnavailable(err)) {
+          throw new Error(extractApiError(err, 'Failed to update blog'))
+        }
+        const blog = db.blogs.find((b) => b.id === blogId)
+        if (!blog) throw new Error('Blog not found')
+        Object.assign(blog, payload)
+        return { ...blog }
+      }
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: cmsKeys.blogs })
+      queryClient.invalidateQueries({ queryKey: ['public', 'blogs'] })
+    },
+  })
+}
+
+export function useDeleteCmsBlog() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (blogId: string) => {
+      try {
+        const res = await apiClient.delete(`/cms/blogs/${blogId}`)
+        return unwrapEnvelope(res.data)
+      } catch (err) {
+        if (!isNetworkOrServerUnavailable(err)) {
+          throw new Error(extractApiError(err, 'Failed to delete blog'))
+        }
+        const idx = db.blogs.findIndex((b) => b.id === blogId)
+        if (idx >= 0) db.blogs.splice(idx, 1)
+        return { deleted: true }
+      }
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: cmsKeys.blogs })
+      queryClient.invalidateQueries({ queryKey: ['public', 'blogs'] })
+    },
+  })
+}
+
 export function useCmsEvents() {
   return useQuery({
     queryKey: cmsKeys.events,
@@ -181,9 +238,15 @@ export function useCreateCmsEvent() {
 export function useToggleEventPublish() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: async (eventId: string) => {
+    mutationFn: async ({
+      eventId,
+      isPublished,
+    }: {
+      eventId: string
+      isPublished: boolean
+    }) => {
       try {
-        const res = await apiClient.patch(`/cms/events/${eventId}`)
+        const res = await apiClient.patch(`/cms/events/${eventId}`, { isPublished })
         return unwrapEnvelope<EventItem>(res.data)
       } catch (err) {
         if (!isNetworkOrServerUnavailable(err)) {
@@ -191,8 +254,65 @@ export function useToggleEventPublish() {
         }
         const evt = db.events.find((e) => e.id === eventId)
         if (!evt) throw new Error('Event not found')
-        evt.isPublished = !evt.isPublished
+        evt.isPublished = isPublished
         return evt
+      }
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: cmsKeys.events })
+      queryClient.invalidateQueries({ queryKey: ['public', 'events'] })
+    },
+  })
+}
+
+export function useUpdateCmsEvent() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async ({
+      eventId,
+      ...payload
+    }: {
+      eventId: string
+      title?: string
+      description?: string
+      eventDate?: string
+      locationOrLink?: string
+      isPublished?: boolean
+    }) => {
+      try {
+        const res = await apiClient.patch(`/cms/events/${eventId}`, payload)
+        return unwrapEnvelope<EventItem>(res.data)
+      } catch (err) {
+        if (!isNetworkOrServerUnavailable(err)) {
+          throw new Error(extractApiError(err, 'Failed to update event'))
+        }
+        const evt = db.events.find((e) => e.id === eventId)
+        if (!evt) throw new Error('Event not found')
+        Object.assign(evt, payload)
+        return { ...evt }
+      }
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: cmsKeys.events })
+      queryClient.invalidateQueries({ queryKey: ['public', 'events'] })
+    },
+  })
+}
+
+export function useDeleteCmsEvent() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (eventId: string) => {
+      try {
+        const res = await apiClient.delete(`/cms/events/${eventId}`)
+        return unwrapEnvelope(res.data)
+      } catch (err) {
+        if (!isNetworkOrServerUnavailable(err)) {
+          throw new Error(extractApiError(err, 'Failed to delete event'))
+        }
+        const idx = db.events.findIndex((e) => e.id === eventId)
+        if (idx >= 0) db.events.splice(idx, 1)
+        return { deleted: true }
       }
     },
     onSuccess: () => {
@@ -249,9 +369,15 @@ export function useCreateCmsFaq() {
 export function useToggleFaqPublish() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: async (faqId: string) => {
+    mutationFn: async ({
+      faqId,
+      isPublished,
+    }: {
+      faqId: string
+      isPublished: boolean
+    }) => {
       try {
-        const res = await apiClient.patch(`/cms/faqs/${faqId}`)
+        const res = await apiClient.patch(`/cms/faqs/${faqId}`, { isPublished })
         return unwrapEnvelope<FaqItem>(res.data)
       } catch (err) {
         if (!isNetworkOrServerUnavailable(err)) {
@@ -259,8 +385,90 @@ export function useToggleFaqPublish() {
         }
         const faq = db.faqs.find((f) => f.id === faqId)
         if (!faq) throw new Error('FAQ not found')
-        faq.isPublished = !faq.isPublished
+        faq.isPublished = isPublished
         return faq
+      }
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: cmsKeys.faqs })
+      queryClient.invalidateQueries({ queryKey: ['public', 'faqs'] })
+    },
+  })
+}
+
+export function useUpdateCmsFaq() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async ({
+      faqId,
+      ...payload
+    }: {
+      faqId: string
+      question?: string
+      answer?: string
+      category?: string
+      sortOrder?: number
+      isPublished?: boolean
+    }) => {
+      try {
+        const res = await apiClient.patch(`/cms/faqs/${faqId}`, payload)
+        return unwrapEnvelope<FaqItem>(res.data)
+      } catch (err) {
+        if (!isNetworkOrServerUnavailable(err)) {
+          throw new Error(extractApiError(err, 'Failed to update FAQ'))
+        }
+        const faq = db.faqs.find((f) => f.id === faqId)
+        if (!faq) throw new Error('FAQ not found')
+        Object.assign(faq, payload)
+        return { ...faq }
+      }
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: cmsKeys.faqs })
+      queryClient.invalidateQueries({ queryKey: ['public', 'faqs'] })
+    },
+  })
+}
+
+export function useDeleteCmsFaq() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (faqId: string) => {
+      try {
+        const res = await apiClient.delete(`/cms/faqs/${faqId}`)
+        return unwrapEnvelope(res.data)
+      } catch (err) {
+        if (!isNetworkOrServerUnavailable(err)) {
+          throw new Error(extractApiError(err, 'Failed to delete FAQ'))
+        }
+        const idx = db.faqs.findIndex((f) => f.id === faqId)
+        if (idx >= 0) db.faqs.splice(idx, 1)
+        return { deleted: true }
+      }
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: cmsKeys.faqs })
+      queryClient.invalidateQueries({ queryKey: ['public', 'faqs'] })
+    },
+  })
+}
+
+export function useReorderCmsFaqs() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (items: { id: string; sortOrder: number }[]) => {
+      try {
+        const res = await apiClient.patch('/cms/faqs/reorder', { items })
+        return unwrapEnvelope(res.data)
+      } catch (err) {
+        if (!isNetworkOrServerUnavailable(err)) {
+          throw new Error(extractApiError(err, 'Failed to reorder FAQs'))
+        }
+        items.forEach(({ id, sortOrder }) => {
+          const faq = db.faqs.find((f) => f.id === id)
+          if (faq) faq.sortOrder = sortOrder
+        })
+        return items
       }
     },
     onSuccess: () => {

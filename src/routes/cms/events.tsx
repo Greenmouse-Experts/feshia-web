@@ -1,8 +1,15 @@
 import { useState } from 'react'
 import { createFileRoute } from '@tanstack/react-router'
-import { Plus } from 'lucide-react'
+import { Pencil, Plus, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
-import { useCmsEvents, useCreateCmsEvent, useToggleEventPublish } from '@/api/cmsApi'
+import {
+  useCmsEvents,
+  useCreateCmsEvent,
+  useDeleteCmsEvent,
+  useToggleEventPublish,
+  useUpdateCmsEvent,
+} from '@/api/cmsApi'
+import type { EventItem } from '@/api/types'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { PageLoader } from '@/components/layout/PageLoader'
 import { StatusBadge } from '@/components/data-display/StatusBadge'
@@ -35,8 +42,12 @@ export const Route = createFileRoute('/cms/events')({
 function CmsEventsPage() {
   const { data: events, isLoading } = useCmsEvents()
   const createMutation = useCreateCmsEvent()
+  const updateMutation = useUpdateCmsEvent()
+  const deleteMutation = useDeleteCmsEvent()
   const toggleMutation = useToggleEventPublish()
+
   const [open, setOpen] = useState(false)
+  const [editing, setEditing] = useState<EventItem | null>(null)
   const [title, setTitle] = useState('')
   const [eventDate, setEventDate] = useState('2027-02-10T14:00')
   const [locationOrLink, setLocationOrLink] = useState('')
@@ -45,31 +56,67 @@ function CmsEventsPage() {
 
   if (isLoading) return <PageLoader label="Loading events..." />
 
-  const handleCreate = async (e: React.FormEvent) => {
+  const openCreate = () => {
+    setEditing(null)
+    setTitle('')
+    setEventDate('2027-02-10T14:00')
+    setLocationOrLink('')
+    setDescription('')
+    setIsVirtual(true)
+    setOpen(true)
+  }
+
+  const openEdit = (evt: EventItem) => {
+    setEditing(evt)
+    setTitle(evt.title)
+    setEventDate(evt.eventDate ? new Date(evt.eventDate).toISOString().slice(0, 16) : '2027-02-10T14:00')
+    setLocationOrLink(evt.locationOrLink)
+    setDescription(evt.description)
+    setIsVirtual(Boolean(evt.isVirtual))
+    setOpen(true)
+  }
+
+  const handleSave = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!title.trim()) return
-    await createMutation.mutateAsync({
-      title,
-      description,
-      eventDate: new Date(eventDate).toISOString(),
-      locationOrLink,
-      isVirtual,
-      isPublished: true,
-    })
-    toast.success('Event created and published!')
-    setTitle('')
-    setDescription('')
-    setLocationOrLink('')
-    setOpen(false)
+    try {
+      if (editing) {
+        await updateMutation.mutateAsync({
+          eventId: editing.id,
+          title,
+          description,
+          eventDate: new Date(eventDate).toISOString(),
+          locationOrLink,
+        })
+        toast.success('Event updated!')
+      } else {
+        await createMutation.mutateAsync({
+          title,
+          description,
+          eventDate: new Date(eventDate).toISOString(),
+          locationOrLink,
+          isVirtual,
+          isPublished: true,
+        })
+        toast.success('Event created and published!')
+      }
+      setEditing(null)
+      setTitle('')
+      setDescription('')
+      setLocationOrLink('')
+      setOpen(false)
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Failed to save event')
+    }
   }
 
   return (
     <div className="space-y-6">
       <PageHeader
         title="Events Management"
-        description="Create, publish, and manage admission fairs, webinars, and pre-departure briefings."
+        description="Create, publish, edit, and manage admission fairs, webinars, and pre-departure briefings."
         actions={
-          <Button variant="accent" onClick={() => setOpen(true)}>
+          <Button variant="accent" onClick={openCreate}>
             <Plus className="h-4 w-4" />
             Create Event
           </Button>
@@ -99,13 +146,44 @@ function CmsEventsPage() {
                   <StatusBadge status={evt.isPublished ? 'ACTIVE' : 'DRAFT'} />
                 </TableCell>
                 <TableCell className="text-right">
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={() => toggleMutation.mutate(evt.id)}
-                  >
-                    {evt.isPublished ? 'Unpublish' : 'Publish'}
-                  </Button>
+                  <div className="inline-flex gap-1.5">
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      disabled={toggleMutation.isPending}
+                      onClick={async () => {
+                        try {
+                          await toggleMutation.mutateAsync({
+                            eventId: evt.id,
+                            isPublished: !evt.isPublished,
+                          })
+                          toast.success(evt.isPublished ? 'Event unpublished' : 'Event published')
+                        } catch (err) {
+                          toast.error(err instanceof Error ? err.message : 'Failed to toggle publish')
+                        }
+                      }}
+                    >
+                      {evt.isPublished ? 'Unpublish' : 'Publish'}
+                    </Button>
+                    <Button size="sm" variant="outline" onClick={() => openEdit(evt)}>
+                      <Pencil className="h-3.5 w-3.5" />
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      disabled={deleteMutation.isPending}
+                      onClick={async () => {
+                        try {
+                          await deleteMutation.mutateAsync(evt.id)
+                          toast.success('Event deleted')
+                        } catch (err) {
+                          toast.error(err instanceof Error ? err.message : 'Delete failed')
+                        }
+                      }}
+                    >
+                      <Trash2 className="h-3.5 w-3.5 text-destructive" />
+                    </Button>
+                  </div>
                 </TableCell>
               </TableRow>
             ))}
@@ -116,9 +194,9 @@ function CmsEventsPage() {
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Create Educational Event</DialogTitle>
+            <DialogTitle>{editing ? 'Edit Event' : 'Create Educational Event'}</DialogTitle>
           </DialogHeader>
-          <form onSubmit={handleCreate} className="space-y-4">
+          <form onSubmit={handleSave} className="space-y-4">
             <FormField label="Event Title" required>
               <Input value={title} onChange={(e) => setTitle(e.target.value)} required />
             </FormField>
@@ -128,10 +206,12 @@ function CmsEventsPage() {
             <FormField label="Location or Webinar URL" required>
               <Input value={locationOrLink} onChange={(e) => setLocationOrLink(e.target.value)} required />
             </FormField>
-            <label className="flex items-center gap-2 text-sm">
-              <Checkbox checked={isVirtual} onCheckedChange={(c) => setIsVirtual(c === true)} />
-              Virtual / Online Event
-            </label>
+            {!editing && (
+              <label className="flex items-center gap-2 text-sm">
+                <Checkbox checked={isVirtual} onCheckedChange={(c) => setIsVirtual(c === true)} />
+                Virtual / Online Event
+              </label>
+            )}
             <FormField label="Description" required>
               <Textarea rows={3} value={description} onChange={(e) => setDescription(e.target.value)} required />
             </FormField>
@@ -139,8 +219,12 @@ function CmsEventsPage() {
               <Button type="button" variant="outline" onClick={() => setOpen(false)}>
                 Cancel
               </Button>
-              <Button type="submit" variant="accent" disabled={createMutation.isPending}>
-                Save & Publish
+              <Button
+                type="submit"
+                variant="accent"
+                disabled={createMutation.isPending || updateMutation.isPending}
+              >
+                {editing ? 'Save Changes' : 'Save & Publish'}
               </Button>
             </div>
           </form>

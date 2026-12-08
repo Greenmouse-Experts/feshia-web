@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link, createFileRoute } from '@tanstack/react-router'
 import { AlertTriangle, ExternalLink, Loader2, Search, Sparkles, UserRoundCheck } from 'lucide-react'
+import { toast } from 'sonner'
 import { useAiDeepSearch, type AiDeepSearchResult } from '@/api/publicApi'
 import { PublicPageBanner } from '@/components/layout/PublicPageBanner'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -31,8 +32,16 @@ function AiSearchPage() {
   const handleSearch = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!query.trim()) return
-    const res = await searchMutation.mutateAsync({ query, country })
-    setResult(res)
+    try {
+      const res = await searchMutation.mutateAsync({
+        query,
+        country,
+        sessionId: result?.sessionId,
+      })
+      setResult(res)
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'AI deep search failed')
+    }
   }
 
   return (
@@ -116,26 +125,103 @@ function AiSearchPage() {
                   Source References
                 </p>
                 <ul className="space-y-1.5 text-xs">
-                  {result.sources.map((s) => (
-                    <li key={s.title} className="flex items-center justify-between gap-2">
-                      <a
-                        href={s.url}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="inline-flex items-center gap-1 text-accent hover:underline"
-                      >
-                        {s.title}
-                        <ExternalLink className="h-3 w-3" />
-                      </a>
-                      <span className="text-muted-foreground">
-                        Synced {formatDate(s.retrievedAt)}
-                      </span>
-                    </li>
-                  ))}
+                  {result.sources.map((s) => {
+                    const isExternal = s.url.startsWith('http')
+                    return (
+                      <li key={s.title + s.url} className="flex items-center justify-between gap-2">
+                        {isExternal ? (
+                          <a
+                            href={s.url}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex items-center gap-1 text-accent hover:underline"
+                          >
+                            {s.title}
+                            <ExternalLink className="h-3 w-3" />
+                          </a>
+                        ) : (
+                          <Link
+                            to={s.url as '/destinations'}
+                            className="inline-flex items-center gap-1 text-accent hover:underline"
+                          >
+                            {s.title}
+                          </Link>
+                        )}
+                        <span className="text-muted-foreground">
+                          Synced {formatDate(s.retrievedAt)}
+                        </span>
+                      </li>
+                    )
+                  })}
                 </ul>
               </div>
             </CardContent>
           </Card>
+
+          {result.destinations.length > 0 && (
+            <div className="space-y-3">
+              <h2 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
+                Matched Study Destinations ({result.destinations.length})
+              </h2>
+              <div className="grid gap-4 md:grid-cols-2">
+                {result.destinations.map((dest) => (
+                  <Card key={dest.id}>
+                    <CardContent className="space-y-2 p-5">
+                      <div className="flex items-center justify-between gap-2">
+                        <h3 className="font-semibold">{dest.country}</h3>
+                        <Badge variant="outline">Destination Guide</Badge>
+                      </div>
+                      <p className="text-xs text-muted-foreground line-clamp-2">
+                        {dest.description}
+                      </p>
+                      <div className="flex items-center justify-between pt-1">
+                        <Button asChild size="sm" variant="outline">
+                          <Link to="/destinations/$slug" params={{ slug: dest.slug }}>
+                            Explore {dest.country}
+                          </Link>
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="accent"
+                          onClick={() =>
+                            openEnquiryModal({
+                              source: 'AI_SEARCH',
+                              destinationCountry: dest.country,
+                            })
+                          }
+                        >
+                          Know More
+                        </Button>
+                      </div>
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {result.programmes.length > 0 && (
+            <div className="space-y-3">
+              <h2 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
+                Matched Programmes ({result.programmes.length})
+              </h2>
+              <div className="grid gap-4 md:grid-cols-2">
+                {result.programmes.map((prog) => (
+                  <Card key={prog.id}>
+                    <CardContent className="space-y-2 p-5">
+                      <div className="flex items-center justify-between gap-2">
+                        <h3 className="font-semibold text-sm">{prog.courseName}</h3>
+                        {prog.level && <Badge variant="secondary">{prog.level}</Badge>}
+                      </div>
+                      {prog.tuition && (
+                        <p className="text-xs text-muted-foreground">Tuition: {prog.tuition}</p>
+                      )}
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
+            </div>
+          )}
 
           <div className="grid gap-4 md:grid-cols-2">
             {result.universities.map((u) => (

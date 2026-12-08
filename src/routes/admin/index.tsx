@@ -2,6 +2,7 @@ import { Link, createFileRoute } from '@tanstack/react-router'
 import {
   ArrowRightLeft,
   CheckCircle2,
+  Database,
   MailCheck,
   Send,
   UserCheck,
@@ -14,6 +15,7 @@ import { StatCard } from '@/components/data-display/StatCard'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
+import { formatDateTime } from '@/lib/utils'
 
 export const Route = createFileRoute('/admin/')({
   component: AdminOverviewPage,
@@ -26,12 +28,13 @@ function AdminOverviewPage() {
 
   const statusEntries = Object.entries(reports.byStatus)
   const sourceEntries = Object.entries(reports.bySource)
+  const stageEntries = Object.entries(reports.applicationsByStage)
 
   return (
     <div className="space-y-6">
       <PageHeader
         title="Platform Analytics & Executive Overview"
-        description="Live conversion funnel, invitation tracking, and cross-team operations."
+        description="Live conversion funnel, invitation tracking, applications, and university cache status."
         actions={
           <div className="flex flex-wrap gap-2">
             <Button asChild size="sm" variant="outline">
@@ -113,6 +116,51 @@ function AdminOverviewPage() {
                 </div>
               ))
             )}
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>Applications by Processing Stage ({reports.applicationsTotal})</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            {stageEntries.length === 0 ? (
+              <p className="text-sm text-muted-foreground">No active application stages recorded yet.</p>
+            ) : (
+              stageEntries.map(([stage, count]) => (
+                <div
+                  key={stage}
+                  className="flex items-center justify-between rounded-lg border border-border p-3"
+                >
+                  <Badge variant="outline">{stage}</Badge>
+                  <span className="text-sm font-semibold tabular-nums">{count}</span>
+                </div>
+              ))
+            )}
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between">
+            <CardTitle className="flex items-center gap-2">
+              <Database className="h-5 w-5 text-accent" />
+              Directory Cache Health
+            </CardTitle>
+            <Button asChild size="sm" variant="outline">
+              <Link to="/admin/settings">Manage Sync</Link>
+            </Button>
+          </CardHeader>
+          <CardContent className="space-y-2 text-sm">
+            <div className="flex items-center justify-between rounded-lg border border-border p-3">
+              <span className="text-muted-foreground">Cached Universities</span>
+              <span className="font-semibold tabular-nums">{reports.cachedUniversities}</span>
+            </div>
+            <div className="flex items-center justify-between rounded-lg border border-border p-3">
+              <span className="text-muted-foreground">Last Sync Timestamp</span>
+              <span className="text-xs font-medium">
+                {reports.lastSyncedAt ? formatDateTime(reports.lastSyncedAt) : 'Not yet synced'}
+              </span>
+            </div>
           </CardContent>
         </Card>
       </div>

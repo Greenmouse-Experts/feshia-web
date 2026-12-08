@@ -52,6 +52,7 @@ function ApplicationDetailPage() {
 
   const [status, setStatus] = useState<ApplicationProcessingStatus>('Handover Accepted')
   const [internalNotes, setInternalNotes] = useState('')
+  const [studentVisibleNote, setStudentVisibleNote] = useState('')
   const [commType, setCommType] = useState<ActivityType>('EMAIL')
   const [commNotes, setCommNotes] = useState('')
 
@@ -84,12 +85,14 @@ function ApplicationDetailPage() {
       await updateMutation.mutateAsync({
         processingStatus: status,
         internalNotes,
+        studentVisibleNote,
         adminId: user?.id ?? 'usr-app-1',
         adminName: user?.name ?? 'Application Admin',
       })
+      setStudentVisibleNote('')
       toast.success('Internal processing status updated')
-    } catch {
-      toast.error('Failed to update status')
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Failed to update status')
     }
   }
 
@@ -167,6 +170,18 @@ function ApplicationDetailPage() {
                   rows={4}
                   value={internalNotes}
                   onChange={(e) => setInternalNotes(e.target.value)}
+                />
+              </FormField>
+
+              <FormField
+                label="Student-Visible Update Note"
+                hint="Optional message visible in the student's enquiry timeline."
+              >
+                <Textarea
+                  rows={2}
+                  value={studentVisibleNote}
+                  onChange={(e) => setStudentVisibleNote(e.target.value)}
+                  placeholder="e.g. Documents received; preparing submission..."
                 />
               </FormField>
 

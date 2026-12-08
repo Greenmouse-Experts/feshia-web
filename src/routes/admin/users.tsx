@@ -1,13 +1,15 @@
 import { useState } from 'react'
 import { createFileRoute } from '@tanstack/react-router'
-import { Search, UserPlus } from 'lucide-react'
+import { Pencil, Search, Trash2, UserPlus } from 'lucide-react'
 import { toast } from 'sonner'
 import {
   useAdminUsers,
   useCreateAdminUser,
+  useDeleteAdminUser,
   useToggleUserStatus,
+  useUpdateAdminUser,
 } from '@/api/adminApi'
-import type { UserRole, UserStatus } from '@/api/types'
+import type { User, UserRole, UserStatus } from '@/api/types'
 import { useAuth } from '@/store/authStore'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { PageLoader } from '@/components/layout/PageLoader'
@@ -47,11 +49,14 @@ function AdminUsersPage() {
   const { user: actor } = useAuth()
   const { data: users, isLoading } = useAdminUsers()
   const createMutation = useCreateAdminUser()
+  const updateMutation = useUpdateAdminUser()
+  const deleteMutation = useDeleteAdminUser()
   const toggleMutation = useToggleUserStatus()
 
   const [search, setSearch] = useState('')
   const [roleFilter, setRoleFilter] = useState('ALL')
   const [open, setOpen] = useState(false)
+  const [editing, setEditing] = useState<User | null>(null)
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [phone, setPhone] = useState('')
@@ -68,26 +73,57 @@ function AdminUsersPage() {
     return matchesRole && matchesSearch
   })
 
-  const handleCreate = async (e: React.FormEvent) => {
+  const openCreate = () => {
+    setEditing(null)
+    setName('')
+    setEmail('')
+    setPhone('')
+    setPassword('')
+    setRole('CUSTOMER_REP')
+    setOpen(true)
+  }
+
+  const openEdit = (u: User) => {
+    setEditing(u)
+    setName(u.name)
+    setEmail(u.email)
+    setPhone(u.phone ?? '')
+    setPassword('')
+    setRole(u.role)
+    setOpen(true)
+  }
+
+  const handleSave = async (e: React.FormEvent) => {
     e.preventDefault()
     try {
-      await createMutation.mutateAsync({
-        name,
-        email,
-        phone,
-        password,
-        role,
-        actorId: actor?.id ?? '',
-        actorName: actor?.name ?? 'Super Admin',
-      })
-      toast.success('Admin account created!')
+      if (editing) {
+        await updateMutation.mutateAsync({
+          userId: editing.id,
+          name,
+          phone,
+          role,
+        })
+        toast.success('User account updated!')
+      } else {
+        await createMutation.mutateAsync({
+          name,
+          email,
+          phone,
+          password,
+          role,
+          actorId: actor?.id ?? '',
+          actorName: actor?.name ?? 'Super Admin',
+        })
+        toast.success('Admin account created!')
+      }
+      setEditing(null)
       setName('')
       setEmail('')
       setPhone('')
       setPassword('')
       setOpen(false)
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Failed to create user')
+      toast.error(err instanceof Error ? err.message : 'Failed to save user')
     }
   }
 
@@ -95,9 +131,9 @@ function AdminUsersPage() {
     <div className="space-y-6">
       <PageHeader
         title="User & Role Management (RBAC)"
-        description="Create administrative accounts, assign roles, and activate or deactivate platform access."
+        description="Create, edit, deactivate, or delete platform accounts and assign RBAC roles."
         actions={
-          <Button variant="accent" onClick={() => setOpen(true)}>
+          <Button variant="accent" onClick={openCreate}>
             <UserPlus className="h-4 w-4" />
             Create Admin User
           </Button>
@@ -148,9 +184,13 @@ function AdminUsersPage() {
               const currentStatus = u.status ?? 'ACTIVE'
               const nextStatus: UserStatus =
                 currentStatus === 'ACTIVE' ? 'INACTIVE' : 'ACTIVE'
+              const isSelf = u.id === actor?.id
               return (
                 <TableRow key={u.id}>
-                  <TableCell className="font-medium">{u.name}</TableCell>
+                  <TableCell className="font-medium">
+                    <p>{u.name}</p>
+                    <p className="font-mono text-[10px] text-muted-foreground">{u.id}</p>
+                  </TableCell>
                   <TableCell className="text-sm text-muted-foreground">{u.email}</TableCell>
                   <TableCell className="text-xs text-muted-foreground">
                     {u.phone ?? '—'}
@@ -162,26 +202,46 @@ function AdminUsersPage() {
                     <StatusBadge status={currentStatus} />
                   </TableCell>
                   <TableCell className="text-right">
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      disabled={u.id === actor?.id || toggleMutation.isPending}
-                      onClick={async () => {
-                        try {
-                          await toggleMutation.mutateAsync({
-                            userId: u.id,
-                            nextStatus,
-                          })
-                          toast.success(`User status updated to ${nextStatus}`)
-                        } catch (err) {
-                          toast.error(
-                            err instanceof Error ? err.message : 'Status update failed',
-                          )
-                        }
-                      }}
-                    >
-                      {currentStatus === 'ACTIVE' ? 'Deactivate' : 'Activate'}
-                    </Button>
+                    <div className="inline-flex gap-1.5">
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        disabled={isSelf || toggleMutation.isPending}
+                        onClick={async () => {
+                          try {
+                            await toggleMutation.mutateAsync({
+                              userId: u.id,
+                              nextStatus,
+                            })
+                            toast.success(`User status updated to ${nextStatus}`)
+                          } catch (err) {
+                            toast.error(
+                              err instanceof Error ? err.message : 'Status update failed',
+                            )
+                          }
+                        }}
+                      >
+                        {currentStatus === 'ACTIVE' ? 'Deactivate' : 'Activate'}
+                      </Button>
+                      <Button size="sm" variant="outline" onClick={() => openEdit(u)}>
+                        <Pencil className="h-3.5 w-3.5" />
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        disabled={isSelf || deleteMutation.isPending}
+                        onClick={async () => {
+                          try {
+                            await deleteMutation.mutateAsync(u.id)
+                            toast.success('User deleted')
+                          } catch (err) {
+                            toast.error(err instanceof Error ? err.message : 'Delete failed')
+                          }
+                        }}
+                      >
+                        <Trash2 className="h-3.5 w-3.5 text-destructive" />
+                      </Button>
+                    </div>
                   </TableCell>
                 </TableRow>
               )
@@ -193,15 +253,19 @@ function AdminUsersPage() {
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Create Administrative Account</DialogTitle>
+            <DialogTitle>
+              {editing ? 'Update User Account' : 'Create Administrative Account'}
+            </DialogTitle>
           </DialogHeader>
-          <form onSubmit={handleCreate} className="space-y-4">
+          <form onSubmit={handleSave} className="space-y-4">
             <FormField label="Full Name" required>
               <Input value={name} onChange={(e) => setName(e.target.value)} required />
             </FormField>
-            <FormField label="Email Address" required>
-              <Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
-            </FormField>
+            {!editing && (
+              <FormField label="Email Address" required>
+                <Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+              </FormField>
+            )}
             <FormField label="Phone Number" required>
               <Input
                 placeholder="+2348099990001"
@@ -210,16 +274,18 @@ function AdminUsersPage() {
                 required
               />
             </FormField>
-            <FormField label="Initial Password" required>
-              <Input
-                type="password"
-                minLength={8}
-                placeholder="Minimum 8 characters"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                required
-              />
-            </FormField>
+            {!editing && (
+              <FormField label="Initial Password" required>
+                <Input
+                  type="password"
+                  minLength={8}
+                  placeholder="Minimum 8 characters"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  required
+                />
+              </FormField>
+            )}
             <FormField label="Role" required>
               <Select value={role} onValueChange={(v) => setRole(v as UserRole)}>
                 <SelectTrigger>
@@ -237,8 +303,18 @@ function AdminUsersPage() {
               <Button type="button" variant="outline" onClick={() => setOpen(false)}>
                 Cancel
               </Button>
-              <Button type="submit" variant="accent" disabled={createMutation.isPending}>
-                {createMutation.isPending ? 'Creating...' : 'Create Account'}
+              <Button
+                type="submit"
+                variant="accent"
+                disabled={createMutation.isPending || updateMutation.isPending}
+              >
+                {editing
+                  ? updateMutation.isPending
+                    ? 'Saving...'
+                    : 'Save Changes'
+                  : createMutation.isPending
+                    ? 'Creating...'
+                    : 'Create Account'}
               </Button>
             </div>
           </form>

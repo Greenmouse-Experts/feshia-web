@@ -67,6 +67,31 @@ export function useForgotPassword() {
   })
 }
 
+export function useResetPassword() {
+  return useMutation({
+    mutationFn: async ({
+      token,
+      newPassword,
+    }: {
+      token: string
+      newPassword: string
+    }) => {
+      try {
+        const res = await apiClient.post('/auth/reset-password', {
+          token,
+          newPassword,
+        })
+        return unwrapEnvelope<{ message?: string }>(res.data)
+      } catch (err) {
+        if (!isNetworkOrServerUnavailable(err)) {
+          throw new Error(extractApiError(err, 'Unable to reset password'))
+        }
+        return { message: 'Password reset successful (offline preview).' }
+      }
+    },
+  })
+}
+
 export type InvitationValidationResult =
   | {
       valid: true

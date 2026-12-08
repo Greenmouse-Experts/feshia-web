@@ -123,24 +123,38 @@ function AdminSettingsPage() {
               </Button>
             </CardHeader>
             <CardContent className="space-y-3">
-              <p className="text-xs text-muted-foreground">
-                Last global sync: {formatDateTime(settings.lastUniversitySyncAt)}
-              </p>
-              {settings.syncHealth.map((item) => (
-                <div
-                  key={item.provider}
-                  className="flex items-center justify-between rounded-lg border border-border p-3"
-                >
-                  <div>
-                    <p className="text-sm font-semibold">{item.provider}</p>
-                    <p className="text-xs text-muted-foreground">
-                      {item.recordsCount.toLocaleString()} cached records •{' '}
-                      {formatDateTime(item.lastSync)}
-                    </p>
+              <div className="flex items-center justify-between text-xs text-muted-foreground">
+                <span>
+                  Last global sync:{' '}
+                  {settings.lastUniversitySyncAt
+                    ? formatDateTime(settings.lastUniversitySyncAt)
+                    : 'Not yet synced'}
+                </span>
+                <span className="font-semibold text-foreground">
+                  {settings.cachedUniversities.toLocaleString()} cached universities
+                </span>
+              </div>
+              {settings.syncHealth.length === 0 ? (
+                <p className="rounded-lg border border-dashed border-border p-4 text-xs text-muted-foreground">
+                  No external sync runs recorded yet. Click "Run Sync Now" to populate the live university directory.
+                </p>
+              ) : (
+                settings.syncHealth.map((item) => (
+                  <div
+                    key={item.provider}
+                    className="flex items-center justify-between rounded-lg border border-border p-3"
+                  >
+                    <div>
+                      <p className="text-sm font-semibold">{item.provider}</p>
+                      <p className="text-xs text-muted-foreground">
+                        {item.recordsCount.toLocaleString()} cached records •{' '}
+                        {formatDateTime(item.lastSync)}
+                      </p>
+                    </div>
+                    <StatusBadge status={item.status} />
                   </div>
-                  <StatusBadge status={item.status} />
-                </div>
-              ))}
+                ))
+              )}
             </CardContent>
           </Card>
 

@@ -11,7 +11,7 @@ import type { AuditLog, SystemSettings, User, UserRole, UserStatus } from './typ
 export const adminKeys = {
   all: ['admin'] as const,
   users: ['admin', 'users'] as const,
-  auditLogs: (filters?: { role?: string; page?: number }) =>
+  auditLogs: (filters?: { role?: string; search?: string; page?: number }) =>
     ['admin', 'audit-logs', filters] as const,
   reports: ['admin', 'reports'] as const,
   settings: ['admin', 'settings'] as const,
@@ -114,6 +114,69 @@ export function useToggleUserStatus() {
   })
 }
 
+export function useUpdateAdminUser() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async ({
+      userId,
+      name,
+      phone,
+      role,
+    }: {
+      userId: string
+      name: string
+      phone: string
+      role: UserRole
+    }) => {
+      try {
+        const res = await apiClient.patch(`/admin/users/${userId}`, {
+          name,
+          phone,
+          role,
+        })
+        return unwrapEnvelope<User>(res.data)
+      } catch (err) {
+        if (!isNetworkOrServerUnavailable(err)) {
+          throw new Error(extractApiError(err, 'Failed to update user'))
+        }
+        const user = db.users.find((u) => u.id === userId)
+        if (!user) throw new Error('User not found')
+        user.name = name
+        user.phone = phone
+        user.role = role
+        return { ...user }
+      }
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: adminKeys.users })
+      queryClient.invalidateQueries({ queryKey: ['admin', 'audit-logs'] })
+    },
+  })
+}
+
+export function useDeleteAdminUser() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (userId: string) => {
+      try {
+        const res = await apiClient.delete(`/admin/users/${userId}`)
+        return unwrapEnvelope(res.data)
+      } catch (err) {
+        if (!isNetworkOrServerUnavailable(err)) {
+          throw new Error(extractApiError(err, 'Failed to delete user'))
+        }
+        const idx = db.users.findIndex((u) => u.id === userId)
+        if (idx >= 0) db.users.splice(idx, 1)
+        return { deleted: true }
+      }
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: adminKeys.users })
+      queryClient.invalidateQueries({ queryKey: ['admin', 'audit-logs'] })
+    },
+  })
+}
+
 export interface AuditLogsPageResult {
   items: AuditLog[]
   meta: {
@@ -124,14 +187,14 @@ export interface AuditLogsPageResult {
   }
 }
 
-export function useAuditLogs(roleFilter = 'ALL', page = 1) {
+export function useAuditLogs(roleFilter = 'ALL', page = 1, search = '') {
   return useQuery({
-    queryKey: adminKeys.auditLogs({ role: roleFilter, page }),
+    queryKey: adminKeys.auditLogs({ role: roleFilter, search, page }),
     queryFn: async (): Promise<AuditLogsPageResult> => {
       try {
         const res = await apiClient.get('/admin/audit-logs', {
           params: {
-            role: roleFilter !== 'ALL' ? roleFilter : undefined,
+            search: search.trim() || undefined,
             page,
             limit: 25,
           },
@@ -143,7 +206,7 @@ export function useAuditLogs(roleFilter = 'ALL', page = 1) {
             }
           >
         >(res.data)
-        const items: AuditLog[] = (Array.isArray(rawList) ? rawList : []).map((l) => ({
+        const allItems: AuditLog[] = (Array.isArray(rawList) ? rawList : []).map((l) => ({
           id: l.id ?? `aud-${Math.random()}`,
           actorId: l.actorId ?? l.actor?.id ?? '',
           actorName: l.actorName ?? l.actor?.name ?? 'System',
@@ -154,6 +217,10 @@ export function useAuditLogs(roleFilter = 'ALL', page = 1) {
           metadata: (l.metadata ?? {}) as Record<string, string>,
           createdAt: l.createdAt ?? new Date().toISOString(),
         }))
+        const items =
+          roleFilter !== 'ALL'
+            ? allItems.filter((l) => l.actorRole === roleFilter)
+            : allItems
         const meta = (res.data as { meta?: AuditLogsPageResult['meta'] })?.meta ?? {
           total: items.length,
           page,
@@ -162,10 +229,16 @@ export function useAuditLogs(roleFilter = 'ALL', page = 1) {
         }
         return { items, meta }
       } catch {
-        const filtered =
-          roleFilter !== 'ALL'
-            ? db.auditLogs.filter((l) => l.actorRole === roleFilter)
-            : [...db.auditLogs]
+        const filtered = db.auditLogs.filter((l) => {
+          const matchesRole = roleFilter === 'ALL' || l.actorRole === roleFilter
+          const q = search.trim().toLowerCase()
+          const matchesSearch =
+            !q ||
+            l.action.toLowerCase().includes(q) ||
+            l.actorName.toLowerCase().includes(q) ||
+            l.entityType.toLowerCase().includes(q)
+          return matchesRole && matchesSearch
+        })
         return {
           items: filtered,
           meta: { total: filtered.length, page: 1, limit: 25, totalPages: 1 },
@@ -183,6 +256,10 @@ export interface AdminReportsData {
   transferredApplications: number
   byStatus: Record<string, number>
   bySource: Record<string, number>
+  applicationsTotal: number
+  applicationsByStage: Record<string, number>
+  cachedUniversities: number
+  lastSyncedAt: string | null
 }
 
 export function useAdminReports() {
@@ -190,9 +267,11 @@ export function useAdminReports() {
     queryKey: adminKeys.reports,
     queryFn: async (): Promise<AdminReportsData> => {
       try {
-        const [leadsRes, convRes] = await Promise.all([
+        const [leadsRes, convRes, appsRes, syncRes] = await Promise.all([
           apiClient.get('/admin/reports/leads'),
           apiClient.get('/admin/reports/conversions'),
+          apiClient.get('/admin/reports/applications'),
+          apiClient.get('/admin/reports/sync-health'),
         ])
         const leadsData = unwrapEnvelope<{
           total?: number
@@ -206,6 +285,14 @@ export function useAdminReports() {
           registeredStudentsLinked?: number
           transferredApplications?: number
         }>(convRes.data)
+        const appsData = unwrapEnvelope<{
+          total?: number
+          byStage?: Record<string, number>
+        }>(appsRes.data)
+        const syncData = unwrapEnvelope<{
+          cachedUniversities?: number
+          lastSyncedAt?: string | null
+        }>(syncRes.data)
 
         return {
           totalEnquiries: convData?.totalEnquiries ?? leadsData?.total ?? 0,
@@ -215,6 +302,10 @@ export function useAdminReports() {
           transferredApplications: convData?.transferredApplications ?? 0,
           byStatus: leadsData?.byStatus ?? {},
           bySource: leadsData?.bySource ?? {},
+          applicationsTotal: appsData?.total ?? 0,
+          applicationsByStage: appsData?.byStage ?? {},
+          cachedUniversities: syncData?.cachedUniversities ?? 0,
+          lastSyncedAt: syncData?.lastSyncedAt ?? null,
         }
       } catch {
         const byStatus: Record<string, number> = {}
@@ -222,6 +313,11 @@ export function useAdminReports() {
         db.enquiries.forEach((e) => {
           byStatus[e.leadStatus] = (byStatus[e.leadStatus] ?? 0) + 1
           bySource[e.source] = (bySource[e.source] ?? 0) + 1
+        })
+        const applicationsByStage: Record<string, number> = {}
+        db.applications.forEach((a) => {
+          applicationsByStage[a.processingStatus] =
+            (applicationsByStage[a.processingStatus] ?? 0) + 1
         })
         return {
           totalEnquiries: db.enquiries.length,
@@ -231,6 +327,10 @@ export function useAdminReports() {
           transferredApplications: db.transfers.length,
           byStatus,
           bySource,
+          applicationsTotal: db.applications.length,
+          applicationsByStage,
+          cachedUniversities: db.universities.length,
+          lastSyncedAt: db.settings.lastUniversitySyncAt,
         }
       }
     },
@@ -240,8 +340,9 @@ export function useAdminReports() {
 export interface LiveAdminSettings {
   invitation_token_expiry_hours: number
   university_sync_countries: string[]
+  cachedUniversities: number
   syncHealth: SystemSettings['syncHealth']
-  lastUniversitySyncAt: string
+  lastUniversitySyncAt: string | null
 }
 
 export function useSystemSettings() {
@@ -249,11 +350,31 @@ export function useSystemSettings() {
     queryKey: adminKeys.settings,
     queryFn: async (): Promise<LiveAdminSettings> => {
       try {
-        const res = await apiClient.get('/admin/settings')
+        const [settingsRes, syncRes] = await Promise.all([
+          apiClient.get('/admin/settings'),
+          apiClient.get('/admin/reports/sync-health'),
+        ])
         const raw = unwrapEnvelope<{
           invitation_token_expiry_hours?: number
           university_sync_countries?: string[]
-        }>(res.data)
+        }>(settingsRes.data)
+        const syncRaw = unwrapEnvelope<{
+          cachedUniversities?: number
+          lastSyncedAt?: string | null
+          recentSources?: Array<{
+            provider?: string
+            status?: 'HEALTHY' | 'DEGRADED'
+            recordsCount?: number
+            lastSync?: string
+            lastSyncedAt?: string
+          }>
+        }>(syncRes.data)
+        const syncHealth = (syncRaw?.recentSources ?? []).map((s) => ({
+          provider: s.provider ?? 'Directory Sync',
+          status: s.status ?? 'HEALTHY',
+          recordsCount: s.recordsCount ?? 0,
+          lastSync: s.lastSync ?? s.lastSyncedAt ?? new Date().toISOString(),
+        }))
         return {
           invitation_token_expiry_hours: raw?.invitation_token_expiry_hours ?? 72,
           university_sync_countries: raw?.university_sync_countries ?? [
@@ -264,8 +385,9 @@ export function useSystemSettings() {
             'China',
             'Russia',
           ],
-          syncHealth: db.settings.syncHealth,
-          lastUniversitySyncAt: db.settings.lastUniversitySyncAt,
+          cachedUniversities: syncRaw?.cachedUniversities ?? 0,
+          syncHealth,
+          lastUniversitySyncAt: syncRaw?.lastSyncedAt ?? null,
         }
       } catch {
         return {
@@ -278,6 +400,7 @@ export function useSystemSettings() {
             'China',
             'Russia',
           ],
+          cachedUniversities: db.universities.length,
           syncHealth: db.settings.syncHealth,
           lastUniversitySyncAt: db.settings.lastUniversitySyncAt,
         }

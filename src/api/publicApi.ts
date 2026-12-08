@@ -31,6 +31,22 @@ export const publicKeys = {
   cms: (key: string) => ['public', 'cms', key] as const,
 }
 
+function normalizeDestination(dest: StudyDestination): StudyDestination {
+  const local = db.destinations.find(
+    (d) =>
+      d.slug === dest.slug ||
+      d.country.toLowerCase().includes(dest.country.toLowerCase()),
+  )
+  return {
+    ...dest,
+    tagline: dest.tagline ?? local?.tagline ?? `Explore verified university pathways in ${dest.country}`,
+    imageUrl:
+      dest.imageUrl ||
+      local?.imageUrl ||
+      'https://images.unsplash.com/photo-1523050854058-8df90110c9f1?auto=format&fit=crop&w=1200&q=80',
+  }
+}
+
 export function useDestinations() {
   return useQuery({
     queryKey: publicKeys.destinations,
@@ -39,7 +55,7 @@ export function useDestinations() {
         const res = await apiClient.get('/public/destinations')
         const list = unwrapEnvelope<StudyDestination[]>(res.data)
         return Array.isArray(list) && list.length > 0
-          ? list
+          ? list.map(normalizeDestination)
           : db.destinations.filter((d) => d.isPublished)
       } catch {
         return db.destinations.filter((d) => d.isPublished)
@@ -59,13 +75,25 @@ export function useDestination(slug: string) {
         >(res.data)
         if ('destination' in payload && payload.destination) {
           return {
-            destination: payload.destination,
+            destination: normalizeDestination(payload.destination),
             universities: payload.universities ?? [],
           }
         }
-        const dest = payload as StudyDestination
+        const dest = normalizeDestination(payload as StudyDestination)
+        const countryKey = dest.country.split(' (')[0]
+        try {
+          const uniRes = await apiClient.get('/public/universities', {
+            params: { country: countryKey, page: 1, limit: 24 },
+          })
+          const liveUnis = unwrapEnvelope<University[]>(uniRes.data)
+          if (Array.isArray(liveUnis) && liveUnis.length > 0) {
+            return { destination: dest, universities: liveUnis }
+          }
+        } catch {
+          // fallback to local directory preview below if live cache is empty/offline
+        }
         const universities = db.universities.filter((u) =>
-          u.country.toLowerCase().includes(dest.country.split(' (')[0].toLowerCase()),
+          u.country.toLowerCase().includes(countryKey.toLowerCase()),
         )
         return { destination: dest, universities }
       } catch {
@@ -155,13 +183,16 @@ export function usePublicBlog(slug: string) {
     queryKey: publicKeys.blog(slug),
     queryFn: async (): Promise<BlogPost> => {
       try {
-        const res = await apiClient.get(`/public/blogs/${slug}`)
-        return unwrapEnvelope<BlogPost>(res.data)
+        const res = await apiClient.get('/public/blogs', { params: { page: 1, limit: 100 } })
+        const list = unwrapEnvelope<BlogPost[]>(res.data)
+        const match = Array.isArray(list) ? list.find((b) => b.slug === slug || b.id === slug) : null
+        if (match) return match
       } catch {
-        const post = db.blogs.find((b) => b.slug === slug && b.status === 'APPROVED')
-        if (!post) throw new Error('Article not found')
-        return post
+        // fallback to mockDb
       }
+      const post = db.blogs.find((b) => b.slug === slug && b.status === 'APPROVED')
+      if (!post) throw new Error('Article not found')
+      return post
     },
   })
 }
@@ -190,13 +221,18 @@ export function usePublicEvent(id: string) {
     queryKey: publicKeys.event(id),
     queryFn: async (): Promise<EventItem> => {
       try {
-        const res = await apiClient.get(`/public/events/${id}`)
-        return unwrapEnvelope<EventItem>(res.data)
+        const res = await apiClient.get('/public/events', {
+          params: { timeframe: 'all', page: 1, limit: 100 },
+        })
+        const list = unwrapEnvelope<EventItem[]>(res.data)
+        const match = Array.isArray(list) ? list.find((e) => e.id === id) : null
+        if (match) return match
       } catch {
-        const evt = db.events.find((e) => e.id === id && e.isPublished)
-        if (!evt) throw new Error('Event not found')
-        return evt
+        // fallback to mockDb
       }
+      const evt = db.events.find((e) => e.id === id && e.isPublished)
+      if (!evt) throw new Error('Event not found')
+      return evt
     },
   })
 }
@@ -251,6 +287,20 @@ export interface CreateEnquiryPayload {
   consentGiven: boolean
 }
 
+function toApiEnquirySource(source: EnquirySource): string {
+  switch (source) {
+    case 'UNIVERSITY_KNOW_MORE':
+      return 'UNIVERSITY_PAGE'
+    case 'TALK_TO_CONSULTANT':
+    case 'CONTACT_US':
+      return 'WEBSITE'
+    case 'DESTINATION_PAGE':
+    case 'AI_SEARCH':
+    case 'AI_CHATBOT':
+      return source
+  }
+}
+
 export function useSubmitEnquiry() {
   const queryClient = useQueryClient()
   return useMutation({
@@ -267,7 +317,7 @@ export function useSubmitEnquiry() {
           studyLevel: payload.studyLevel,
           intake: payload.intake ?? undefined,
           message: payload.message,
-          source: payload.source,
+          source: toApiEnquirySource(payload.source),
           consentGiven: payload.consentGiven,
         })
         const data = unwrapEnvelope<{ referenceNumber: string; id: string }>(res.data)
@@ -319,9 +369,12 @@ export function useSubmitEnquiry() {
 
 export interface AiDeepSearchResult {
   sessionId?: string
+  searchMode?: string
   summary: string
   disclaimer: string
   universities: University[]
+  destinations: StudyDestination[]
+  programmes: { id: string; courseName: string; level?: string; tuition?: string | null; universityId?: string }[]
   sources: { title: string; url: string; retrievedAt: string }[]
 }
 
@@ -330,24 +383,64 @@ export function useAiDeepSearch() {
     mutationFn: async ({
       query,
       country,
+      sessionId,
     }: {
       query: string
       country?: string
+      sessionId?: string
     }): Promise<AiDeepSearchResult> => {
+      const effectiveQuery =
+        country && country !== 'ALL' && !query.toLowerCase().includes(country.toLowerCase())
+          ? `${query.trim()} in ${country}`
+          : query.trim()
       try {
         const res = await apiClient.post('/ai/deep-search', {
-          query,
-          country: country && country !== 'ALL' ? country : undefined,
+          query: effectiveQuery,
+          sessionId: sessionId || undefined,
         })
-        const data = unwrapEnvelope<Partial<AiDeepSearchResult>>(res.data)
+        const data = unwrapEnvelope<{
+          sessionId?: string
+          searchMode?: string
+          answer?: string
+          summary?: string
+          disclaimer?: string
+          matches?: {
+            destinations?: StudyDestination[]
+            universities?: University[]
+            programmes?: {
+              id: string
+              courseName: string
+              level?: string
+              tuition?: string | null
+              universityId?: string
+            }[]
+          }
+          universities?: University[]
+          sources?: {
+            title?: string
+            url?: string
+            retrievedAt?: string
+            lastSyncedAt?: string
+          }[]
+        }>(res.data)
         return {
           sessionId: data.sessionId,
-          summary: data.summary ?? '',
+          searchMode: data.searchMode,
+          summary: data.answer ?? data.summary ?? '',
           disclaimer: data.disclaimer ?? db.settings.aiDisclaimerText,
-          universities: data.universities ?? [],
-          sources: data.sources ?? [],
+          universities: data.matches?.universities ?? data.universities ?? [],
+          destinations: data.matches?.destinations ?? [],
+          programmes: data.matches?.programmes ?? [],
+          sources: (data.sources ?? []).map((s) => ({
+            title: s.title ?? s.url ?? 'FESHIA Source',
+            url: s.url ?? '/destinations',
+            retrievedAt: s.retrievedAt ?? s.lastSyncedAt ?? new Date().toISOString(),
+          })),
         }
-      } catch {
+      } catch (err) {
+        if (!isNetworkOrServerUnavailable(err)) {
+          throw new Error(extractApiError(err, 'AI deep search failed'))
+        }
         const q = query.toLowerCase()
         const matched = db.universities.filter((u) => {
           const matchesCountry =
@@ -372,6 +465,8 @@ export function useAiDeepSearch() {
           summary: `Based on cached institutional records and approved educational sources for "${query}", ${results.length} matching institutions were found. Key admission requirements typically include verified academic transcripts, English proficiency (IELTS/TOEFL or eligible WAEC waivers), and early financial/visa planning. Where exact tuition or deadlines are missing from public APIs, FESHIA marks them unavailable and recommends confirming with a consultant.`,
           disclaimer: db.settings.aiDisclaimerText,
           universities: results,
+          destinations: [],
+          programmes: [],
           sources: results.map((u) => ({
             title: `${u.name} — Official Portal & ${u.sources[0]?.provider ?? 'Directory'}`,
             url: u.website ?? u.sources[0]?.sourceUrl ?? 'https://feshia.com',

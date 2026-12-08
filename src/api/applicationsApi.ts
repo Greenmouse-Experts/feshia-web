@@ -23,6 +23,35 @@ export const applicationsKeys = {
   detail: (id: string) => ['applications', 'detail', id] as const,
 }
 
+const APP_STATUS_TO_API: Record<string, string> = {
+  'Handover Accepted': 'HANDOVER_ACCEPTED',
+  'Initial Consultation': 'INITIAL_CONSULTATION',
+  'Documents Requested': 'DOCUMENTS_REQUESTED',
+  'Documents Received': 'DOCUMENTS_RECEIVED',
+  'Application Preparation': 'APPLICATION_PREPARATION',
+  'Application Submitted': 'APPLICATION_SUBMITTED',
+  'Awaiting University Decision': 'AWAITING_UNIVERSITY_DECISION',
+  'Offer Received': 'OFFER_RECEIVED',
+  'Additional Requirements Pending': 'ADDITIONAL_REQUIREMENTS_PENDING',
+  'Visa Guidance': 'VISA_GUIDANCE',
+  'Admission Completed': 'ADMISSION_COMPLETED',
+  'Not Proceeding': 'NOT_PROCEEDING',
+  Closed: 'CLOSED',
+}
+
+const APP_STATUS_FROM_API: Record<string, ApplicationProcessingStatus> = Object.fromEntries(
+  Object.entries(APP_STATUS_TO_API).map(([label, code]) => [code, label as ApplicationProcessingStatus]),
+) as Record<string, ApplicationProcessingStatus>
+
+function normalizeApplicationRecord(app: ApplicationRecord): ApplicationRecord {
+  return {
+    ...app,
+    processingStatus: APP_STATUS_FROM_API[app.processingStatus] ?? app.processingStatus,
+    importantDates: Array.isArray(app.importantDates) ? app.importantDates : [],
+    internalNotes: app.internalNotes ?? '',
+  }
+}
+
 export function useApplicationsStats() {
   return useQuery({
     queryKey: applicationsKeys.stats,
@@ -77,7 +106,10 @@ export function useApplicationsList(filters?: { status?: string; search?: string
           apiClient.get('/applications', { params: { pendingHandovers: true } }),
           apiClient.get('/applications', {
             params: {
-              status: filters?.status && filters.status !== 'ALL' ? filters.status : undefined,
+              status:
+                filters?.status && filters.status !== 'ALL'
+                  ? (APP_STATUS_TO_API[filters.status] ?? filters.status)
+                  : undefined,
               search: filters?.search?.trim() || undefined,
               page: 1,
               limit: 20,
@@ -110,9 +142,9 @@ export function useApplicationsList(filters?: { status?: string; search?: string
         const records = (Array.isArray(rawRecords) ? rawRecords : [])
           .map((item) =>
             'application' in item
-              ? item
+              ? { application: normalizeApplicationRecord(item.application), enquiry: item.enquiry }
               : item.enquiry
-                ? { application: item, enquiry: item.enquiry }
+                ? { application: normalizeApplicationRecord(item), enquiry: item.enquiry }
                 : null,
           )
           .filter((x): x is { application: ApplicationRecord; enquiry: Enquiry } => Boolean(x))
@@ -160,12 +192,16 @@ export function useApplicationDetail(applicationId: string) {
     queryFn: async () => {
       try {
         const res = await apiClient.get(`/applications/${applicationId}`)
-        return unwrapEnvelope<{
+        const payload = unwrapEnvelope<{
           application: ApplicationRecord
           enquiry: Enquiry
           transfer: ProspectTransfer | null
           activities: LeadActivity[]
         }>(res.data)
+        return {
+          ...payload,
+          application: normalizeApplicationRecord(payload.application),
+        }
       } catch {
         const application = db.applications.find((a) => a.id === applicationId)
         if (!application) throw new Error('Application record not found')
@@ -238,15 +274,19 @@ export function useUpdateApplicationStatus(applicationId: string) {
     mutationFn: async (payload: {
       processingStatus: ApplicationProcessingStatus
       internalNotes?: string
+      studentVisibleNote?: string
+      importantDates?: Record<string, string>
       adminId: string
       adminName: string
     }) => {
       try {
         const res = await apiClient.patch(`/applications/${applicationId}/status`, {
-          processingStatus: payload.processingStatus,
-          internalNotes: payload.internalNotes,
+          processingStatus: APP_STATUS_TO_API[payload.processingStatus] ?? payload.processingStatus,
+          internalNotes: payload.internalNotes || undefined,
+          studentVisibleNote: payload.studentVisibleNote?.trim() || undefined,
+          importantDates: payload.importantDates,
         })
-        return unwrapEnvelope<ApplicationRecord>(res.data)
+        return normalizeApplicationRecord(unwrapEnvelope<ApplicationRecord>(res.data))
       } catch (err) {
         if (!isNetworkOrServerUnavailable(err)) {
           throw new Error(extractApiError(err, 'Failed to update status'))

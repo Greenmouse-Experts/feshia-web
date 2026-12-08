@@ -12,6 +12,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import {
   Select,
@@ -35,15 +36,17 @@ export function HandoverModal({ open, onOpenChange, lead }: HandoverModalProps) 
   const [targetAdminId, setTargetAdminId] = useState('')
   const [notes, setNotes] = useState('')
 
+  const admins = adminsQuery.data ?? []
+
   const handleTransfer = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (!targetAdminId || !notes.trim()) {
-      toast.error('Select an Application Admin and provide handover notes.')
+    if (!targetAdminId.trim() || !notes.trim()) {
+      toast.error('Provide an Application Admin ID and handover notes.')
       return
     }
     try {
       await transferMutation.mutateAsync({
-        toAppAdminId: targetAdminId,
+        toAppAdminId: targetAdminId.trim(),
         handoverNotes: notes.trim(),
         fromRepId: user?.id ?? 'usr-rep-1',
         fromRepName: user?.name ?? 'Customer Rep',
@@ -66,20 +69,35 @@ export function HandoverModal({ open, onOpenChange, lead }: HandoverModalProps) 
         </DialogHeader>
 
         <form onSubmit={handleTransfer} className="space-y-4">
-          <FormField label="Assign Application Admin" required>
-            <Select value={targetAdminId} onValueChange={setTargetAdminId}>
-              <SelectTrigger>
-                <SelectValue placeholder="Select Application Officer" />
-              </SelectTrigger>
-              <SelectContent>
-                {(adminsQuery.data ?? []).map((admin) => (
-                  <SelectItem key={admin.id} value={admin.id}>
-                    {admin.name} ({admin.email})
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </FormField>
+          {admins.length > 0 ? (
+            <FormField label="Assign Application Admin" required>
+              <Select value={targetAdminId} onValueChange={setTargetAdminId}>
+                <SelectTrigger>
+                  <SelectValue placeholder="Select Application Officer" />
+                </SelectTrigger>
+                <SelectContent>
+                  {admins.map((admin) => (
+                    <SelectItem key={admin.id} value={admin.id}>
+                      {admin.name} ({admin.email})
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </FormField>
+          ) : (
+            <FormField
+              label="Application Admin User UUID"
+              required
+              hint="Directory lookup requires Super Admin access on backend; enter the target Application Admin UUID directly."
+            >
+              <Input
+                value={targetAdminId}
+                onChange={(e) => setTargetAdminId(e.target.value)}
+                placeholder="e.g. UUID from Admin User Management"
+                required
+              />
+            </FormField>
+          )}
 
           <FormField label="Mandatory Handover Notes" required>
             <Textarea

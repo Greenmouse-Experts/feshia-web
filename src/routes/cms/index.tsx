@@ -1,8 +1,14 @@
 import { useState } from 'react'
 import { createFileRoute } from '@tanstack/react-router'
-import { Plus } from 'lucide-react'
+import { Pencil, Plus, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
-import { useCmsBlogs, useSaveCmsBlog } from '@/api/cmsApi'
+import {
+  useCmsBlogs,
+  useDeleteCmsBlog,
+  useSaveCmsBlog,
+  useUpdateCmsBlog,
+} from '@/api/cmsApi'
+import type { BlogPost } from '@/api/types'
 import { useAuth } from '@/store/authStore'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { PageLoader } from '@/components/layout/PageLoader'
@@ -36,7 +42,11 @@ function CmsBlogsPage() {
   const { user } = useAuth()
   const { data: blogs, isLoading } = useCmsBlogs()
   const saveMutation = useSaveCmsBlog()
+  const updateMutation = useUpdateCmsBlog()
+  const deleteMutation = useDeleteCmsBlog()
+
   const [open, setOpen] = useState(false)
+  const [editing, setEditing] = useState<BlogPost | null>(null)
   const [title, setTitle] = useState('')
   const [category, setCategory] = useState('Admissions Guide')
   const [excerpt, setExcerpt] = useState('')
@@ -44,32 +54,66 @@ function CmsBlogsPage() {
 
   if (isLoading) return <PageLoader label="Loading blogs..." />
 
-  const handlePublish = async (e: React.FormEvent) => {
-    e.preventDefault()
-    if (!title.trim() || !content.trim()) return
-    await saveMutation.mutateAsync({
-      title,
-      category,
-      excerpt,
-      content,
-      status: 'APPROVED',
-      authorId: user?.id ?? 'usr-art-1',
-      authorName: user?.name ?? 'Article Admin',
-    })
-    toast.success('Official article published!')
+  const openCreate = () => {
+    setEditing(null)
     setTitle('')
+    setCategory('Admissions Guide')
     setExcerpt('')
     setContent('')
-    setOpen(false)
+    setOpen(true)
+  }
+
+  const openEdit = (post: BlogPost) => {
+    setEditing(post)
+    setTitle(post.title)
+    setCategory(post.category)
+    setExcerpt(post.excerpt)
+    setContent(post.content)
+    setOpen(true)
+  }
+
+  const handleSave = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!title.trim() || !content.trim()) return
+    try {
+      if (editing) {
+        await updateMutation.mutateAsync({
+          blogId: editing.id,
+          title,
+          category,
+          excerpt,
+          content,
+        })
+        toast.success('Article updated!')
+      } else {
+        await saveMutation.mutateAsync({
+          title,
+          category,
+          excerpt,
+          content,
+          status: 'APPROVED',
+          authorId: user?.id ?? 'usr-art-1',
+          authorName: user?.name ?? 'Article Admin',
+        })
+        toast.success('Official article published!')
+      }
+      setEditing(null)
+      setTitle('')
+      setExcerpt('')
+      setContent('')
+      setOpen(false)
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Failed to save article')
+    }
   }
 
   return (
     <div className="space-y-6">
       <PageHeader
         title="Educational Blogs"
-        description="Create and publish official FESHIA educational articles and study abroad guides."
+        description="Create, edit, and publish official FESHIA educational articles and study abroad guides."
         actions={
-          <Button variant="accent" onClick={() => setOpen(true)}>
+          <Button variant="accent" onClick={openCreate}>
             <Plus className="h-4 w-4" />
             New Official Article
           </Button>
@@ -85,6 +129,7 @@ function CmsBlogsPage() {
               <TableHead>Category</TableHead>
               <TableHead>Status</TableHead>
               <TableHead>Published</TableHead>
+              <TableHead className="text-right">Actions</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -101,6 +146,29 @@ function CmsBlogsPage() {
                 <TableCell className="text-xs text-muted-foreground">
                   {formatDate(b.publishedAt)}
                 </TableCell>
+                <TableCell className="text-right">
+                  <div className="inline-flex gap-1.5">
+                    <Button size="sm" variant="outline" onClick={() => openEdit(b)}>
+                      <Pencil className="h-3.5 w-3.5" />
+                      Edit
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      disabled={deleteMutation.isPending}
+                      onClick={async () => {
+                        try {
+                          await deleteMutation.mutateAsync(b.id)
+                          toast.success('Article deleted')
+                        } catch (err) {
+                          toast.error(err instanceof Error ? err.message : 'Delete failed')
+                        }
+                      }}
+                    >
+                      <Trash2 className="h-3.5 w-3.5 text-destructive" />
+                    </Button>
+                  </div>
+                </TableCell>
               </TableRow>
             ))}
           </TableBody>
@@ -110,9 +178,11 @@ function CmsBlogsPage() {
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="max-w-xl">
           <DialogHeader>
-            <DialogTitle>Publish Official Educational Article</DialogTitle>
+            <DialogTitle>
+              {editing ? 'Edit Educational Article' : 'Publish Official Educational Article'}
+            </DialogTitle>
           </DialogHeader>
-          <form onSubmit={handlePublish} className="space-y-4">
+          <form onSubmit={handleSave} className="space-y-4">
             <FormField label="Title" required>
               <Input value={title} onChange={(e) => setTitle(e.target.value)} required />
             </FormField>
@@ -129,8 +199,12 @@ function CmsBlogsPage() {
               <Button type="button" variant="outline" onClick={() => setOpen(false)}>
                 Cancel
               </Button>
-              <Button type="submit" variant="accent" disabled={saveMutation.isPending}>
-                Publish Article
+              <Button
+                type="submit"
+                variant="accent"
+                disabled={saveMutation.isPending || updateMutation.isPending}
+              >
+                {editing ? 'Save Changes' : 'Publish Article'}
               </Button>
             </div>
           </form>

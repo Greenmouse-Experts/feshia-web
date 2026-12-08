@@ -15,6 +15,7 @@ import { PageLoader } from '@/components/layout/PageLoader'
 import { StatusBadge } from '@/components/data-display/StatusBadge'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import {
   Select,
@@ -32,8 +33,11 @@ export const Route = createFileRoute('/student/appointments')({
 
 function StudentAppointmentsPage() {
   const { user } = useAuth()
+  const [selectedDate, setSelectedDate] = useState(
+    () => new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString().slice(0, 10),
+  )
   const appointmentsQuery = useStudentAppointments(user?.id ?? '')
-  const slotsQuery = useAppointmentSlots()
+  const slotsQuery = useAppointmentSlots(selectedDate)
   const bookMutation = useBookAppointment(user?.id ?? '', user?.name ?? '')
   const cancelMutation = useCancelAppointment(user?.id ?? '')
 
@@ -41,7 +45,7 @@ function StudentAppointmentsPage() {
   const [type, setType] = useState<Appointment['type']>('Initial Consultation')
   const [notes, setNotes] = useState('')
 
-  if (appointmentsQuery.isLoading || slotsQuery.isLoading) {
+  if (appointmentsQuery.isLoading) {
     return <PageLoader label="Loading appointments..." />
   }
 
@@ -95,25 +99,45 @@ function StudentAppointmentsPage() {
                 </Select>
               </FormField>
 
+              <FormField label="Preferred Date" required>
+                <Input
+                  type="date"
+                  value={selectedDate}
+                  min={new Date().toISOString().slice(0, 10)}
+                  onChange={(e) => {
+                    setSelectedDate(e.target.value)
+                    setSelectedSlot('')
+                  }}
+                />
+              </FormField>
+
               <FormField label="Available Slots" required>
                 <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                  {(slotsQuery.data ?? []).map((slot) => (
-                    <button
-                      key={slot.iso}
-                      type="button"
-                      disabled={!slot.available}
-                      onClick={() => setSelectedSlot(slot.iso)}
-                      className={`rounded-lg border px-3 py-2 text-left text-xs transition-colors ${
-                        !slot.available
-                          ? 'cursor-not-allowed border-border bg-secondary/60 text-muted-foreground line-through'
-                          : selectedSlot === slot.iso
-                            ? 'border-accent bg-accent/10 font-semibold text-accent'
-                            : 'border-border hover:bg-secondary cursor-pointer'
-                      }`}
-                    >
-                      {formatDateTime(slot.iso)}
-                    </button>
-                  ))}
+                  {slotsQuery.isLoading ? (
+                    <p className="col-span-2 text-xs text-muted-foreground">Loading slots...</p>
+                  ) : (slotsQuery.data ?? []).length === 0 ? (
+                    <p className="col-span-2 text-xs text-muted-foreground">
+                      No available consultation slots for {selectedDate}.
+                    </p>
+                  ) : (
+                    (slotsQuery.data ?? []).map((slot) => (
+                      <button
+                        key={slot.iso}
+                        type="button"
+                        disabled={!slot.available}
+                        onClick={() => setSelectedSlot(slot.iso)}
+                        className={`rounded-lg border px-3 py-2 text-left text-xs transition-colors ${
+                          !slot.available
+                            ? 'cursor-not-allowed border-border bg-secondary/60 text-muted-foreground line-through'
+                            : selectedSlot === slot.iso
+                              ? 'border-accent bg-accent/10 font-semibold text-accent'
+                              : 'border-border hover:bg-secondary cursor-pointer'
+                        }`}
+                      >
+                        {formatDateTime(slot.iso)}
+                      </button>
+                    ))
+                  )}
                 </div>
               </FormField>
 

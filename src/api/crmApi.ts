@@ -26,6 +26,41 @@ export const crmKeys = {
   appAdmins: ['crm', 'app-admins'] as const,
 }
 
+const LEAD_STATUS_TO_API: Record<string, string> = {
+  'New Lead': 'NEW',
+  'Contact Attempted': 'CONTACTED',
+  Contacted: 'CONTACTED',
+  'Awaiting Response': 'FOLLOW_UP',
+  'Follow-up Required': 'FOLLOW_UP',
+  Interested: 'FOLLOW_UP',
+  Qualified: 'QUALIFIED',
+  'Transferred to Application Admin': 'TRANSFERRED',
+  'Not Interested': 'UNQUALIFIED',
+  Closed: 'CLOSED',
+}
+
+const LEAD_STATUS_FROM_API: Record<string, LeadStatus> = {
+  NEW: 'New Lead',
+  CONTACTED: 'Contacted',
+  FOLLOW_UP: 'Follow-up Required',
+  QUALIFIED: 'Qualified',
+  TRANSFERRED: 'Transferred to Application Admin',
+  UNQUALIFIED: 'Not Interested',
+  CLOSED: 'Closed',
+}
+
+function toApiLeadStatus(status: string): string | undefined {
+  if (!status || status === 'ALL') return undefined
+  return LEAD_STATUS_TO_API[status] ?? status
+}
+
+function normalizeLead(lead: Enquiry): Enquiry {
+  return {
+    ...lead,
+    leadStatus: LEAD_STATUS_FROM_API[lead.leadStatus] ?? lead.leadStatus,
+  }
+}
+
 export function useCrmStats() {
   return useQuery({
     queryKey: crmKeys.stats,
@@ -51,6 +86,7 @@ export function useCrmStats() {
             raw.contacted ??
             (byStatus.CONTACTED ?? 0) +
               (byStatus.CONTACT_ATTEMPTED ?? 0) +
+              (byStatus.FOLLOW_UP ?? 0) +
               (byStatus.AWAITING_RESPONSE ?? 0),
           qualified: raw.qualified ?? byStatus.QUALIFIED ?? 0,
           transferred:
@@ -87,13 +123,23 @@ export function useCrmLeads(filters?: { search?: string; status?: string; source
         const res = await apiClient.get('/crm/leads', {
           params: {
             search: filters?.search?.trim() || undefined,
-            status: filters?.status && filters.status !== 'ALL' ? filters.status : undefined,
-            source: filters?.source && filters.source !== 'ALL' ? filters.source : undefined,
+            status: toApiLeadStatus(filters?.status ?? 'ALL'),
             page: 1,
             limit: 50,
           },
         })
-        return unwrapEnvelope<Enquiry[]>(res.data)
+        const list = unwrapEnvelope<Enquiry[]>(res.data)
+        const normalized = (Array.isArray(list) ? list : []).map(normalizeLead)
+        if (filters?.source && filters.source !== 'ALL') {
+          return normalized.filter(
+            (e) =>
+              e.source === filters.source ||
+              (filters.source === 'UNIVERSITY_KNOW_MORE' &&
+                (e.source as string) === 'UNIVERSITY_PAGE') ||
+              (filters.source === 'TALK_TO_CONSULTANT' && (e.source as string) === 'WEBSITE'),
+          )
+        }
+        return normalized
       } catch {
         let items = [...db.enquiries]
         if (filters?.status && filters.status !== 'ALL') {
@@ -125,13 +171,17 @@ export function useCrmLeadDetail(id: string) {
     queryFn: async () => {
       try {
         const res = await apiClient.get(`/crm/leads/${id}`)
-        return unwrapEnvelope<{
+        const payload = unwrapEnvelope<{
           lead: Enquiry
           activities: LeadActivity[]
           emails: EmailRecord[]
           invitation: RegistrationInvitation | null
           transfer: ProspectTransfer | null
         }>(res.data)
+        return {
+          ...payload,
+          lead: normalizeLead(payload.lead),
+        }
       } catch {
         const lead = db.enquiries.find((e) => e.id === id)
         if (!lead) throw new Error('Lead not found')
@@ -157,9 +207,13 @@ export function useApplicationAdmins() {
         })
         const list = unwrapEnvelope<User[]>(res.data)
         return Array.isArray(list)
-          ? list.filter((u) => u.role === 'APPLICATION_ADMIN' && u.status === 'ACTIVE')
+          ? list.filter((u) => u.role === 'APPLICATION_ADMIN' && (u.status ?? 'ACTIVE') === 'ACTIVE')
           : []
-      } catch {
+      } catch (err) {
+        if (!isNetworkOrServerUnavailable(err)) {
+          // CUSTOMER_REP receives 403 from /admin/users on live backend; avoid returning fake mock UUIDs
+          return []
+        }
         return db.users.filter((u) => u.role === 'APPLICATION_ADMIN' && u.status === 'ACTIVE')
       }
     },
@@ -179,8 +233,10 @@ export function useUpdateLeadStatus(leadId: string) {
       adminName: string
     }) => {
       try {
-        const res = await apiClient.patch(`/crm/leads/${leadId}`, { leadStatus })
-        return unwrapEnvelope<Enquiry>(res.data)
+        const res = await apiClient.patch(`/crm/leads/${leadId}`, {
+          leadStatus: toApiLeadStatus(leadStatus) ?? leadStatus,
+        })
+        return normalizeLead(unwrapEnvelope<Enquiry>(res.data))
       } catch (err) {
         if (!isNetworkOrServerUnavailable(err)) {
           throw new Error(extractApiError(err, 'Failed to update lead status'))
