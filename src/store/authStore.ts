@@ -1,6 +1,7 @@
 import { atom, useAtom } from 'jotai'
 import { atomWithStorage } from 'jotai/utils'
 import type { User } from '@/api/types'
+import { clearAuthStorage } from '@/api/client'
 
 export const currentUserAtom = atomWithStorage<User | null>('feshia_current_user', null)
 export const readNotificationIdsAtom = atom<string[]>([])
@@ -11,6 +12,9 @@ export function useAuth() {
     user,
     isAuthenticated: Boolean(user),
     login: (nextUser: User) => setUser(nextUser),
-    logout: () => setUser(null),
+    logout: () => {
+      clearAuthStorage()
+      setUser(null)
+    },
   }
 }

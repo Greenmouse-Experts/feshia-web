@@ -3,20 +3,21 @@ import { Bot, Send, Sparkles, UserRoundCheck, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { useUiStore } from '@/store/uiStore'
-import { db } from '@/api/mockDb'
+import { useAiChat } from '@/api/publicApi'
 
 export function AiChatbotDrawer() {
   const { isChatOpen, closeChat, chatMessages, addChatMessage, openEnquiryModal } =
     useUiStore()
   const [input, setInput] = useState('')
-  const [isTyping, setIsTyping] = useState(false)
+  const [sessionId, setSessionId] = useState<string | undefined>(undefined)
+  const chatMutation = useAiChat()
 
   if (!isChatOpen) return null
 
-  const handleSend = (e: React.FormEvent) => {
+  const handleSend = async (e: React.FormEvent) => {
     e.preventDefault()
     const trimmed = input.trim()
-    if (!trimmed || isTyping) return
+    if (!trimmed || chatMutation.isPending) return
 
     addChatMessage({
       id: `user-${Date.now()}`,
@@ -24,37 +25,17 @@ export function AiChatbotDrawer() {
       content: trimmed,
     })
     setInput('')
-    setIsTyping(true)
 
-    setTimeout(() => {
-      const q = trimmed.toLowerCase()
-      const matchedUni = db.universities.find(
-        (u) =>
-          u.name.toLowerCase().includes(q) ||
-          u.country.toLowerCase().includes(q) ||
-          q.includes(u.country.split(' ')[0].toLowerCase()),
-      )
+    const res = await chatMutation.mutateAsync({ message: trimmed, sessionId })
+    if (res.sessionId) setSessionId(res.sessionId)
 
-      const reply = matchedUni
-        ? `Here is what our cached directory shows for ${matchedUni.name} (${matchedUni.country}): ${matchedUni.overview ?? 'Institutional overview available on the university page.'} Remember: AI guidance does not guarantee admission or visa approval.`
-        : `For "${trimmed}", FESHIA supports destinations across the UK, USA, Canada, Germany, China, and Russia. Would you like to speak directly with a FESHIA advisor for personalized eligibility and scholarship guidance?`
-
-      addChatMessage({
-        id: `bot-${Date.now()}`,
-        role: 'assistant',
-        content: reply,
-        sources: matchedUni
-          ? [
-              {
-                label: `${matchedUni.name} (${matchedUni.sources[0]?.provider ?? 'Directory'})`,
-                url: matchedUni.website ?? 'https://feshia.com',
-              },
-            ]
-          : undefined,
-        showConsultantCta: true,
-      })
-      setIsTyping(false)
-    }, 380)
+    addChatMessage({
+      id: `bot-${Date.now()}`,
+      role: 'assistant',
+      content: res.reply,
+      sources: res.sources,
+      showConsultantCta: true,
+    })
   }
 
   return (
@@ -130,7 +111,7 @@ export function AiChatbotDrawer() {
             )}
           </div>
         ))}
-        {isTyping && (
+        {chatMutation.isPending && (
           <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
             <Sparkles className="h-3.5 w-3.5 animate-pulse text-accent" />
             Searching approved sources...
@@ -145,7 +126,7 @@ export function AiChatbotDrawer() {
           placeholder="Ask about UK, Canada, Germany..."
           className="h-9"
         />
-        <Button type="submit" size="icon" variant="accent" disabled={isTyping}>
+        <Button type="submit" size="icon" variant="accent" disabled={chatMutation.isPending}>
           <Send className="h-4 w-4" />
         </Button>
       </form>

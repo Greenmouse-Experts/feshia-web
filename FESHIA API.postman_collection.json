@@ -1,0 +1,2038 @@
+{
+  "info": {
+    "_postman_id": "abaa2e74-1469-4bea-aba6-149bae3dd3a7",
+    "name": "FESHIA API",
+    "description": "FESHIA Study Abroad & University Admission Platform REST API. Auto-synced with pre-filled request bodies, Bearer authentication, and post-response scripts that save accessToken and workflow IDs to collection variables.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "34010808"
+  },
+  "item": [
+    {
+      "name": "01-Health",
+      "item": [
+        {
+          "name": "Health Check",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/health",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "health"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "02-Auth",
+      "item": [
+        {
+          "name": "Login Super Admin",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = { status: pm.response.code, body: (() => { try { return pm.response.json(); } catch { return {}; } })() };",
+                  "const bru = { setEnvVar: (k, v) => pm.collectionVariables.set(k, v) };",
+                  "if (res.status >= 200 && res.status < 300 && res.body?.data?.accessToken) {",
+                  "  bru.setEnvVar(\"accessToken\", res.body.data.accessToken);",
+                  "  bru.setEnvVar(\"refreshToken\", res.body.data.refreshToken);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"superadmin@feshia.com\",\n  \"password\": \"Admin@123456\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Login Customer Rep",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = { status: pm.response.code, body: (() => { try { return pm.response.json(); } catch { return {}; } })() };",
+                  "const bru = { setEnvVar: (k, v) => pm.collectionVariables.set(k, v) };",
+                  "if (res.status >= 200 && res.status < 300 && res.body?.data?.accessToken) {",
+                  "  bru.setEnvVar(\"accessToken\", res.body.data.accessToken);",
+                  "  bru.setEnvVar(\"refreshToken\", res.body.data.refreshToken);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"rep@feshia.com\",\n  \"password\": \"Admin@123456\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Login Application Admin",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = { status: pm.response.code, body: (() => { try { return pm.response.json(); } catch { return {}; } })() };",
+                  "const bru = { setEnvVar: (k, v) => pm.collectionVariables.set(k, v) };",
+                  "if (res.status >= 200 && res.status < 300 && res.body?.data?.accessToken) {",
+                  "  bru.setEnvVar(\"accessToken\", res.body.data.accessToken);",
+                  "  bru.setEnvVar(\"refreshToken\", res.body.data.refreshToken);",
+                  "  bru.setEnvVar(\"appAdminId\", res.body.data.user.id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admissions@feshia.com\",\n  \"password\": \"Admin@123456\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Login Article Admin",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = { status: pm.response.code, body: (() => { try { return pm.response.json(); } catch { return {}; } })() };",
+                  "const bru = { setEnvVar: (k, v) => pm.collectionVariables.set(k, v) };",
+                  "if (res.status >= 200 && res.status < 300 && res.body?.data?.accessToken) {",
+                  "  bru.setEnvVar(\"accessToken\", res.body.data.accessToken);",
+                  "  bru.setEnvVar(\"refreshToken\", res.body.data.refreshToken);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"editorial@feshia.com\",\n  \"password\": \"Admin@123456\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Refresh Token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = { status: pm.response.code, body: (() => { try { return pm.response.json(); } catch { return {}; } })() };",
+                  "const bru = { setEnvVar: (k, v) => pm.collectionVariables.set(k, v) };",
+                  "if (res.status >= 200 && res.status < 300 && res.body?.data?.accessToken) {",
+                  "  bru.setEnvVar(\"accessToken\", res.body.data.accessToken);",
+                  "  bru.setEnvVar(\"refreshToken\", res.body.data.refreshToken);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"refreshToken\": \"{{refreshToken}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/refresh",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "refresh"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Validate Invitation",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/auth/invitations/validate?token={{invitationToken}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "invitations",
+                "validate"
+              ],
+              "query": [
+                {
+                  "key": "token",
+                  "value": "{{invitationToken}}"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Register Invited Student",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = { status: pm.response.code, body: (() => { try { return pm.response.json(); } catch { return {}; } })() };",
+                  "const bru = { setEnvVar: (k, v) => pm.collectionVariables.set(k, v) };",
+                  "if (res.status >= 200 && res.status < 300 && res.body?.data?.accessToken) {",
+                  "  bru.setEnvVar(\"accessToken\", res.body.data.accessToken);",
+                  "  bru.setEnvVar(\"refreshToken\", res.body.data.refreshToken);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"token\": \"{{invitationToken}}\",\n  \"name\": \"Chidi Nwosu\",\n  \"phone\": \"+2348012345678\",\n  \"password\": \"Student@123456\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/register-invited",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "register-invited"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Forgot Password",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"chidi.nwosu@example.com\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/forgot-password",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "forgot-password"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "03-Public",
+      "item": [
+        {
+          "name": "List Destinations",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/public/destinations",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "public",
+                "destinations"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get Destination By Slug",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/public/destinations/united-kingdom",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "public",
+                "destinations",
+                "united-kingdom"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Search Universities",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = { status: pm.response.code, body: (() => { try { return pm.response.json(); } catch { return {}; } })() };",
+                  "const bru = { setEnvVar: (k, v) => pm.collectionVariables.set(k, v) };",
+                  "if (res.status >= 200 && res.status < 300 && res.body?.data?.[0]?.id) {",
+                  "  bru.setEnvVar(\"universityId\", res.body.data[0].id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/public/universities?search=london&page=1&limit=10",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "public",
+                "universities"
+              ],
+              "query": [
+                {
+                  "key": "search",
+                  "value": "london"
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "10"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get University By ID",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/public/universities/{{universityId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "public",
+                "universities",
+                "{{universityId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Submit Enquiry",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = { status: pm.response.code, body: (() => { try { return pm.response.json(); } catch { return {}; } })() };",
+                  "const bru = { setEnvVar: (k, v) => pm.collectionVariables.set(k, v) };",
+                  "if (res.status >= 200 && res.status < 300 && res.body?.data?.id) {",
+                  "  bru.setEnvVar(\"enquiryId\", res.body.data.id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"Chidi Nwosu\",\n  \"email\": \"chidi.nwosu@example.com\",\n  \"phone\": \"8012345678\",\n  \"countryCode\": \"+234\",\n  \"destinationCountry\": \"United Kingdom\",\n  \"programmeInterest\": \"MSc Data Science\",\n  \"studyLevel\": \"Postgraduate\",\n  \"intake\": \"September 2027\",\n  \"message\": \"Looking for affordable UK universities offering MSc Data Science.\",\n  \"source\": \"WEBSITE\",\n  \"consentGiven\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/public/enquiries",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "public",
+                "enquiries"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "List Blogs",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/public/blogs?page=1&limit=10",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "public",
+                "blogs"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "10"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "List Events",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/public/events?timeframe=upcoming",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "public",
+                "events"
+              ],
+              "query": [
+                {
+                  "key": "timeframe",
+                  "value": "upcoming"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "List FAQs",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/public/faqs",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "public",
+                "faqs"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get CMS Section",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/public/cms/hero",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "public",
+                "cms",
+                "hero"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "04-AI",
+      "item": [
+        {
+          "name": "AI Deep Search",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = { status: pm.response.code, body: (() => { try { return pm.response.json(); } catch { return {}; } })() };",
+                  "const bru = { setEnvVar: (k, v) => pm.collectionVariables.set(k, v) };",
+                  "if (res.status >= 200 && res.status < 300 && res.body?.data?.sessionId) {",
+                  "  bru.setEnvVar(\"sessionId\", res.body.data.sessionId);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"query\": \"Study computer science in United Kingdom or Germany with low tuition\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/ai/deep-search",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "ai",
+                "deep-search"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "AI Chat",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"message\": \"What are the visa requirements for studying in Canada?\",\n  \"sessionId\": \"{{sessionId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/ai/chat",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "ai",
+                "chat"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "05-Student",
+      "item": [
+        {
+          "name": "Dashboard",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/student/dashboard",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "student",
+                "dashboard"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get Profile",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/student/profile",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "student",
+                "profile"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Update Profile",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"educationLevel\": \"BSc Computer Science\",\n  \"studyInterest\": \"MSc Artificial Intelligence\",\n  \"preferredDestinations\": [\"United Kingdom\", \"Canada\", \"Germany\"]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/student/profile",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "student",
+                "profile"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "List Enquiries",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/student/enquiries",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "student",
+                "enquiries"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get Enquiry Details",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/student/enquiries/{{enquiryId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "student",
+                "enquiries",
+                "{{enquiryId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Add Follow Up",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"message\": \"I have my transcripts and IELTS results ready for review.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/student/enquiries/{{enquiryId}}/follow-ups",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "student",
+                "enquiries",
+                "{{enquiryId}}",
+                "follow-ups"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get Appointment Slots",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/student/appointments/slots",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "student",
+                "appointments",
+                "slots"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Book Appointment",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = { status: pm.response.code, body: (() => { try { return pm.response.json(); } catch { return {}; } })() };",
+                  "const bru = { setEnvVar: (k, v) => pm.collectionVariables.set(k, v) };",
+                  "if (res.status >= 200 && res.status < 300 && res.body?.data?.id) {",
+                  "  bru.setEnvVar(\"appointmentId\", res.body.data.id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"scheduledAt\": \"2027-01-20T10:00:00.000Z\",\n  \"type\": \"CONSULTATION\",\n  \"notes\": \"Discuss UK MSc Data Science options and funding.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/student/appointments",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "student",
+                "appointments"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Cancel Appointment",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/student/appointments/{{appointmentId}}/cancel",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "student",
+                "appointments",
+                "{{appointmentId}}",
+                "cancel"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Submit Student Blog",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = { status: pm.response.code, body: (() => { try { return pm.response.json(); } catch { return {}; } })() };",
+                  "const bru = { setEnvVar: (k, v) => pm.collectionVariables.set(k, v) };",
+                  "if (res.status >= 200 && res.status < 300 && res.body?.data?.id) {",
+                  "  bru.setEnvVar(\"blogId\", res.body.data.id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"My Journey Preparing for Study Abroad in the UK\",\n  \"content\": \"Preparing for a postgraduate degree in the United Kingdom involves early planning...\",\n  \"excerpt\": \"Tips on choosing universities and preparing documents early.\",\n  \"category\": \"Student Stories\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/student/blogs",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "student",
+                "blogs"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "06-CRM",
+      "item": [
+        {
+          "name": "CRM Stats",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/crm/stats",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "crm",
+                "stats"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "List Leads",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/crm/leads?page=1&limit=20",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "crm",
+                "leads"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "20"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get Lead Details",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/crm/leads/{{enquiryId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "crm",
+                "leads",
+                "{{enquiryId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Send Branded Email + Invite",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"subject\": \"Welcome to FESHIA — Complete Your Student Registration\",\n  \"body\": \"Hello Chidi, thank you for your enquiry about studying in the UK. Please use the link below to activate your student portal.\",\n  \"includeRegistrationLink\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/crm/leads/{{enquiryId}}/send-email",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "crm",
+                "leads",
+                "{{enquiryId}}",
+                "send-email"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Regenerate Invitation",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = { status: pm.response.code, body: (() => { try { return pm.response.json(); } catch { return {}; } })() };",
+                  "const bru = { setEnvVar: (k, v) => pm.collectionVariables.set(k, v) };",
+                  "if (res.status >= 200 && res.status < 300 && res.body?.data?.registrationLink) {",
+                  "  const link = res.body.data.registrationLink;",
+                  "  const match = link.match(/token=([^&]+)/);",
+                  "  if (match) {",
+                  "    bru.setEnvVar(\"invitationToken\", match[1]);",
+                  "  }",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/crm/leads/{{enquiryId}}/invitations/regenerate",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "crm",
+                "leads",
+                "{{enquiryId}}",
+                "invitations",
+                "regenerate"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Add Lead Activity",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"CALL\",\n  \"notes\": \"Spoke with prospect; confirmed budget and academic eligibility.\",\n  \"isInternal\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/crm/leads/{{enquiryId}}/activities",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "crm",
+                "leads",
+                "{{enquiryId}}",
+                "activities"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Update Lead (Qualify)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"leadStatus\": \"QUALIFIED\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/crm/leads/{{enquiryId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "crm",
+                "leads",
+                "{{enquiryId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Transfer Qualified Lead",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = { status: pm.response.code, body: (() => { try { return pm.response.json(); } catch { return {}; } })() };",
+                  "const bru = { setEnvVar: (k, v) => pm.collectionVariables.set(k, v) };",
+                  "if (res.status >= 200 && res.status < 300 && res.body?.data?.id) {",
+                  "  bru.setEnvVar(\"transferId\", res.body.data.id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"toAppAdminId\": \"{{appAdminId}}\",\n  \"handoverNotes\": \"Prospect is qualified for UK MSc Data Science Sept 2027 intake. Budget verified.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/crm/leads/{{enquiryId}}/transfer",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "crm",
+                "leads",
+                "{{enquiryId}}",
+                "transfer"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "07-Applications",
+      "item": [
+        {
+          "name": "Application Stats",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/applications/stats",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "applications",
+                "stats"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "List Pending Handovers",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/applications?pendingHandovers=true",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "applications"
+              ],
+              "query": [
+                {
+                  "key": "pendingHandovers",
+                  "value": "true"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Accept Handover",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = { status: pm.response.code, body: (() => { try { return pm.response.json(); } catch { return {}; } })() };",
+                  "const bru = { setEnvVar: (k, v) => pm.collectionVariables.set(k, v) };",
+                  "if (res.status >= 200 && res.status < 300 && res.body?.data?.appRecord?.id) {",
+                  "  bru.setEnvVar(\"applicationId\", res.body.data.appRecord.id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/applications/handovers/{{transferId}}/accept",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "applications",
+                "handovers",
+                "{{transferId}}",
+                "accept"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "List Applications",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/applications?page=1&limit=20",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "applications"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "20"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get Application Details",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/applications/{{applicationId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "applications",
+                "{{applicationId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Update Application Status",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"processingStatus\": \"DOCUMENTS_REQUESTED\",\n  \"importantDates\": {\n    \"documentDeadline\": \"2027-02-15\"\n  },\n  \"internalNotes\": \"Requested passport bio page, transcript, SOP, and 2 reference letters.\",\n  \"studentVisibleNote\": \"We have requested your academic transcripts and passport to begin your university application.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/applications/{{applicationId}}/status",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "applications",
+                "{{applicationId}}",
+                "status"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Add Application Activity",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"NOTE\",\n  \"notes\": \"Verified official university portal deadline for MSc Data Science.\",\n  \"isInternal\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/applications/{{applicationId}}/activities",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "applications",
+                "{{applicationId}}",
+                "activities"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "08-CMS",
+      "item": [
+        {
+          "name": "Create Official Blog",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = { status: pm.response.code, body: (() => { try { return pm.response.json(); } catch { return {}; } })() };",
+                  "const bru = { setEnvVar: (k, v) => pm.collectionVariables.set(k, v) };",
+                  "if (res.status >= 200 && res.status < 300 && res.body?.data?.id) {",
+                  "  bru.setEnvVar(\"blogId\", res.body.data.id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"2027 Guide to Studying in the United Kingdom\",\n  \"content\": \"Everything international students need to know about UK admissions, CAS letters, and Student Route visas.\",\n  \"excerpt\": \"Complete checklist for UK university applications.\",\n  \"category\": \"Study Guides\",\n  \"status\": \"APPROVED\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/cms/blogs",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "cms",
+                "blogs"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Moderate Student Blog",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"decision\": \"APPROVED\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/cms/blogs/{{blogId}}/moderate",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "cms",
+                "blogs",
+                "{{blogId}}",
+                "moderate"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Create Event",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = { status: pm.response.code, body: (() => { try { return pm.response.json(); } catch { return {}; } })() };",
+                  "const bru = { setEnvVar: (k, v) => pm.collectionVariables.set(k, v) };",
+                  "if (res.status >= 200 && res.status < 300 && res.body?.data?.id) {",
+                  "  bru.setEnvVar(\"eventId\", res.body.data.id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"FESHIA UK & Canada Admissions Fair 2027\",\n  \"description\": \"Meet admissions officers and FESHIA consultants live online.\",\n  \"eventDate\": \"2027-03-15T14:00:00.000Z\",\n  \"locationOrLink\": \"https://meet.feshia.com/admissions-fair-2027\",\n  \"isPublished\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/cms/events",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "cms",
+                "events"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Create FAQ",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = { status: pm.response.code, body: (() => { try { return pm.response.json(); } catch { return {}; } })() };",
+                  "const bru = { setEnvVar: (k, v) => pm.collectionVariables.set(k, v) };",
+                  "if (res.status >= 200 && res.status < 300 && res.body?.data?.id) {",
+                  "  bru.setEnvVar(\"faqId\", res.body.data.id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"question\": \"Do I need an account to submit a study abroad enquiry?\",\n  \"answer\": \"No. You can submit an enquiry as a guest and receive a unique reference number. A Customer Representative will email you a secure invitation link to create your student portal account.\",\n  \"category\": \"Admissions\",\n  \"sortOrder\": 1,\n  \"isPublished\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/cms/faqs",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "cms",
+                "faqs"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Update CMS Section",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"content\": {\n    \"headline\": \"Your Global University Journey Starts with FESHIA\",\n    \"subheadline\": \"Explore verified destinations, search universities, and get personalized admissions guidance.\",\n    \"ctaLabel\": \"Explore Destinations\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/cms/sections/hero",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "cms",
+                "sections",
+                "hero"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "09-Admin",
+      "item": [
+        {
+          "name": "List Users",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/users",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "users"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Create User",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = { status: pm.response.code, body: (() => { try { return pm.response.json(); } catch { return {}; } })() };",
+                  "const bru = { setEnvVar: (k, v) => pm.collectionVariables.set(k, v) };",
+                  "if (res.status >= 200 && res.status < 300 && res.body?.data?.id) {",
+                  "  bru.setEnvVar(\"userId\", res.body.data.id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Junior Rep\",\n  \"email\": \"rep2@feshia.com\",\n  \"phone\": \"+2348099990001\",\n  \"password\": \"Password@123\",\n  \"role\": \"CUSTOMER_REP\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/admin/users",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "users"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Audit Logs",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/audit-logs?page=1&limit=25",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "audit-logs"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "25"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Reports (Leads)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/reports/leads",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "reports",
+                "leads"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Reports (Conversions)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/reports/conversions",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "reports",
+                "conversions"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get Settings",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/settings",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "settings"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Update Settings",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"settings\": {\n    \"invitation_token_expiry_hours\": 72\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/admin/settings",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "settings"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Trigger University Sync",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"countries\": [\"United Kingdom\", \"Canada\", \"Germany\"]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/admin/universities/sync",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "universities",
+                "sync"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Reindex Embeddings",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"entityType\": \"all\",\n  \"forceReindex\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/admin/search/reindex-embeddings",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "search",
+                "reindex-embeddings"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    }
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{accessToken}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "https://feshia-api.onrender.com/api/v1"
+    },
+    {
+      "key": "accessToken",
+      "value": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJjZjZjNTA5NS00ZDYwLTRkMDctODQ4Zi1mOTg5ZWNkMzM3NjEiLCJlbWFpbCI6ImVkaXRvcmlhbEBmZXNoaWEuY29tIiwicm9sZSI6IkFSVElDTEVfQURNSU4iLCJpYXQiOjE3OTY3MzE5NjMsImV4cCI6MTc5NjczMjg2M30.wPaf9-ZHbpUxc7f1v-UtmvQZmUNxl05UzEwXth7vsgw"
+    },
+    {
+      "key": "refreshToken",
+      "value": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJjZjZjNTA5NS00ZDYwLTRkMDctODQ4Zi1mOTg5ZWNkMzM3NjEiLCJlbWFpbCI6ImVkaXRvcmlhbEBmZXNoaWEuY29tIiwicm9sZSI6IkFSVElDTEVfQURNSU4iLCJpYXQiOjE3OTY3MzE5NjMsImV4cCI6MTc5NzMzNjc2M30.1pq8mPi4FDJLJ4hI2ip0l27m0YWssEyfrJAjT6ZsTJA"
+    },
+    {
+      "key": "universityId",
+      "value": ""
+    },
+    {
+      "key": "enquiryId",
+      "value": ""
+    },
+    {
+      "key": "invitationToken",
+      "value": ""
+    },
+    {
+      "key": "transferId",
+      "value": ""
+    },
+    {
+      "key": "applicationId",
+      "value": ""
+    },
+    {
+      "key": "appointmentId",
+      "value": ""
+    },
+    {
+      "key": "blogId",
+      "value": ""
+    },
+    {
+      "key": "eventId",
+      "value": ""
+    },
+    {
+      "key": "faqId",
+      "value": ""
+    },
+    {
+      "key": "appAdminId",
+      "value": "0cc24e00-9932-45f5-bba6-8a1b64ae6880"
+    },
+    {
+      "key": "userId",
+      "value": ""
+    },
+    {
+      "key": "sessionId",
+      "value": ""
+    }
+  ]
+}

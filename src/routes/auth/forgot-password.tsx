@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { Link, createFileRoute } from '@tanstack/react-router'
 import { CheckCircle2, GraduationCap } from 'lucide-react'
+import { toast } from 'sonner'
+import { useForgotPassword } from '@/api/authApi'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
@@ -13,11 +15,17 @@ export const Route = createFileRoute('/auth/forgot-password')({
 function ForgotPasswordPage() {
   const [email, setEmail] = useState('')
   const [sent, setSent] = useState(false)
+  const forgotMutation = useForgotPassword()
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!email.trim()) return
-    setSent(true)
+    try {
+      await forgotMutation.mutateAsync(email.trim())
+      setSent(true)
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Unable to send reset email')
+    }
   }
 
   return (
@@ -55,8 +63,13 @@ function ForgotPasswordPage() {
                   required
                 />
               </FormField>
-              <Button type="submit" variant="accent" className="w-full">
-                Send Reset Link
+              <Button
+                type="submit"
+                variant="accent"
+                className="w-full"
+                disabled={forgotMutation.isPending}
+              >
+                {forgotMutation.isPending ? 'Sending...' : 'Send Reset Link'}
               </Button>
             </form>
           )}

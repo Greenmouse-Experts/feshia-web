@@ -12,6 +12,7 @@ import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { FormField } from '@/components/forms/FormField'
+import { admin, editor, rep, super_auth } from '../../../test_auths_'
 
 const loginSchema = z.object({
   email: z.string().email('Enter a valid email'),
@@ -19,6 +20,13 @@ const loginSchema = z.object({
 })
 
 type LoginValues = z.infer<typeof loginSchema>
+
+const TEST_ACCOUNTS = [
+  { label: 'Super Admin', role: 'SUPER_ADMIN', ...super_auth },
+  { label: 'Customer Representative', role: 'CUSTOMER_REP', ...rep },
+  { label: 'Application Admin', role: 'APPLICATION_ADMIN', ...admin },
+  { label: 'Article Admin', role: 'ARTICLE_ADMIN', ...editor },
+] as const
 
 export const Route = createFileRoute('/auth/login')({
   component: LoginPage,
@@ -45,13 +53,13 @@ function LoginPage() {
     }
   }
 
-  const quickLogin = (email: string) => {
-    const user = mockUsers.find((u) => u.email === email)
-    if (!user) return
-    login(user)
-    toast.success(`Signed in as ${user.name} (${user.role})`)
-    navigate({ to: getDashboardRouteForRole(user.role) })
+  const quickLogin = async (email: string, password: string) => {
+    form.setValue('email', email)
+    form.setValue('password', password)
+    await handleLogin({ email, password })
   }
+
+  const studentDemo = mockUsers.find((u) => u.role === 'REGISTERED_STUDENT')
 
   return (
     <div className="relative z-10 flex flex-1 items-center justify-center px-4 py-12">
@@ -98,31 +106,50 @@ function LoginPage() {
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-lg text-white">
               <KeyRound className="h-5 w-5 text-pink-400" />
-              Demo Role Accounts (1-Click)
+              Test Role Accounts (1-Click API Login)
             </CardTitle>
             <CardDescription className="text-slate-300">
-              Preview every RBAC dashboard in FESHIA with pre-seeded dummy data.
+              Sign in via <code className="text-pink-200">POST /auth/login</code> with seeded test credentials.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-2.5">
-            {mockUsers
-              .filter((u, idx, arr) => arr.findIndex((x) => x.role === u.role) === idx)
-              .map((u) => (
-                <button
-                  key={u.id}
-                  type="button"
-                  onClick={() => quickLogin(u.email)}
-                  className="flex w-full items-center justify-between rounded-lg border border-white/10 bg-white/5 px-3.5 py-2.5 text-left transition-colors hover:bg-white/10 cursor-pointer"
-                >
-                  <div>
-                    <p className="text-sm font-semibold text-white">{u.name}</p>
-                    <p className="text-xs text-slate-300">{u.email}</p>
-                  </div>
-                  <Badge variant="accent" className="bg-pink-500/20 text-pink-200 border-transparent">
-                    {u.role}
-                  </Badge>
-                </button>
-              ))}
+            {TEST_ACCOUNTS.map((acc) => (
+              <button
+                key={acc.email}
+                type="button"
+                disabled={loginMutation.isPending}
+                onClick={() => quickLogin(acc.email, acc.password)}
+                className="flex w-full items-center justify-between rounded-lg border border-white/10 bg-white/5 px-3.5 py-2.5 text-left transition-colors hover:bg-white/10 cursor-pointer disabled:opacity-60"
+              >
+                <div>
+                  <p className="text-sm font-semibold text-white">{acc.label}</p>
+                  <p className="text-xs text-slate-300">{acc.email}</p>
+                </div>
+                <Badge variant="accent" className="bg-pink-500/20 text-pink-200 border-transparent">
+                  {acc.role}
+                </Badge>
+              </button>
+            ))}
+
+            {studentDemo && (
+              <button
+                type="button"
+                onClick={() => {
+                  login(studentDemo)
+                  toast.success(`Signed in as ${studentDemo.name} (Student Demo)`)
+                  navigate({ to: '/student' })
+                }}
+                className="flex w-full items-center justify-between rounded-lg border border-white/10 bg-white/5 px-3.5 py-2.5 text-left transition-colors hover:bg-white/10 cursor-pointer"
+              >
+                <div>
+                  <p className="text-sm font-semibold text-white">{studentDemo.name}</p>
+                  <p className="text-xs text-slate-300">{studentDemo.email} (Demo Preview)</p>
+                </div>
+                <Badge variant="accent" className="bg-pink-500/20 text-pink-200 border-transparent">
+                  {studentDemo.role}
+                </Badge>
+              </button>
+            )}
           </CardContent>
         </Card>
       </div>
