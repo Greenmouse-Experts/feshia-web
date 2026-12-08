@@ -85,7 +85,7 @@ export function HomeHero({
       {/* Subtle directional scrim for text legibility while keeping the background photo clear */}
       <div className="absolute inset-0 bg-gradient-to-r from-[#111115]/80 via-[#111115]/45 to-[#111115]/15" />
 
-      <div className="relative mx-auto max-w-7xl px-4 py-18 sm:px-6 sm:py-24 lg:px-8">
+      <div className="relative mx-auto max-w-7xl px-4 pt-28 pb-20 sm:px-6 sm:pt-32 sm:pb-24 lg:px-8">
         <div className="max-w-3xl space-y-6">
           <div className="inline-flex items-center gap-2 rounded-full border border-[#ED268F]/50 bg-[#111115]/60 px-3.5 py-1 text-xs font-semibold text-pink-200 backdrop-blur-xs">
             <Globe2 className="h-3.5 w-3.5 text-[#ED268F]" />

@@ -54,7 +54,7 @@ function LoginPage() {
   }
 
   return (
-    <div className="flex flex-1 items-center justify-center bg-background px-4 py-12">
+    <div className="relative z-10 flex flex-1 items-center justify-center px-4 py-12">
       <div className="w-full max-w-4xl grid gap-6 lg:grid-cols-2">
         <Card>
           <CardHeader>

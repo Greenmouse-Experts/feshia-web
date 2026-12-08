@@ -67,7 +67,7 @@ function RegisterInvitedPage() {
   }
 
   return (
-    <div className="flex flex-1 items-center justify-center bg-background px-4 py-12">
+    <div className="relative z-10 flex flex-1 items-center justify-center px-4 py-12">
       <Card className="w-full max-w-lg">
         <CardHeader>
           <Link to="/" className="mb-2 inline-flex items-center gap-2 text-primary font-bold">

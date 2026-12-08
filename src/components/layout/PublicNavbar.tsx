@@ -14,10 +14,18 @@ const FESHIA_LOGO =
 export function PublicNavbar() {
   const [mobileOpen, setMobileOpen] = useState(false)
   const [openMenu, setOpenMenu] = useState<DropdownKey>(null)
+  const [scrolled, setScrolled] = useState(false)
   const navRef = useRef<HTMLDivElement>(null)
   const { user, logout } = useAuth()
   const openChat = useUiStore((s) => s.openChat)
   const openEnquiryModal = useUiStore((s) => s.openEnquiryModal)
+
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 24)
+    onScroll()
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => window.removeEventListener('scroll', onScroll)
+  }, [])
 
   useEffect(() => {
     function handleOutside(e: MouseEvent) {
@@ -34,28 +42,34 @@ export function PublicNavbar() {
   }
 
   return (
-    <header className="sticky top-0 z-40 border-b border-white/10 bg-[#111115]/95 text-white backdrop-blur-md">
+    <header
+      className={`fixed top-0 inset-x-0 z-40 text-white transition-all duration-300 ${
+        scrolled
+          ? 'border-b border-white/10 bg-[#111115]/90 backdrop-blur-md shadow-sm'
+          : 'bg-transparent'
+      }`}
+    >
       <div
         ref={navRef}
-        className="mx-auto flex h-18 max-w-7xl items-center justify-between gap-6 px-4 sm:px-6 lg:px-8"
+        className="mx-auto flex h-20 max-w-7xl items-center justify-between gap-6 px-4 sm:px-6 lg:px-8"
       >
         {/* Brand Logo */}
         <Link to="/" className="flex shrink-0 items-center gap-2.5">
           <img
             src={FESHIA_LOGO}
             alt="FESHIA"
-            className="h-11 w-auto object-contain"
+            className="h-11 w-auto object-contain drop-shadow-xs"
             draggable={false}
           />
         </Link>
 
-        {/* Uncongested Desktop Navigation (4 concise top-level items) */}
-        <nav className="hidden items-center gap-1 lg:flex">
+        {/* Uncongested Desktop Navigation inside translucent pill */}
+        <nav className="hidden items-center gap-1 rounded-full border border-white/10 bg-black/45 px-2 py-1.5 backdrop-blur-md lg:flex">
           <Link
             to="/"
             activeOptions={{ exact: true }}
             activeProps={{ className: 'text-[#ED268F] bg-white/10' }}
-            className="rounded-lg px-3.5 py-2 text-sm font-medium text-zinc-200 transition-colors hover:bg-white/10 hover:text-[#ED268F]"
+            className="rounded-full px-4 py-1.5 text-sm font-medium text-zinc-100 transition-colors hover:bg-white/10 hover:text-[#ED268F]"
           >
             Home
           </Link>
@@ -65,7 +79,7 @@ export function PublicNavbar() {
             <button
               type="button"
               onClick={() => toggleMenu('discover')}
-              className="inline-flex items-center gap-1 rounded-lg px-3.5 py-2 text-sm font-medium text-zinc-200 transition-colors hover:bg-white/10 hover:text-[#ED268F] cursor-pointer"
+              className="inline-flex items-center gap-1 rounded-full px-4 py-1.5 text-sm font-medium text-zinc-100 transition-colors hover:bg-white/10 hover:text-[#ED268F] cursor-pointer"
             >
               Discover
               <ChevronDown
@@ -73,7 +87,7 @@ export function PublicNavbar() {
               />
             </button>
             {openMenu === 'discover' && (
-              <div className="absolute top-full left-0 mt-2 w-60 rounded-xl border border-border bg-white p-1.5 text-foreground shadow-xl">
+              <div className="absolute top-full left-0 mt-3 w-60 rounded-xl border border-border bg-white p-1.5 text-foreground shadow-xl">
                 <Link
                   to="/universities"
                   onClick={() => setOpenMenu(null)}
@@ -109,7 +123,7 @@ export function PublicNavbar() {
             <button
               type="button"
               onClick={() => toggleMenu('resources')}
-              className="inline-flex items-center gap-1 rounded-lg px-3.5 py-2 text-sm font-medium text-zinc-200 transition-colors hover:bg-white/10 hover:text-[#ED268F] cursor-pointer"
+              className="inline-flex items-center gap-1 rounded-full px-4 py-1.5 text-sm font-medium text-zinc-100 transition-colors hover:bg-white/10 hover:text-[#ED268F] cursor-pointer"
             >
               Resources
               <ChevronDown
@@ -117,7 +131,7 @@ export function PublicNavbar() {
               />
             </button>
             {openMenu === 'resources' && (
-              <div className="absolute top-full left-0 mt-2 w-56 rounded-xl border border-border bg-white p-1.5 text-foreground shadow-xl">
+              <div className="absolute top-full left-0 mt-3 w-56 rounded-xl border border-border bg-white p-1.5 text-foreground shadow-xl">
                 <Link
                   to="/blogs"
                   onClick={() => setOpenMenu(null)}
@@ -151,7 +165,7 @@ export function PublicNavbar() {
             <button
               type="button"
               onClick={() => toggleMenu('about')}
-              className="inline-flex items-center gap-1 rounded-lg px-3.5 py-2 text-sm font-medium text-zinc-200 transition-colors hover:bg-white/10 hover:text-[#ED268F] cursor-pointer"
+              className="inline-flex items-center gap-1 rounded-full px-4 py-1.5 text-sm font-medium text-zinc-100 transition-colors hover:bg-white/10 hover:text-[#ED268F] cursor-pointer"
             >
               About
               <ChevronDown
@@ -159,7 +173,7 @@ export function PublicNavbar() {
               />
             </button>
             {openMenu === 'about' && (
-              <div className="absolute top-full left-0 mt-2 w-52 rounded-xl border border-border bg-white p-1.5 text-foreground shadow-xl">
+              <div className="absolute top-full left-0 mt-3 w-52 rounded-xl border border-border bg-white p-1.5 text-foreground shadow-xl">
                 <Link
                   to="/about"
                   onClick={() => setOpenMenu(null)}
@@ -194,7 +208,7 @@ export function PublicNavbar() {
                 asChild
                 variant="outline"
                 size="sm"
-                className="border-white/25 bg-white/5 text-white hover:bg-white/15 hover:text-white"
+                className="rounded-full border-white/25 bg-black/40 text-white backdrop-blur-md hover:bg-white/15 hover:text-white"
               >
                 <Link to={getDashboardRouteForRole(user.role)}>Dashboard</Link>
               </Button>
@@ -202,7 +216,7 @@ export function PublicNavbar() {
                 variant="ghost"
                 size="sm"
                 onClick={logout}
-                className="text-zinc-200 hover:bg-white/10 hover:text-white"
+                className="rounded-full bg-black/35 text-zinc-100 backdrop-blur-md hover:bg-white/15 hover:text-white"
               >
                 Sign Out
               </Button>
@@ -212,7 +226,7 @@ export function PublicNavbar() {
               asChild
               variant="ghost"
               size="sm"
-              className="text-zinc-200 hover:bg-white/10 hover:text-white"
+              className="rounded-full border border-white/15 bg-black/40 px-4 text-zinc-100 backdrop-blur-md hover:bg-white/15 hover:text-white"
             >
               <Link to="/auth/login">Sign In</Link>
             </Button>
@@ -220,7 +234,7 @@ export function PublicNavbar() {
           <Button
             variant="accent"
             size="sm"
-            className="rounded-full px-5"
+            className="rounded-full px-5 shadow-md"
             onClick={() => openEnquiryModal({ source: 'TALK_TO_CONSULTANT' })}
           >
             Talk to a Consultant
@@ -230,7 +244,7 @@ export function PublicNavbar() {
         {/* Mobile Toggle */}
         <button
           type="button"
-          className="rounded-lg p-2 text-white hover:bg-white/10 lg:hidden"
+          className="rounded-lg bg-black/40 p-2 text-white backdrop-blur-md hover:bg-white/15 lg:hidden"
           onClick={() => setMobileOpen((prev) => !prev)}
           aria-label="Toggle navigation menu"
         >
@@ -240,7 +254,7 @@ export function PublicNavbar() {
 
       {/* Mobile Menu */}
       {mobileOpen && (
-        <div className="border-t border-white/10 bg-[#111115] px-4 py-5 text-white lg:hidden">
+        <div className="border-t border-white/10 bg-[#111115]/95 px-4 py-5 text-white backdrop-blur-md lg:hidden">
           <div className="grid grid-cols-2 gap-2">
             {[
               { to: '/', label: 'Home' },

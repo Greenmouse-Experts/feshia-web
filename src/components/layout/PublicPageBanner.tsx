@@ -22,7 +22,7 @@ export function PublicPageBanner({
       <div className="pointer-events-none absolute -top-24 -right-24 h-72 w-72 rounded-full bg-[#ED268F]/25 blur-3xl" />
       <div className="pointer-events-none absolute -bottom-24 left-1/4 h-56 w-56 rounded-full bg-[#ED268F]/15 blur-3xl" />
 
-      <div className="relative mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
+      <div className="relative mx-auto max-w-7xl px-4 pt-28 pb-12 sm:px-6 lg:px-8">
         <div className="mb-4 flex items-center gap-1.5 text-xs text-zinc-400">
           <Link to="/" className="hover:text-white transition-colors">
             Home

@@ -27,7 +27,9 @@ function BlogDetailPage() {
   }
 
   return (
-    <article className="mx-auto max-w-3xl px-4 py-10 sm:px-6 lg:px-8 space-y-6">
+    <>
+      <div className="h-20 bg-[#141419]" />
+      <article className="mx-auto max-w-3xl px-4 py-10 sm:px-6 lg:px-8 space-y-6">
       <Link
         to="/blogs"
         className="inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-foreground"
@@ -57,6 +59,7 @@ function BlogDetailPage() {
         <p className="font-medium text-muted-foreground">{post.excerpt}</p>
         <p>{post.content}</p>
       </div>
-    </article>
+      </article>
+    </>
   )
 }
