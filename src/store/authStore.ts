@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import { atom, useAtom } from 'jotai'
 import { atomWithStorage } from 'jotai/utils'
 import type { User } from '@/api/types'
@@ -8,6 +9,13 @@ export const readNotificationIdsAtom = atom<string[]>([])
 
 export function useAuth() {
   const [user, setUser] = useAtom(currentUserAtom)
+
+  useEffect(() => {
+    const onCleared = () => setUser(null)
+    window.addEventListener('feshia:auth-cleared', onCleared)
+    return () => window.removeEventListener('feshia:auth-cleared', onCleared)
+  }, [setUser])
+
   return {
     user,
     isAuthenticated: Boolean(user),

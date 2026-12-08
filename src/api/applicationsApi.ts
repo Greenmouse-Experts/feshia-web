@@ -29,12 +29,30 @@ export function useApplicationsStats() {
     queryFn: async () => {
       try {
         const res = await apiClient.get('/applications/stats')
-        return unwrapEnvelope<{
-          pendingHandovers: number
-          acceptedHandovers: number
-          activeProcessing: number
-          completed: number
+        const raw = unwrapEnvelope<{
+          pendingHandovers?: number
+          acceptedHandovers?: number
+          activeProcessing?: number
+          completed?: number
+          totalApplications?: number
+          byStatus?: Record<string, number>
         }>(res.data)
+        const byStatus = raw.byStatus ?? {}
+        const completed =
+          raw.completed ??
+          byStatus.ADMISSION_COMPLETED ??
+          byStatus['Admission Completed'] ??
+          0
+        const closed =
+          (byStatus.CLOSED ?? byStatus.Closed ?? 0) +
+          (byStatus.NOT_PROCEEDING ?? byStatus['Not Proceeding'] ?? 0)
+        const totalApps = raw.totalApplications ?? raw.acceptedHandovers ?? 0
+        return {
+          pendingHandovers: raw.pendingHandovers ?? 0,
+          acceptedHandovers: raw.acceptedHandovers ?? totalApps,
+          activeProcessing: raw.activeProcessing ?? Math.max(0, totalApps - completed - closed),
+          completed,
+        }
       } catch {
         const pendingHandovers = db.transfers.filter((t) => t.status === 'PENDING').length
         const acceptedHandovers = db.transfers.filter((t) => t.status === 'ACCEPTED').length
@@ -66,16 +84,40 @@ export function useApplicationsList(filters?: { status?: string; search?: string
             },
           }),
         ])
-        const pendingTransfers = unwrapEnvelope<
-          { transfer: ProspectTransfer; enquiry: Enquiry }[]
+        const rawPending = unwrapEnvelope<
+          Array<
+            | { transfer: ProspectTransfer; enquiry: Enquiry }
+            | (ProspectTransfer & { enquiry?: Enquiry })
+          >
         >(handoverRes.data)
-        const records = unwrapEnvelope<{ application: ApplicationRecord; enquiry: Enquiry }[]>(
-          appsRes.data,
-        )
-        return {
-          pendingTransfers: Array.isArray(pendingTransfers) ? pendingTransfers : [],
-          records: Array.isArray(records) ? records : [],
-        }
+        const rawRecords = unwrapEnvelope<
+          Array<
+            | { application: ApplicationRecord; enquiry: Enquiry }
+            | (ApplicationRecord & { enquiry?: Enquiry })
+          >
+        >(appsRes.data)
+
+        const pendingTransfers = (Array.isArray(rawPending) ? rawPending : [])
+          .map((item) =>
+            'transfer' in item
+              ? item
+              : item.enquiry
+                ? { transfer: item, enquiry: item.enquiry }
+                : null,
+          )
+          .filter((x): x is { transfer: ProspectTransfer; enquiry: Enquiry } => Boolean(x))
+
+        const records = (Array.isArray(rawRecords) ? rawRecords : [])
+          .map((item) =>
+            'application' in item
+              ? item
+              : item.enquiry
+                ? { application: item, enquiry: item.enquiry }
+                : null,
+          )
+          .filter((x): x is { application: ApplicationRecord; enquiry: Enquiry } => Boolean(x))
+
+        return { pendingTransfers, records }
       } catch {
         const pendingTransfers = db.transfers
           .filter((t) => t.status === 'PENDING')

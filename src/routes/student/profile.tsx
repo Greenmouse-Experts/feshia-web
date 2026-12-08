@@ -47,7 +47,7 @@ function StudentProfilePage() {
     if (data?.user) {
       form.reset({
         name: data.user.name,
-        phone: data.user.phone,
+        phone: data.user.phone ?? '',
         educationLevel: data.profile?.educationLevel ?? '',
         studyInterest: data.profile?.studyInterest ?? '',
         preferredDestinationsText: (data.profile?.preferredDestinations ?? []).join(', '),

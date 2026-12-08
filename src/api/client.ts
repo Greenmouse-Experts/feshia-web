@@ -30,6 +30,7 @@ export function clearAuthStorage() {
   localStorage.removeItem(ACCESS_TOKEN_KEY)
   localStorage.removeItem(REFRESH_TOKEN_KEY)
   localStorage.removeItem(USER_STORAGE_KEY)
+  window.dispatchEvent(new CustomEvent('feshia:auth-cleared'))
 }
 
 export const apiClient = axios.create({
@@ -116,6 +117,9 @@ apiClient.interceptors.response.use(
         }
 
         setAuthTokens(newAccessToken, newRefreshToken)
+        if (payload?.user && typeof window !== 'undefined') {
+          localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(payload.user))
+        }
         processQueue(null, newAccessToken)
 
         originalRequest.headers.Authorization = `Bearer ${newAccessToken}`

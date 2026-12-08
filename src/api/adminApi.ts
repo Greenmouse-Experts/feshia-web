@@ -6,12 +6,13 @@ import {
   unwrapEnvelope,
 } from './client'
 import { db } from './mockDb'
-import type { AuditLog, SystemSettings, User, UserRole } from './types'
+import type { AuditLog, SystemSettings, User, UserRole, UserStatus } from './types'
 
 export const adminKeys = {
   all: ['admin'] as const,
   users: ['admin', 'users'] as const,
-  auditLogs: (roleFilter?: string) => ['admin', 'audit-logs', roleFilter] as const,
+  auditLogs: (filters?: { role?: string; page?: number }) =>
+    ['admin', 'audit-logs', filters] as const,
   reports: ['admin', 'reports'] as const,
   settings: ['admin', 'settings'] as const,
 }
@@ -23,7 +24,10 @@ export function useAdminUsers() {
       try {
         const res = await apiClient.get('/admin/users')
         return unwrapEnvelope<User[]>(res.data)
-      } catch {
+      } catch (err) {
+        if (!isNetworkOrServerUnavailable(err)) {
+          throw new Error(extractApiError(err, 'Failed to load users'))
+        }
         return [...db.users]
       }
     },
@@ -38,7 +42,7 @@ export function useCreateAdminUser() {
       email: string
       phone: string
       role: UserRole
-      password?: string
+      password: string
       actorId: string
       actorName: string
     }) => {
@@ -47,7 +51,7 @@ export function useCreateAdminUser() {
           name: payload.name,
           email: payload.email,
           phone: payload.phone,
-          password: payload.password ?? 'Password@123',
+          password: payload.password,
           role: payload.role,
         })
         return unwrapEnvelope<User>(res.data)
@@ -68,17 +72,6 @@ export function useCreateAdminUser() {
           createdAt: new Date().toISOString(),
         }
         db.users.unshift(user)
-        db.auditLogs.unshift({
-          id: `aud-${Date.now()}`,
-          actorId: payload.actorId,
-          actorName: payload.actorName,
-          actorRole: 'SUPER_ADMIN',
-          action: 'USER_CREATED',
-          entityType: 'User',
-          entityId: user.email,
-          metadata: { role: user.role },
-          createdAt: new Date().toISOString(),
-        })
         return user
       }
     },
@@ -94,34 +87,23 @@ export function useToggleUserStatus() {
   return useMutation({
     mutationFn: async ({
       userId,
-      actorId,
-      actorName,
+      nextStatus,
     }: {
       userId: string
-      actorId: string
-      actorName: string
+      nextStatus: UserStatus
     }) => {
       try {
-        const res = await apiClient.patch(`/admin/users/${userId}/status`)
+        const res = await apiClient.patch(`/admin/users/${userId}/status`, {
+          status: nextStatus,
+        })
         return unwrapEnvelope<User>(res.data)
       } catch (err) {
         if (!isNetworkOrServerUnavailable(err)) {
-          throw new Error(extractApiError(err, 'Failed to toggle user status'))
+          throw new Error(extractApiError(err, 'Failed to update user status'))
         }
         const user = db.users.find((u) => u.id === userId)
         if (!user) throw new Error('User not found')
-        user.status = user.status === 'ACTIVE' ? 'INACTIVE' : 'ACTIVE'
-        db.auditLogs.unshift({
-          id: `aud-${Date.now()}`,
-          actorId,
-          actorName,
-          actorRole: 'SUPER_ADMIN',
-          action: 'USER_STATUS_UPDATED',
-          entityType: 'User',
-          entityId: user.email,
-          metadata: { status: user.status },
-          createdAt: new Date().toISOString(),
-        })
+        user.status = nextStatus
         return user
       }
     },
@@ -132,97 +114,173 @@ export function useToggleUserStatus() {
   })
 }
 
-export function useAuditLogs(roleFilter?: string) {
+export interface AuditLogsPageResult {
+  items: AuditLog[]
+  meta: {
+    total: number
+    page: number
+    limit: number
+    totalPages: number
+  }
+}
+
+export function useAuditLogs(roleFilter = 'ALL', page = 1) {
   return useQuery({
-    queryKey: adminKeys.auditLogs(roleFilter),
-    queryFn: async () => {
+    queryKey: adminKeys.auditLogs({ role: roleFilter, page }),
+    queryFn: async (): Promise<AuditLogsPageResult> => {
       try {
         const res = await apiClient.get('/admin/audit-logs', {
           params: {
-            role: roleFilter && roleFilter !== 'ALL' ? roleFilter : undefined,
-            page: 1,
+            role: roleFilter !== 'ALL' ? roleFilter : undefined,
+            page,
             limit: 25,
           },
         })
-        return unwrapEnvelope<AuditLog[]>(res.data)
-      } catch {
-        if (roleFilter && roleFilter !== 'ALL') {
-          return db.auditLogs.filter((l) => l.actorRole === roleFilter)
+        const rawList = unwrapEnvelope<
+          Array<
+            Partial<AuditLog> & {
+              actor?: { id?: string; name?: string; role?: UserRole }
+            }
+          >
+        >(res.data)
+        const items: AuditLog[] = (Array.isArray(rawList) ? rawList : []).map((l) => ({
+          id: l.id ?? `aud-${Math.random()}`,
+          actorId: l.actorId ?? l.actor?.id ?? '',
+          actorName: l.actorName ?? l.actor?.name ?? 'System',
+          actorRole: (l.actorRole ?? l.actor?.role ?? 'SUPER_ADMIN') as UserRole,
+          action: l.action ?? 'ACTION',
+          entityType: l.entityType ?? 'Entity',
+          entityId: l.entityId ?? '',
+          metadata: (l.metadata ?? {}) as Record<string, string>,
+          createdAt: l.createdAt ?? new Date().toISOString(),
+        }))
+        const meta = (res.data as { meta?: AuditLogsPageResult['meta'] })?.meta ?? {
+          total: items.length,
+          page,
+          limit: 25,
+          totalPages: 1,
         }
-        return [...db.auditLogs]
+        return { items, meta }
+      } catch {
+        const filtered =
+          roleFilter !== 'ALL'
+            ? db.auditLogs.filter((l) => l.actorRole === roleFilter)
+            : [...db.auditLogs]
+        return {
+          items: filtered,
+          meta: { total: filtered.length, page: 1, limit: 25, totalPages: 1 },
+        }
       }
     },
   })
+}
+
+export interface AdminReportsData {
+  totalEnquiries: number
+  invitationsSent: number
+  invitationsUsed: number
+  registeredStudentsLinked: number
+  transferredApplications: number
+  byStatus: Record<string, number>
+  bySource: Record<string, number>
 }
 
 export function useAdminReports() {
   return useQuery({
     queryKey: adminKeys.reports,
-    queryFn: async () => {
+    queryFn: async (): Promise<AdminReportsData> => {
       try {
         const [leadsRes, convRes] = await Promise.all([
           apiClient.get('/admin/reports/leads'),
           apiClient.get('/admin/reports/conversions'),
         ])
-        const leadsData = unwrapEnvelope<Record<string, unknown>>(leadsRes.data)
-        const convData = unwrapEnvelope<Record<string, unknown>>(convRes.data)
+        const leadsData = unwrapEnvelope<{
+          total?: number
+          byStatus?: Record<string, number>
+          bySource?: Record<string, number>
+        }>(leadsRes.data)
+        const convData = unwrapEnvelope<{
+          totalEnquiries?: number
+          invitationsSent?: number
+          invitationsUsed?: number
+          registeredStudentsLinked?: number
+          transferredApplications?: number
+        }>(convRes.data)
+
         return {
-          totalEnquiries: Number(leadsData?.totalEnquiries ?? db.enquiries.length),
-          qualifiedLeads: Number(leadsData?.qualifiedLeads ?? 0),
-          registeredStudents: Number(convData?.registeredStudents ?? 0),
-          totalUniversities: Number(convData?.totalUniversities ?? db.universities.length),
-          conversionRate: Number(convData?.conversionRate ?? 0),
-          byDestination: Array.isArray(leadsData?.byDestination)
-            ? (leadsData.byDestination as { country: string; enquiries: number }[])
-            : db.destinations.map((d) => ({
-                country: d.country.split(' (')[0],
-                enquiries: db.enquiries.filter((e) =>
-                  d.country.toLowerCase().includes(e.destinationCountry.toLowerCase()),
-                ).length,
-              })),
+          totalEnquiries: convData?.totalEnquiries ?? leadsData?.total ?? 0,
+          invitationsSent: convData?.invitationsSent ?? 0,
+          invitationsUsed: convData?.invitationsUsed ?? 0,
+          registeredStudentsLinked: convData?.registeredStudentsLinked ?? 0,
+          transferredApplications: convData?.transferredApplications ?? 0,
+          byStatus: leadsData?.byStatus ?? {},
+          bySource: leadsData?.bySource ?? {},
         }
       } catch {
-        const totalEnquiries = db.enquiries.length
-        const qualifiedLeads = db.enquiries.filter((e) =>
-          ['Qualified', 'Transferred to Application Admin'].includes(e.leadStatus),
-        ).length
-        const registeredStudents = db.users.filter((u) => u.role === 'REGISTERED_STUDENT').length
-        const totalUniversities = db.universities.length
-        const byDestination = db.destinations.map((d) => ({
-          country: d.country.split(' (')[0],
-          enquiries: db.enquiries.filter((e) =>
-            d.country.toLowerCase().includes(e.destinationCountry.toLowerCase()),
-          ).length,
-        }))
+        const byStatus: Record<string, number> = {}
+        const bySource: Record<string, number> = {}
+        db.enquiries.forEach((e) => {
+          byStatus[e.leadStatus] = (byStatus[e.leadStatus] ?? 0) + 1
+          bySource[e.source] = (bySource[e.source] ?? 0) + 1
+        })
         return {
-          totalEnquiries,
-          qualifiedLeads,
-          registeredStudents,
-          totalUniversities,
-          conversionRate: totalEnquiries
-            ? Math.round((qualifiedLeads / totalEnquiries) * 100)
-            : 0,
-          byDestination,
+          totalEnquiries: db.enquiries.length,
+          invitationsSent: db.invitations.length,
+          invitationsUsed: db.invitations.filter((i) => i.status === 'USED').length,
+          registeredStudentsLinked: db.enquiries.filter((e) => Boolean(e.studentUserId)).length,
+          transferredApplications: db.transfers.length,
+          byStatus,
+          bySource,
         }
       }
     },
   })
 }
 
+export interface LiveAdminSettings {
+  invitation_token_expiry_hours: number
+  university_sync_countries: string[]
+  syncHealth: SystemSettings['syncHealth']
+  lastUniversitySyncAt: string
+}
+
 export function useSystemSettings() {
   return useQuery({
     queryKey: adminKeys.settings,
-    queryFn: async () => {
+    queryFn: async (): Promise<LiveAdminSettings> => {
       try {
         const res = await apiClient.get('/admin/settings')
-        const raw = unwrapEnvelope<Partial<SystemSettings>>(res.data)
+        const raw = unwrapEnvelope<{
+          invitation_token_expiry_hours?: number
+          university_sync_countries?: string[]
+        }>(res.data)
         return {
-          ...db.settings,
-          ...raw,
-          syncHealth: raw.syncHealth ?? db.settings.syncHealth,
+          invitation_token_expiry_hours: raw?.invitation_token_expiry_hours ?? 72,
+          university_sync_countries: raw?.university_sync_countries ?? [
+            'United Kingdom',
+            'United States',
+            'Canada',
+            'Germany',
+            'China',
+            'Russia',
+          ],
+          syncHealth: db.settings.syncHealth,
+          lastUniversitySyncAt: db.settings.lastUniversitySyncAt,
         }
       } catch {
-        return { ...db.settings }
+        return {
+          invitation_token_expiry_hours: db.settings.invitationExpiryHours,
+          university_sync_countries: [
+            'United Kingdom',
+            'United States',
+            'Canada',
+            'Germany',
+            'China',
+            'Russia',
+          ],
+          syncHealth: db.settings.syncHealth,
+          lastUniversitySyncAt: db.settings.lastUniversitySyncAt,
+        }
       }
     },
   })
@@ -231,35 +289,21 @@ export function useSystemSettings() {
 export function useUpdateSystemSettings() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: async (
-      payload: Partial<
-        Pick<
-          SystemSettings,
-          | 'invitationExpiryHours'
-          | 'apiSyncIntervalHours'
-          | 'enableAiDeepSearch'
-          | 'enableAiChatbot'
-          | 'aiDisclaimerText'
-        >
-      >,
-    ) => {
+    mutationFn: async (payload: {
+      invitation_token_expiry_hours: number
+      university_sync_countries: string[]
+    }) => {
       try {
         const res = await apiClient.patch('/admin/settings', {
-          settings: {
-            invitation_token_expiry_hours: payload.invitationExpiryHours,
-            api_sync_interval_hours: payload.apiSyncIntervalHours,
-            enable_ai_deep_search: payload.enableAiDeepSearch,
-            enable_ai_chatbot: payload.enableAiChatbot,
-            ai_disclaimer_text: payload.aiDisclaimerText,
-          },
+          settings: payload,
         })
         return unwrapEnvelope(res.data)
       } catch (err) {
         if (!isNetworkOrServerUnavailable(err)) {
           throw new Error(extractApiError(err, 'Failed to update settings'))
         }
-        Object.assign(db.settings, payload)
-        return { ...db.settings }
+        db.settings.invitationExpiryHours = payload.invitation_token_expiry_hours
+        return payload
       }
     },
     onSuccess: () => {
@@ -271,39 +315,46 @@ export function useUpdateSystemSettings() {
 export function useTriggerUniversitySync() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: async ({ actorId, actorName }: { actorId: string; actorName: string }) => {
+    mutationFn: async ({ countries }: { countries: string[] }) => {
       try {
-        const res = await apiClient.post('/admin/universities/sync', {
-          countries: ['United Kingdom', 'Canada', 'Germany'],
-        })
+        const res = await apiClient.post('/admin/universities/sync', { countries })
         return unwrapEnvelope(res.data)
       } catch (err) {
         if (!isNetworkOrServerUnavailable(err)) {
           throw new Error(extractApiError(err, 'University sync failed'))
         }
-        const now = new Date().toISOString()
-        db.settings.lastUniversitySyncAt = now
-        db.settings.syncHealth = db.settings.syncHealth.map((s) => ({
-          ...s,
-          lastSync: now,
-        }))
-        db.auditLogs.unshift({
-          id: `aud-${Date.now()}`,
-          actorId,
-          actorName,
-          actorRole: 'SUPER_ADMIN',
-          action: 'UNIVERSITY_SYNC_TRIGGERED',
-          entityType: 'System',
-          entityId: 'manual-sync',
-          metadata: { providers: 'Hipo, Univs, DEQAR, Edlink' },
-          createdAt: now,
-        })
-        return { ...db.settings }
+        return { synced: true, countries }
       }
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: adminKeys.settings })
+      queryClient.invalidateQueries({ queryKey: ['public', 'universities'] })
       queryClient.invalidateQueries({ queryKey: ['admin', 'audit-logs'] })
+    },
+  })
+}
+
+export function useReindexEmbeddings() {
+  return useMutation({
+    mutationFn: async ({
+      entityType = 'all',
+      forceReindex = false,
+    }: {
+      entityType?: string
+      forceReindex?: boolean
+    }) => {
+      try {
+        const res = await apiClient.post('/admin/search/reindex-embeddings', {
+          entityType,
+          forceReindex,
+        })
+        return unwrapEnvelope(res.data)
+      } catch (err) {
+        if (!isNetworkOrServerUnavailable(err)) {
+          throw new Error(extractApiError(err, 'Reindex embeddings failed'))
+        }
+        return { reindexed: true }
+      }
     },
   })
 }

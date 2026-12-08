@@ -11,10 +11,10 @@ export interface User {
   id: string
   name: string
   email: string
-  phone: string
+  phone?: string
   role: UserRole
-  status: UserStatus
-  createdAt: string
+  status?: UserStatus
+  createdAt?: string
 }
 
 export interface StudentProfile {

@@ -32,14 +32,34 @@ export function useCrmStats() {
     queryFn: async () => {
       try {
         const res = await apiClient.get('/crm/stats')
-        return unwrapEnvelope<{
-          total: number
-          newLeads: number
-          contacted: number
-          qualified: number
-          transferred: number
-          registered: number
+        const raw = unwrapEnvelope<{
+          total?: number
+          totalLeads?: number
+          newLeads?: number
+          contacted?: number
+          qualified?: number
+          transferred?: number
+          registered?: number
+          registeredStudents?: number
+          byStatus?: Record<string, number>
         }>(res.data)
+        const byStatus = raw.byStatus ?? {}
+        return {
+          total: raw.total ?? raw.totalLeads ?? 0,
+          newLeads: raw.newLeads ?? byStatus.NEW ?? byStatus['New Lead'] ?? 0,
+          contacted:
+            raw.contacted ??
+            (byStatus.CONTACTED ?? 0) +
+              (byStatus.CONTACT_ATTEMPTED ?? 0) +
+              (byStatus.AWAITING_RESPONSE ?? 0),
+          qualified: raw.qualified ?? byStatus.QUALIFIED ?? 0,
+          transferred:
+            raw.transferred ??
+            byStatus.TRANSFERRED ??
+            byStatus['Transferred to Application Admin'] ??
+            0,
+          registered: raw.registered ?? raw.registeredStudents ?? 0,
+        }
       } catch {
         const total = db.enquiries.length
         const newLeads = db.enquiries.filter((e) => e.leadStatus === 'New Lead').length

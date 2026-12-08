@@ -2,7 +2,7 @@ import { Link, createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useForm } from 'react-hook-form'
 import { z } from 'zod'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { GraduationCap, KeyRound } from 'lucide-react'
+import { ArrowRight, GraduationCap, KeyRound } from 'lucide-react'
 import { toast } from 'sonner'
 import { getDashboardRouteForRole, useLogin } from '@/api/authApi'
 import { mockUsers } from '@/api/mockDb'
@@ -34,7 +34,7 @@ export const Route = createFileRoute('/auth/login')({
 
 function LoginPage() {
   const navigate = useNavigate()
-  const { login } = useAuth()
+  const { user: currentUser, isAuthenticated, login, logout } = useAuth()
   const loginMutation = useLogin()
 
   const form = useForm<LoginValues>({
@@ -62,7 +62,29 @@ function LoginPage() {
   const studentDemo = mockUsers.find((u) => u.role === 'REGISTERED_STUDENT')
 
   return (
-    <div className="relative z-10 flex flex-1 items-center justify-center px-4 py-12">
+    <div className="relative z-10 flex flex-1 flex-col items-center justify-center gap-6 px-4 py-12">
+      {isAuthenticated && currentUser && (
+        <div className="flex w-full max-w-4xl flex-col gap-3 rounded-xl border border-[#ED268F]/40 bg-white/95 p-4 shadow-lg sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <p className="text-sm font-semibold text-foreground">
+              Signed in as {currentUser.name} ({currentUser.role})
+            </p>
+            <p className="text-xs text-muted-foreground">{currentUser.email}</p>
+          </div>
+          <div className="flex gap-2">
+            <Button asChild size="sm" variant="accent">
+              <Link to={getDashboardRouteForRole(currentUser.role)}>
+                Open Dashboard
+                <ArrowRight className="h-4 w-4" />
+              </Link>
+            </Button>
+            <Button size="sm" variant="outline" onClick={logout}>
+              Sign Out
+            </Button>
+          </div>
+        </div>
+      )}
+
       <div className="w-full max-w-4xl grid gap-6 lg:grid-cols-2">
         <Card>
           <CardHeader>

@@ -62,7 +62,7 @@ export function AccountProfileSettings() {
     if (user) {
       accountForm.reset({
         name: user.name,
-        phone: user.phone,
+        phone: user.phone ?? '',
       })
     }
   }, [user, accountForm])
