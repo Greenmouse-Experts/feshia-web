@@ -1,5 +1,6 @@
 import axios, { type AxiosError, type InternalAxiosRequestConfig } from 'axios'
 import { extract_message } from '@/lib/extractMessage'
+import type { PaginationMeta } from './types'
 
 export { extract_message }
 
@@ -150,6 +151,31 @@ export function unwrapEnvelope<T>(payload: unknown): T {
     return (payload as { data: T }).data
   }
   return payload as T
+}
+
+export function extractPaginationMeta(
+  payload: unknown,
+  fallbackPage: number,
+  fallbackLimit: number,
+  fallbackItemCount: number,
+): PaginationMeta {
+  const rawMeta =
+    payload && typeof payload === 'object' && 'meta' in payload
+      ? ((payload as { meta?: Partial<PaginationMeta> }).meta ?? undefined)
+      : undefined
+  const total =
+    typeof rawMeta?.total === 'number' && Number.isFinite(rawMeta.total)
+      ? rawMeta.total
+      : fallbackItemCount
+  const page =
+    typeof rawMeta?.page === 'number' && rawMeta.page >= 1 ? rawMeta.page : fallbackPage
+  const limit =
+    typeof rawMeta?.limit === 'number' && rawMeta.limit >= 1 ? rawMeta.limit : fallbackLimit
+  const totalPages =
+    typeof rawMeta?.totalPages === 'number' && rawMeta.totalPages >= 1
+      ? rawMeta.totalPages
+      : Math.max(1, Math.ceil(total / Math.max(1, limit)))
+  return { total, page, limit, totalPages }
 }
 
 export function extractApiError(err: unknown, fallback = 'Request failed'): string {

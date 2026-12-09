@@ -1,6 +1,7 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { z } from 'zod'
 import { useCrmLeads, useCrmStats } from '@/api/crmApi'
+import { Pagination } from '@/components/data-display/Pagination'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { PageLoader } from '@/components/layout/PageLoader'
 import { ErrorState } from '@/components/layout/ErrorState'
@@ -12,6 +13,7 @@ const searchSchema = z.object({
   search: z.string().optional(),
   status: z.string().optional(),
   source: z.string().optional(),
+  page: z.coerce.number().int().min(1).optional().catch(1),
 })
 
 export const Route = createFileRoute('/crm/')({
@@ -20,10 +22,10 @@ export const Route = createFileRoute('/crm/')({
 })
 
 function CrmDashboardPage() {
-  const { search = '', status = 'ALL', source = 'ALL' } = Route.useSearch()
+  const { search = '', status = 'ALL', source = 'ALL', page = 1 } = Route.useSearch()
   const navigate = useNavigate({ from: Route.fullPath })
   const statsQuery = useCrmStats()
-  const leadsQuery = useCrmLeads({ search, status, source })
+  const leadsQuery = useCrmLeads({ search, status, source, page, limit: 20 })
 
   if (statsQuery.isLoading || leadsQuery.isLoading) {
     return <PageLoader label="Loading Customer Rep workspace..." />
@@ -54,6 +56,7 @@ function CrmDashboardPage() {
               search: next.search ?? prev.search,
               status: next.status ?? prev.status,
               source: next.source ?? prev.source,
+              page: 1,
             }),
           })
         }
@@ -65,7 +68,10 @@ function CrmDashboardPage() {
           onRetry={() => leadsQuery.refetch()}
         />
       ) : (
-        <LeadTable leads={leadsQuery.data ?? []} />
+        <div className="space-y-4">
+          <LeadTable leads={leadsQuery.data?.items ?? []} />
+          <Pagination meta={leadsQuery.data?.meta} />
+        </div>
       )}
     </div>
   )

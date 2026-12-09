@@ -1,11 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { apiClient, extract_message, unwrapEnvelope } from './client'
+import { apiClient, extractPaginationMeta, extract_message, unwrapEnvelope } from './client'
 import type {
   BlogPost,
   CmsSection,
   EnquirySource,
   EventItem,
   FaqItem,
+  PaginatedResult,
   StudyDestination,
   University,
 } from './types'
@@ -13,12 +14,18 @@ import type {
 export const publicKeys = {
   destinations: ['public', 'destinations'] as const,
   destination: (slug: string) => ['public', 'destination', slug] as const,
-  universities: (filters?: { search?: string; country?: string }) =>
-    ['public', 'universities', filters] as const,
+  universities: (filters?: {
+    search?: string
+    country?: string
+    page?: number
+    limit?: number
+  }) => ['public', 'universities', filters] as const,
   university: (id: string) => ['public', 'university', id] as const,
-  blogs: ['public', 'blogs'] as const,
+  blogs: (filters?: { page?: number; limit?: number; search?: string; category?: string }) =>
+    ['public', 'blogs', filters] as const,
   blog: (slug: string) => ['public', 'blog', slug] as const,
-  events: ['public', 'events'] as const,
+  events: (filters?: { page?: number; limit?: number; search?: string; timeframe?: string }) =>
+    ['public', 'events', filters] as const,
   event: (id: string) => ['public', 'event', id] as const,
   faqs: ['public', 'faqs'] as const,
   cms: (key: string) => ['public', 'cms', key] as const,
@@ -184,24 +191,52 @@ export function useDestination(slug: string) {
   })
 }
 
-export function useUniversities(filters?: { search?: string; country?: string }) {
+async function fetchUniversitiesPage(filters?: {
+  search?: string
+  country?: string
+  page?: number
+  limit?: number
+}): Promise<PaginatedResult<University>> {
+  const page = filters?.page && filters.page >= 1 ? filters.page : 1
+  const limit = filters?.limit && filters.limit >= 1 ? filters.limit : 24
+  try {
+    const res = await apiClient.get('/public/universities', {
+      params: {
+        search: filters?.search?.trim() || undefined,
+        country: filters?.country && filters.country !== 'ALL' ? filters.country : undefined,
+        page,
+        limit,
+      },
+    })
+    const list = unwrapEnvelope<University[]>(res.data)
+    const items = Array.isArray(list) ? list.map(normalizeUniversity) : []
+    return {
+      items,
+      meta: extractPaginationMeta(res.data, page, limit, items.length),
+    }
+  } catch (err) {
+    throw new Error(extract_message(err, 'Failed to load universities'))
+  }
+}
+
+export function useUniversitiesPage(filters?: {
+  search?: string
+  country?: string
+  page?: number
+  limit?: number
+}) {
   return useQuery({
     queryKey: publicKeys.universities(filters),
+    queryFn: () => fetchUniversitiesPage(filters),
+  })
+}
+
+export function useUniversities(filters?: { search?: string; country?: string }) {
+  return useQuery({
+    queryKey: publicKeys.universities({ ...filters, page: 1, limit: 24 }),
     queryFn: async (): Promise<University[]> => {
-      try {
-        const res = await apiClient.get('/public/universities', {
-          params: {
-            search: filters?.search?.trim() || undefined,
-            country: filters?.country && filters.country !== 'ALL' ? filters.country : undefined,
-            page: 1,
-            limit: 24,
-          },
-        })
-        const list = unwrapEnvelope<University[]>(res.data)
-        return Array.isArray(list) ? list.map(normalizeUniversity) : []
-      } catch (err) {
-        throw new Error(extract_message(err, 'Failed to load universities'))
-      }
+      const result = await fetchUniversitiesPage({ ...filters, page: 1, limit: 24 })
+      return result.items
     },
   })
 }
@@ -220,17 +255,52 @@ export function useUniversity(id: string) {
   })
 }
 
+async function fetchPublicBlogsPage(filters?: {
+  page?: number
+  limit?: number
+  search?: string
+  category?: string
+}): Promise<PaginatedResult<BlogPost>> {
+  const page = filters?.page && filters.page >= 1 ? filters.page : 1
+  const limit = filters?.limit && filters.limit >= 1 ? filters.limit : 12
+  try {
+    const res = await apiClient.get('/public/blogs', {
+      params: {
+        page,
+        limit,
+        search: filters?.search?.trim() || undefined,
+        category: filters?.category && filters.category !== 'ALL' ? filters.category : undefined,
+      },
+    })
+    const list = unwrapEnvelope<BlogPost[]>(res.data)
+    const items = Array.isArray(list) ? list.map(normalizeBlogPost) : []
+    return {
+      items,
+      meta: extractPaginationMeta(res.data, page, limit, items.length),
+    }
+  } catch (err) {
+    throw new Error(extract_message(err, 'Failed to load articles'))
+  }
+}
+
+export function usePublicBlogsPage(filters?: {
+  page?: number
+  limit?: number
+  search?: string
+  category?: string
+}) {
+  return useQuery({
+    queryKey: publicKeys.blogs(filters),
+    queryFn: () => fetchPublicBlogsPage(filters),
+  })
+}
+
 export function usePublicBlogs() {
   return useQuery({
-    queryKey: publicKeys.blogs,
+    queryKey: publicKeys.blogs({ page: 1, limit: 20 }),
     queryFn: async (): Promise<BlogPost[]> => {
-      try {
-        const res = await apiClient.get('/public/blogs', { params: { page: 1, limit: 20 } })
-        const list = unwrapEnvelope<BlogPost[]>(res.data)
-        return Array.isArray(list) ? list.map(normalizeBlogPost) : []
-      } catch (err) {
-        throw new Error(extract_message(err, 'Failed to load articles'))
-      }
+      const result = await fetchPublicBlogsPage({ page: 1, limit: 20 })
+      return result.items
     },
   })
 }
@@ -249,19 +319,53 @@ export function usePublicBlog(slug: string) {
   })
 }
 
+async function fetchPublicEventsPage(filters?: {
+  page?: number
+  limit?: number
+  search?: string
+  timeframe?: 'upcoming' | 'past' | 'all'
+}): Promise<PaginatedResult<EventItem>> {
+  const page = filters?.page && filters.page >= 1 ? filters.page : 1
+  const limit = filters?.limit && filters.limit >= 1 ? filters.limit : 12
+  const timeframe = filters?.timeframe ?? 'upcoming'
+  try {
+    const res = await apiClient.get('/public/events', {
+      params: {
+        timeframe,
+        page,
+        limit,
+        search: filters?.search?.trim() || undefined,
+      },
+    })
+    const list = unwrapEnvelope<EventItem[]>(res.data)
+    const items = Array.isArray(list) ? list.map(normalizeEvent) : []
+    return {
+      items,
+      meta: extractPaginationMeta(res.data, page, limit, items.length),
+    }
+  } catch (err) {
+    throw new Error(extract_message(err, 'Failed to load events'))
+  }
+}
+
+export function usePublicEventsPage(filters?: {
+  page?: number
+  limit?: number
+  search?: string
+  timeframe?: 'upcoming' | 'past' | 'all'
+}) {
+  return useQuery({
+    queryKey: publicKeys.events(filters),
+    queryFn: () => fetchPublicEventsPage(filters),
+  })
+}
+
 export function usePublicEvents() {
   return useQuery({
-    queryKey: publicKeys.events,
+    queryKey: publicKeys.events({ timeframe: 'upcoming', page: 1, limit: 12 }),
     queryFn: async (): Promise<EventItem[]> => {
-      try {
-        const res = await apiClient.get('/public/events', {
-          params: { timeframe: 'upcoming' },
-        })
-        const list = unwrapEnvelope<EventItem[]>(res.data)
-        return Array.isArray(list) ? list.map(normalizeEvent) : []
-      } catch (err) {
-        throw new Error(extract_message(err, 'Failed to load events'))
-      }
+      const result = await fetchPublicEventsPage({ timeframe: 'upcoming', page: 1, limit: 12 })
+      return result.items
     },
   })
 }

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Bell, Check, CheckCheck, ChevronLeft, ChevronRight, Search } from 'lucide-react'
+import { Bell, Check, CheckCheck, Search } from 'lucide-react'
 import { toast } from 'sonner'
 import {
   useMarkAllNotificationsRead,
@@ -8,6 +8,7 @@ import {
 } from '@/api/notificationsApi'
 import { extract_message } from '@/api/client'
 import { useAuth } from '@/store/authStore'
+import { Pagination, usePaginationSearchParams } from '@/components/data-display/Pagination'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { PageLoader } from '@/components/layout/PageLoader'
 import { EmptyState } from '@/components/layout/EmptyState'
@@ -22,7 +23,7 @@ import { formatDateTime } from '@/lib/utils'
 export function NotificationsView() {
   const { user } = useAuth()
   const [filter, setFilter] = useState<'all' | 'unread'>('all')
-  const [page, setPage] = useState(1)
+  const { page, setPage } = usePaginationSearchParams('page')
   const [search, setSearch] = useState('')
   const { data, isLoading, isError, error, refetch } = useNotificationsPage({
     role: user?.role,
@@ -172,33 +173,7 @@ export function NotificationsView() {
         </div>
       )}
 
-      {meta.totalPages > 1 && (
-        <div className="flex items-center justify-between border-t border-border pt-4">
-          <p className="text-xs text-muted-foreground">
-            Page {meta.page} of {meta.totalPages} ({meta.total} total)
-          </p>
-          <div className="flex items-center gap-2">
-            <Button
-              size="sm"
-              variant="outline"
-              disabled={meta.page <= 1}
-              onClick={() => setPage((p) => Math.max(1, p - 1))}
-            >
-              <ChevronLeft className="h-4 w-4" />
-              Previous
-            </Button>
-            <Button
-              size="sm"
-              variant="outline"
-              disabled={meta.page >= meta.totalPages}
-              onClick={() => setPage((p) => Math.min(meta.totalPages, p + 1))}
-            >
-              Next
-              <ChevronRight className="h-4 w-4" />
-            </Button>
-          </div>
-        </div>
-      )}
+      <Pagination meta={meta} />
     </div>
   )
 }

@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { apiClient, extract_message, unwrapEnvelope } from './client'
+import { apiClient, extractPaginationMeta, extract_message, unwrapEnvelope } from './client'
 import type {
   ActivityType,
   Appointment,
@@ -8,6 +8,7 @@ import type {
   Enquiry,
   LeadActivity,
   LeadStatus,
+  PaginatedResult,
   ProspectTransfer,
   RegistrationInvitation,
   User,
@@ -16,8 +17,13 @@ import type {
 export const crmKeys = {
   all: ['crm'] as const,
   stats: ['crm', 'stats'] as const,
-  leads: (filters?: { search?: string; status?: string; source?: string }) =>
-    ['crm', 'leads', filters] as const,
+  leads: (filters?: {
+    search?: string
+    status?: string
+    source?: string
+    page?: number
+    limit?: number
+  }) => ['crm', 'leads', filters] as const,
   lead: (id: string) => ['crm', 'lead', id] as const,
   appAdmins: ['crm', 'app-admins'] as const,
   appointments: (filters?: {
@@ -116,22 +122,34 @@ export function useCrmStats() {
   })
 }
 
-export function useCrmLeads(filters?: { search?: string; status?: string; source?: string }) {
+export function useCrmLeads(filters?: {
+  search?: string
+  status?: string
+  source?: string
+  page?: number
+  limit?: number
+}) {
+  const page = filters?.page && filters.page >= 1 ? filters.page : 1
+  const limit = filters?.limit && filters.limit >= 1 ? filters.limit : 20
   return useQuery({
-    queryKey: crmKeys.leads(filters),
-    queryFn: async () => {
+    queryKey: crmKeys.leads({ ...filters, page, limit }),
+    queryFn: async (): Promise<PaginatedResult<Enquiry>> => {
       try {
         const res = await apiClient.get('/crm/leads', {
           params: {
             search: filters?.search?.trim() || undefined,
             status: toApiLeadStatus(filters?.status ?? 'ALL'),
             source: toApiLeadSource(filters?.source),
-            page: 1,
-            limit: 50,
+            page,
+            limit,
           },
         })
         const list = unwrapEnvelope<Enquiry[]>(res.data)
-        return (Array.isArray(list) ? list : []).map(normalizeLead)
+        const items = (Array.isArray(list) ? list : []).map(normalizeLead)
+        return {
+          items,
+          meta: extractPaginationMeta(res.data, page, limit, items.length),
+        }
       } catch (err) {
         throw new Error(extract_message(err, 'Failed to load leads'))
       }

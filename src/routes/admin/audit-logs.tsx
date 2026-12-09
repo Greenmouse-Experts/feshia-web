@@ -1,14 +1,14 @@
-import { useState } from 'react'
-import { createFileRoute } from '@tanstack/react-router'
+import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { Search } from 'lucide-react'
+import { z } from 'zod'
 import { useAuditLogs } from '@/api/adminApi'
+import { Pagination } from '@/components/data-display/Pagination'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { PageLoader } from '@/components/layout/PageLoader'
 import { EmptyState } from '@/components/layout/EmptyState'
 import { ErrorState } from '@/components/layout/ErrorState'
 import { Card } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import {
   Select,
@@ -27,14 +27,20 @@ import {
 } from '@/components/ui/table'
 import { formatDateTime } from '@/lib/utils'
 
+const searchSchema = z.object({
+  role: z.string().optional(),
+  search: z.string().optional(),
+  page: z.coerce.number().int().min(1).optional().catch(1),
+})
+
 export const Route = createFileRoute('/admin/audit-logs')({
+  validateSearch: (search) => searchSchema.parse(search),
   component: AdminAuditLogsPage,
 })
 
 function AdminAuditLogsPage() {
-  const [roleFilter, setRoleFilter] = useState('ALL')
-  const [search, setSearch] = useState('')
-  const [page, setPage] = useState(1)
+  const { role: roleFilter = 'ALL', search = '', page = 1 } = Route.useSearch()
+  const navigate = useNavigate({ from: Route.fullPath })
   const { data, isLoading, isError, error, refetch } = useAuditLogs(roleFilter, page, search)
 
   if (isLoading) return <PageLoader label="Loading audit logs..." />
@@ -69,8 +75,13 @@ function AdminAuditLogsPage() {
               <Input
                 value={search}
                 onChange={(e) => {
-                  setSearch(e.target.value)
-                  setPage(1)
+                  navigate({
+                    search: (prev) => ({
+                      ...prev,
+                      search: e.target.value,
+                      page: 1,
+                    }),
+                  })
                 }}
                 placeholder="Search action or entity..."
                 className="pl-9"
@@ -80,8 +91,13 @@ function AdminAuditLogsPage() {
               <Select
                 value={roleFilter}
                 onValueChange={(v) => {
-                  setRoleFilter(v)
-                  setPage(1)
+                  navigate({
+                    search: (prev) => ({
+                      ...prev,
+                      role: v,
+                      page: 1,
+                    }),
+                  })
                 }}
               >
                 <SelectTrigger>
@@ -145,29 +161,7 @@ function AdminAuditLogsPage() {
               ))}
             </TableBody>
           </Table>
-          <div className="flex items-center justify-between border-t border-border px-4 py-3 text-xs text-muted-foreground">
-            <span>
-              Page {meta.page} of {meta.totalPages} ({meta.total} total)
-            </span>
-            <div className="flex gap-2">
-              <Button
-                size="sm"
-                variant="outline"
-                disabled={page <= 1}
-                onClick={() => setPage((p) => Math.max(1, p - 1))}
-              >
-                Previous
-              </Button>
-              <Button
-                size="sm"
-                variant="outline"
-                disabled={page >= meta.totalPages}
-                onClick={() => setPage((p) => p + 1)}
-              >
-                Next
-              </Button>
-            </div>
-          </div>
+          <Pagination meta={meta} className="px-4 pb-4" />
         </Card>
       )}
     </div>

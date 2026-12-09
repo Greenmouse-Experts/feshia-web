@@ -1,7 +1,8 @@
 import { useState } from 'react'
-import { createFileRoute } from '@tanstack/react-router'
+import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { CalendarClock, CheckCircle2, Search, XCircle } from 'lucide-react'
 import { toast } from 'sonner'
+import { z } from 'zod'
 import { extract_message } from '@/api/client'
 import {
   useApplicationAdmins,
@@ -9,6 +10,7 @@ import {
   useUpdateCrmAppointment,
 } from '@/api/crmApi'
 import type { Appointment, AppointmentStatus } from '@/api/types'
+import { Pagination } from '@/components/data-display/Pagination'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { PageLoader } from '@/components/layout/PageLoader'
 import { EmptyState } from '@/components/layout/EmptyState'
@@ -43,10 +45,6 @@ import {
 import { FormField } from '@/components/forms/FormField'
 import { formatDateTime } from '@/lib/utils'
 
-export const Route = createFileRoute('/crm/appointments')({
-  component: CrmAppointmentsPage,
-})
-
 const APPOINTMENT_STATUSES: Array<'ALL' | AppointmentStatus> = [
   'ALL',
   'PENDING',
@@ -54,6 +52,17 @@ const APPOINTMENT_STATUSES: Array<'ALL' | AppointmentStatus> = [
   'RESCHEDULED',
   'CANCELLED',
 ]
+
+const searchSchema = z.object({
+  search: z.string().optional(),
+  status: z.enum(['ALL', 'PENDING', 'CONFIRMED', 'RESCHEDULED', 'CANCELLED']).optional().catch('ALL'),
+  page: z.coerce.number().int().min(1).optional().catch(1),
+})
+
+export const Route = createFileRoute('/crm/appointments')({
+  validateSearch: (search) => searchSchema.parse(search),
+  component: CrmAppointmentsPage,
+})
 
 function toDatetimeLocalValue(iso?: string | null): string {
   if (!iso) return ''
@@ -64,9 +73,8 @@ function toDatetimeLocalValue(iso?: string | null): string {
 }
 
 function CrmAppointmentsPage() {
-  const [search, setSearch] = useState('')
-  const [statusFilter, setStatusFilter] = useState<'ALL' | AppointmentStatus>('ALL')
-  const [page, setPage] = useState(1)
+  const { search = '', status: statusFilter = 'ALL', page = 1 } = Route.useSearch()
+  const navigate = useNavigate({ from: Route.fullPath })
 
   const appointmentsQuery = useCrmAppointments({
     page,
@@ -154,8 +162,13 @@ function CrmAppointmentsPage() {
           <Input
             value={search}
             onChange={(e) => {
-              setSearch(e.target.value)
-              setPage(1)
+              navigate({
+                search: (prev) => ({
+                  ...prev,
+                  search: e.target.value,
+                  page: 1,
+                }),
+              })
             }}
             placeholder="Search by student, advisor, type, or notes..."
             className="pl-9"
@@ -165,8 +178,13 @@ function CrmAppointmentsPage() {
           <Select
             value={statusFilter}
             onValueChange={(v) => {
-              setStatusFilter(v as 'ALL' | AppointmentStatus)
-              setPage(1)
+              navigate({
+                search: (prev) => ({
+                  ...prev,
+                  status: v as 'ALL' | AppointmentStatus,
+                  page: 1,
+                }),
+              })
             }}
           >
             <SelectTrigger>
@@ -269,29 +287,7 @@ function CrmAppointmentsPage() {
               })}
             </TableBody>
           </Table>
-          <div className="flex items-center justify-between border-t border-border px-4 py-3 text-xs text-muted-foreground">
-            <span>
-              Page {meta.page} of {meta.totalPages} ({meta.total} total)
-            </span>
-            <div className="flex gap-2">
-              <Button
-                size="sm"
-                variant="outline"
-                disabled={page <= 1}
-                onClick={() => setPage((p) => Math.max(1, p - 1))}
-              >
-                Previous
-              </Button>
-              <Button
-                size="sm"
-                variant="outline"
-                disabled={page >= meta.totalPages}
-                onClick={() => setPage((p) => p + 1)}
-              >
-                Next
-              </Button>
-            </div>
-          </div>
+          <Pagination meta={meta} className="px-4 pb-4" />
         </Card>
       )}
 

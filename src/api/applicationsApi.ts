@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { apiClient, extract_message, unwrapEnvelope } from './client'
+import { apiClient, extractPaginationMeta, extract_message, unwrapEnvelope } from './client'
 import type {
   ActivityType,
   ApplicationProcessingStatus,
@@ -12,7 +12,7 @@ import type {
 export const applicationsKeys = {
   all: ['applications'] as const,
   stats: ['applications', 'stats'] as const,
-  list: (filters?: { status?: string; search?: string }) =>
+  list: (filters?: { status?: string; search?: string; page?: number; limit?: number }) =>
     ['applications', 'list', filters] as const,
   detail: (id: string) => ['applications', 'detail', id] as const,
 }
@@ -83,9 +83,16 @@ export function useApplicationsStats() {
   })
 }
 
-export function useApplicationsList(filters?: { status?: string; search?: string }) {
+export function useApplicationsList(filters?: {
+  status?: string
+  search?: string
+  page?: number
+  limit?: number
+}) {
+  const page = filters?.page && filters.page >= 1 ? filters.page : 1
+  const limit = filters?.limit && filters.limit >= 1 ? filters.limit : 20
   return useQuery({
-    queryKey: applicationsKeys.list(filters),
+    queryKey: applicationsKeys.list({ ...filters, page, limit }),
     queryFn: async () => {
       try {
         const [handoverRes, appsRes] = await Promise.all([
@@ -97,8 +104,8 @@ export function useApplicationsList(filters?: { status?: string; search?: string
                   ? (APP_STATUS_TO_API[filters.status] ?? filters.status)
                   : undefined,
               search: filters?.search?.trim() || undefined,
-              page: 1,
-              limit: 20,
+              page,
+              limit,
             },
           }),
         ])
@@ -135,7 +142,11 @@ export function useApplicationsList(filters?: { status?: string; search?: string
           )
           .filter((x): x is { application: ApplicationRecord; enquiry: Enquiry } => Boolean(x))
 
-        return { pendingTransfers, records }
+        return {
+          pendingTransfers,
+          records,
+          meta: extractPaginationMeta(appsRes.data, page, limit, records.length),
+        }
       } catch (err) {
         throw new Error(extract_message(err, 'Failed to load applications'))
       }
