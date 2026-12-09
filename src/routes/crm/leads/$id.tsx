@@ -285,9 +285,15 @@ function CrmLeadDetailPage() {
               </div>
               {invitation && (
                 <div className="rounded-lg bg-secondary/50 p-3 text-xs space-y-1">
-                  <p>
-                    Token: <span className="font-mono">{invitation.token}</span>
-                  </p>
+                  {invitation.token ? (
+                    <p>
+                      Token: <span className="font-mono break-all">{invitation.token}</span>
+                    </p>
+                  ) : (
+                    <p>
+                      Invitation Status: <span className="font-semibold">{invitation.status}</span>
+                    </p>
+                  )}
                   <p className="text-muted-foreground">
                     Expires: {formatDateTime(invitation.expiresAt)}
                   </p>

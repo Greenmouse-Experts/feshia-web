@@ -37,11 +37,56 @@ const APP_STATUS_FROM_API: Record<string, ApplicationProcessingStatus> = Object.
   Object.entries(APP_STATUS_TO_API).map(([label, code]) => [code, label as ApplicationProcessingStatus]),
 ) as Record<string, ApplicationProcessingStatus>
 
-function normalizeApplicationRecord(app: ApplicationRecord): ApplicationRecord {
+type RawApplicationActivity = LeadActivity & { admin?: { name?: string | null } | null }
+type RawApplicationEnquiry = Enquiry & { university?: { name?: string | null } | null }
+type RawApplicationTransfer = ProspectTransfer & {
+  fromRep?: { name?: string | null } | null
+  toAppAdmin?: { name?: string | null } | null
+}
+type RawApplicationRecord = ApplicationRecord & {
+  ownerAdmin?: { name?: string | null } | null
+  enquiry?: RawApplicationEnquiry
+  activities?: RawApplicationActivity[]
+  transfer?: RawApplicationTransfer | null
+  transfers?: RawApplicationTransfer[]
+}
+
+function normalizeImportantDates(
+  raw: unknown,
+): { label: string; date: string }[] {
+  if (Array.isArray(raw)) return raw
+  if (raw && typeof raw === 'object') {
+    return Object.entries(raw as Record<string, unknown>)
+      .filter(([, val]) => typeof val === 'string' && val.trim().length > 0)
+      .map(([label, date]) => ({ label, date: String(date) }))
+  }
+  return []
+}
+
+function normalizeApplicationEnquiry(enq: RawApplicationEnquiry): Enquiry {
+  return {
+    ...enq,
+    universityName: enq.universityName ?? enq.university?.name ?? null,
+  }
+}
+
+function normalizeTransfer(
+  transfer?: RawApplicationTransfer | null,
+): ProspectTransfer | null {
+  if (!transfer) return null
+  return {
+    ...transfer,
+    fromRepName: transfer.fromRepName ?? transfer.fromRep?.name ?? 'Customer Rep',
+    toAppAdminName: transfer.toAppAdminName ?? transfer.toAppAdmin?.name ?? 'Application Admin',
+  }
+}
+
+function normalizeApplicationRecord(app: RawApplicationRecord): ApplicationRecord {
   return {
     ...app,
+    ownerAdminName: app.ownerAdminName ?? app.ownerAdmin?.name ?? 'Assigned Officer',
     processingStatus: APP_STATUS_FROM_API[app.processingStatus] ?? app.processingStatus,
-    importantDates: Array.isArray(app.importantDates) ? app.importantDates : [],
+    importantDates: normalizeImportantDates(app.importantDates),
     internalNotes: app.internalNotes ?? '',
   }
 }
@@ -111,33 +156,44 @@ export function useApplicationsList(filters?: {
         ])
         const rawPending = unwrapEnvelope<
           Array<
-            | { transfer: ProspectTransfer; enquiry: Enquiry }
-            | (ProspectTransfer & { enquiry?: Enquiry })
+            | { transfer: RawApplicationTransfer; enquiry: RawApplicationEnquiry }
+            | (RawApplicationTransfer & { enquiry?: RawApplicationEnquiry })
           >
         >(handoverRes.data)
         const rawRecords = unwrapEnvelope<
           Array<
-            | { application: ApplicationRecord; enquiry: Enquiry }
-            | (ApplicationRecord & { enquiry?: Enquiry })
+            | { application: RawApplicationRecord; enquiry: RawApplicationEnquiry }
+            | (RawApplicationRecord & { enquiry?: RawApplicationEnquiry })
           >
         >(appsRes.data)
 
         const pendingTransfers = (Array.isArray(rawPending) ? rawPending : [])
-          .map((item) =>
-            'transfer' in item
-              ? item
-              : item.enquiry
-                ? { transfer: item, enquiry: item.enquiry }
-                : null,
-          )
+          .map((item) => {
+            if ('transfer' in item && item.transfer && item.enquiry) {
+              const t = normalizeTransfer(item.transfer)
+              return t ? { transfer: t, enquiry: normalizeApplicationEnquiry(item.enquiry) } : null
+            }
+            const flat = item as RawApplicationTransfer & { enquiry?: RawApplicationEnquiry }
+            if (flat.enquiry) {
+              const t = normalizeTransfer(flat)
+              return t ? { transfer: t, enquiry: normalizeApplicationEnquiry(flat.enquiry) } : null
+            }
+            return null
+          })
           .filter((x): x is { transfer: ProspectTransfer; enquiry: Enquiry } => Boolean(x))
 
         const records = (Array.isArray(rawRecords) ? rawRecords : [])
           .map((item) =>
-            'application' in item
-              ? { application: normalizeApplicationRecord(item.application), enquiry: item.enquiry }
+            'application' in item && item.application
+              ? {
+                  application: normalizeApplicationRecord(item.application),
+                  enquiry: normalizeApplicationEnquiry(item.enquiry),
+                }
               : item.enquiry
-                ? { application: normalizeApplicationRecord(item), enquiry: item.enquiry }
+                ? {
+                    application: normalizeApplicationRecord(item as RawApplicationRecord),
+                    enquiry: normalizeApplicationEnquiry(item.enquiry),
+                  }
                 : null,
           )
           .filter((x): x is { application: ApplicationRecord; enquiry: Enquiry } => Boolean(x))
@@ -161,15 +217,60 @@ export function useApplicationDetail(applicationId: string) {
     queryFn: async () => {
       try {
         const res = await apiClient.get(`/applications/${applicationId}`)
-        const payload = unwrapEnvelope<{
-          application: ApplicationRecord
-          enquiry: Enquiry
-          transfer: ProspectTransfer | null
-          activities: LeadActivity[]
-        }>(res.data)
+        const payload = unwrapEnvelope<
+          | {
+              application?: RawApplicationRecord
+              enquiry?: RawApplicationEnquiry
+              transfer?: RawApplicationTransfer | null
+              transfers?: RawApplicationTransfer[]
+              activities?: RawApplicationActivity[]
+            }
+          | RawApplicationRecord
+        >(res.data)
+
+        const rawApp =
+          payload && typeof payload === 'object' && 'application' in payload && payload.application
+            ? payload.application
+            : (payload as RawApplicationRecord)
+
+        if (!rawApp || !rawApp.id) {
+          throw new Error('Application record not found')
+        }
+
+        const rawEnquiry =
+          ('enquiry' in payload ? payload.enquiry : undefined) ?? rawApp.enquiry
+        if (!rawEnquiry) {
+          throw new Error('Associated enquiry record not found')
+        }
+
+        const rawTransfers =
+          ('transfers' in payload && Array.isArray(payload.transfers)
+            ? payload.transfers
+            : undefined) ??
+          (Array.isArray(rawApp.transfers) ? rawApp.transfers : [])
+
+        const rawTransfer =
+          ('transfer' in payload ? payload.transfer : undefined) ??
+          rawApp.transfer ??
+          rawTransfers.find((t) => t.status === 'ACCEPTED') ??
+          rawTransfers[0] ??
+          null
+
+        const rawActivities =
+          ('activities' in payload && Array.isArray(payload.activities)
+            ? payload.activities
+            : undefined) ??
+          (Array.isArray(rawApp.activities) ? rawApp.activities : [])
+
         return {
-          ...payload,
-          application: normalizeApplicationRecord(payload.application),
+          application: normalizeApplicationRecord(rawApp),
+          enquiry: normalizeApplicationEnquiry(rawEnquiry),
+          transfer: normalizeTransfer(rawTransfer),
+          activities: rawActivities.map((act) => ({
+            ...act,
+            adminName:
+              act.adminName ?? act.admin?.name ?? (act.adminId ? 'FESHIA Advisor' : null),
+          })),
         }
       } catch (err) {
         throw new Error(extract_message(err, 'Failed to load application record'))

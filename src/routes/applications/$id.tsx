@@ -240,7 +240,7 @@ function ApplicationDetailPage() {
                 <div key={act.id} className="rounded-lg border border-border p-3 text-sm">
                   <div className="flex items-center justify-between text-xs text-muted-foreground mb-1">
                     <span className="font-semibold text-foreground">
-                      {act.type} • {act.adminName ?? enquiry.fullName}
+                      {act.type} • {act.adminName ?? (act.adminId ? 'FESHIA Advisor' : enquiry.fullName)}
                       {act.isInternal && ' (Internal)'}
                     </span>
                     <span>{formatDateTime(act.createdAt)}</span>
