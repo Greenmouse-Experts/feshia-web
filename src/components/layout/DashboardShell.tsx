@@ -51,8 +51,8 @@ export function DashboardShell({
   return (
     <div className="flex min-h-screen bg-background">
       {/* Desktop Sidebar */}
-      <aside className="hidden w-64 shrink-0 flex-col border-r border-border bg-primary text-primary-foreground lg:flex">
-        <div className="flex h-16 items-center gap-2.5 border-b border-slate-800 px-5">
+      <aside className="hidden w-64 shrink-0 flex-col border-r border-border bg-primary text-primary-foreground lg:sticky lg:top-0 lg:flex lg:h-screen">
+        <div className="flex h-16 shrink-0 items-center gap-2.5 border-b border-slate-800 px-5">
           <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-accent text-white">
             <GraduationCap className="h-4 w-4" />
           </div>
@@ -62,7 +62,7 @@ export function DashboardShell({
           </div>
         </div>
 
-        <nav className="flex-1 space-y-1 p-3">
+        <nav className="flex-1 space-y-1 overflow-y-auto p-3">
           {navItems.map((item) => {
             const Icon = item.icon
             return (
@@ -82,7 +82,7 @@ export function DashboardShell({
           })}
         </nav>
 
-        <div className="border-t border-slate-800 p-4 space-y-3">
+        <div className="shrink-0 border-t border-slate-800 p-4 space-y-3">
           <Link
             to="/"
             className="flex items-center gap-2 text-xs text-slate-300 hover:text-white"

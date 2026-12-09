@@ -85,154 +85,48 @@ function AdminSettingsPage() {
         description="Configure registration invitation expiry, sync countries, university directory sync, and AI search embeddings."
       />
 
-      <div className="grid gap-6 lg:grid-cols-2">
-        <Card>
-          <CardHeader>
-            <CardTitle>Platform Configuration</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <form onSubmit={handleSave} className="space-y-4">
-              <FormField label="Registration Invitation Expiry (Hours)" required>
-                <Input
-                  type="number"
-                  min={1}
-                  value={expiryHours}
-                  onChange={(e) => setExpiryHours(Number(e.target.value))}
-                />
-              </FormField>
-              <FormField
-                label="University Sync Countries"
-                hint="Comma-separated country names synced from public university APIs"
-              >
-                <Input
-                  value={countriesText}
-                  onChange={(e) => setCountriesText(e.target.value)}
-                />
-              </FormField>
-              <Button type="submit" variant="accent" disabled={updateMutation.isPending}>
-                {updateMutation.isPending ? 'Saving...' : 'Save Configuration'}
-              </Button>
-            </form>
-          </CardContent>
-        </Card>
-
-        <div className="space-y-6">
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between">
-              <CardTitle>University API Sync Health</CardTitle>
-              <Button
-                size="sm"
-                variant="outline"
-                disabled={syncMutation.isPending}
-                onClick={async () => {
-                  try {
-                    await syncMutation.mutateAsync({ countries: parsedCountries })
-                    toast.success('University directory sync triggered!')
-                  } catch (err) {
-                    toast.error(extract_message(err, 'Sync failed'))
-                  }
-                }}
-              >
-                <RefreshCw
-                  className={`h-3.5 w-3.5 ${syncMutation.isPending ? 'animate-spin' : ''}`}
-                />
-                Run Sync Now
-              </Button>
+      <div className="grid items-start gap-6 lg:grid-cols-2">
+        <div className="min-w-0 space-y-6">
+          <Card className="min-w-0">
+            <CardHeader>
+              <CardTitle>Platform Configuration</CardTitle>
             </CardHeader>
-            <CardContent className="space-y-3">
-              <div className="flex items-center justify-between text-xs text-muted-foreground">
-                <span>
-                  Last global sync:{' '}
-                  {settings.lastUniversitySyncAt
-                    ? formatDateTime(settings.lastUniversitySyncAt)
-                    : 'Not yet synced'}
-                </span>
-                <span className="font-semibold text-foreground">
-                  {settings.cachedUniversities.toLocaleString()} cached universities
-                </span>
-              </div>
-              {settings.syncHealth.length === 0 ? (
-                <p className="rounded-lg border border-dashed border-border p-4 text-xs text-muted-foreground">
-                  No external sync runs recorded yet. Click "Run Sync Now" to populate the live university directory.
-                </p>
-              ) : (
-                <div className="space-y-2.5">
-                  {settings.syncHealth.map((item) => {
-                    const countLabel =
-                      item.upserted !== undefined
-                        ? `${item.upserted.toLocaleString()} upserted / ${(item.fetched ?? 0).toLocaleString()} fetched`
-                        : `${item.recordsCount.toLocaleString()} cached records`
-                    const durationLabel =
-                      item.durationMs !== undefined && item.durationMs > 0
-                        ? ` • ${(item.durationMs / 1000).toFixed(1)}s`
-                        : ''
-                    return (
-                      <div
-                        key={item.provider}
-                        className="flex flex-col gap-1.5 rounded-lg border border-border p-3"
-                      >
-                        <div className="flex items-center justify-between gap-2">
-                          <div>
-                            <div className="flex items-center gap-2">
-                              <p className="text-sm font-semibold">{item.provider}</p>
-                              {item.rateLimited && (
-                                <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-medium text-amber-800">
-                                  Rate limited
-                                </span>
-                              )}
-                            </div>
-                            <p className="text-xs text-muted-foreground">
-                              {countLabel}
-                              {durationLabel} • {formatDateTime(item.lastSync)}
-                            </p>
-                          </div>
-                          <StatusBadge status={item.status} />
-                        </div>
-                        {item.error && (
-                          <p className="text-xs text-destructive">Error: {item.error}</p>
-                        )}
-                      </div>
-                    )
-                  })}
-                </div>
-              )}
-
-              {settings.recentSources.length > 0 && (
-                <div className="border-t border-border pt-3 space-y-2">
-                  <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                    Recent Synced Sources ({settings.recentSources.length})
-                  </p>
-                  <div className="space-y-1.5">
-                    {settings.recentSources.slice(0, 5).map((src) => (
-                      <div
-                        key={src.id}
-                        className="flex items-center justify-between gap-3 rounded-md bg-secondary/40 px-2.5 py-1.5 text-xs"
-                      >
-                        <div className="min-w-0 flex-1">
-                          <span className="font-semibold text-foreground">{src.provider}</span>{' '}
-                          <span className="truncate text-muted-foreground">{src.sourceUrl}</span>
-                        </div>
-                        <span className="shrink-0 text-[11px] text-muted-foreground">
-                          {formatDateTime(src.lastSyncedAt)}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
+            <CardContent>
+              <form onSubmit={handleSave} className="space-y-4">
+                <FormField label="Registration Invitation Expiry (Hours)" required>
+                  <Input
+                    type="number"
+                    min={1}
+                    value={expiryHours}
+                    onChange={(e) => setExpiryHours(Number(e.target.value))}
+                  />
+                </FormField>
+                <FormField
+                  label="University Sync Countries"
+                  hint="Comma-separated country names synced from public university APIs"
+                >
+                  <Input
+                    value={countriesText}
+                    onChange={(e) => setCountriesText(e.target.value)}
+                  />
+                </FormField>
+                <Button type="submit" variant="accent" disabled={updateMutation.isPending}>
+                  {updateMutation.isPending ? 'Saving...' : 'Save Configuration'}
+                </Button>
+              </form>
             </CardContent>
           </Card>
 
-          <Card>
+          <Card className="min-w-0">
             <CardHeader>
               <CardTitle className="flex items-center gap-2 text-base">
-                <Sparkles className="h-4 w-4 text-accent" />
+                <Sparkles className="h-4 w-4 shrink-0 text-accent" />
                 AI Search Embeddings Index
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
-              <div className="flex items-center justify-between rounded-lg border border-border p-3">
-                <div>
+              <div className="flex items-center justify-between gap-4 rounded-lg border border-border p-3">
+                <div className="min-w-0">
                   <p className="text-sm font-medium">Force Full Reindex</p>
                   <p className="text-xs text-muted-foreground">
                     Rebuild vector embeddings across universities, destinations, and blogs.
@@ -261,6 +155,123 @@ function AdminSettingsPage() {
             </CardContent>
           </Card>
         </div>
+
+        <Card className="min-w-0">
+          <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3">
+            <CardTitle>University API Sync Health</CardTitle>
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={syncMutation.isPending}
+              onClick={async () => {
+                try {
+                  await syncMutation.mutateAsync({ countries: parsedCountries })
+                  toast.success('University directory sync triggered!')
+                } catch (err) {
+                  toast.error(extract_message(err, 'Sync failed'))
+                }
+              }}
+            >
+              <RefreshCw
+                className={`h-3.5 w-3.5 ${syncMutation.isPending ? 'animate-spin' : ''}`}
+              />
+              Run Sync Now
+            </Button>
+          </CardHeader>
+          <CardContent className="min-w-0 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-xs text-muted-foreground">
+              <span>
+                Last global sync:{' '}
+                {settings.lastUniversitySyncAt
+                  ? formatDateTime(settings.lastUniversitySyncAt)
+                  : 'Not yet synced'}
+              </span>
+              <span className="font-semibold text-foreground tabular-nums">
+                {settings.cachedUniversities.toLocaleString()} cached universities
+              </span>
+            </div>
+            {settings.syncHealth.length === 0 ? (
+              <p className="rounded-lg border border-dashed border-border p-4 text-xs text-muted-foreground">
+                No external sync runs recorded yet. Click "Run Sync Now" to populate the live university directory.
+              </p>
+            ) : (
+              <div className="space-y-2.5">
+                {settings.syncHealth.map((item) => {
+                  const countLabel =
+                    item.upserted !== undefined
+                      ? `${item.upserted.toLocaleString()} upserted / ${(item.fetched ?? 0).toLocaleString()} fetched`
+                      : `${item.recordsCount.toLocaleString()} cached records`
+                  const durationLabel =
+                    item.durationMs !== undefined && item.durationMs > 0
+                      ? ` • ${(item.durationMs / 1000).toFixed(1)}s`
+                      : ''
+                  return (
+                    <div
+                      key={item.provider}
+                      className="flex min-w-0 flex-col gap-1.5 rounded-lg border border-border p-3"
+                    >
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="min-w-0 flex-1">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <p className="text-sm font-semibold">{item.provider}</p>
+                            {item.rateLimited && (
+                              <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-medium text-amber-800">
+                                Rate limited
+                              </span>
+                            )}
+                          </div>
+                          <p className="mt-0.5 text-xs text-muted-foreground">
+                            {countLabel}
+                            {durationLabel} • {formatDateTime(item.lastSync)}
+                          </p>
+                        </div>
+                        <div className="shrink-0">
+                          <StatusBadge status={item.status} />
+                        </div>
+                      </div>
+                      {item.error && (
+                        <p className="break-words text-xs text-destructive">
+                          Error: {item.error}
+                        </p>
+                      )}
+                    </div>
+                  )
+                })}
+              </div>
+            )}
+
+            {settings.recentSources.length > 0 && (
+              <div className="min-w-0 space-y-2 border-t border-border pt-4">
+                <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                  Recent Synced Sources ({settings.recentSources.length})
+                </p>
+                <div className="space-y-1.5">
+                  {settings.recentSources.slice(0, 5).map((src) => (
+                    <div
+                      key={src.id}
+                      className="flex min-w-0 flex-col gap-1 rounded-lg border border-border/60 bg-secondary/35 px-3 py-2 text-xs sm:flex-row sm:items-center sm:justify-between sm:gap-3"
+                    >
+                      <div className="flex min-w-0 flex-1 items-center gap-2">
+                        <span className="shrink-0 font-semibold text-foreground">
+                          {src.provider}
+                        </span>
+                        <span
+                          className="min-w-0 flex-1 truncate text-muted-foreground"
+                          title={src.sourceUrl}
+                        >
+                          {src.sourceUrl}
+                        </span>
+                      </div>
+                      <span className="shrink-0 text-[11px] text-muted-foreground tabular-nums">
+                        {formatDateTime(src.lastSyncedAt)}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </CardContent>
+        </Card>
       </div>
     </div>
   )

@@ -39,7 +39,11 @@ const STATUS_VARIANTS: Record<string, BadgeProps['variant']> = {
   'Not Proceeding': 'destructive',
 }
 
-export function StatusBadge({ status }: { status: string }) {
+export function StatusBadge({ status, className }: { status: string; className?: string }) {
   const variant = STATUS_VARIANTS[status] ?? 'secondary'
-  return <Badge variant={variant}>{status}</Badge>
+  return (
+    <Badge variant={variant} className={className}>
+      {status}
+    </Badge>
+  )
 }
