@@ -11,6 +11,7 @@ import {
 import { useAdminReports } from '@/api/adminApi'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { PageLoader } from '@/components/layout/PageLoader'
+import { ErrorState } from '@/components/layout/ErrorState'
 import { StatCard } from '@/components/data-display/StatCard'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -22,9 +23,24 @@ export const Route = createFileRoute('/admin/')({
 })
 
 function AdminOverviewPage() {
-  const { data: reports, isLoading } = useAdminReports()
+  const { data: reports, isLoading, isError, error, refetch } = useAdminReports()
 
-  if (isLoading || !reports) return <PageLoader label="Loading platform analytics..." />
+  if (isLoading) return <PageLoader label="Loading platform analytics..." />
+  if (isError || !reports) {
+    return (
+      <div className="space-y-6">
+        <PageHeader
+          title="Platform Analytics & Executive Overview"
+          description="Live conversion funnel, invitation tracking, applications, and university cache status."
+        />
+        <ErrorState
+          title="Failed to load platform analytics"
+          error={error}
+          onRetry={() => refetch()}
+        />
+      </div>
+    )
+  }
 
   const statusEntries = Object.entries(reports.byStatus)
   const sourceEntries = Object.entries(reports.bySource)

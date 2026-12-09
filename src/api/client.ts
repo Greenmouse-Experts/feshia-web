@@ -1,4 +1,7 @@
 import axios, { type AxiosError, type InternalAxiosRequestConfig } from 'axios'
+import { extract_message } from '@/lib/extractMessage'
+
+export { extract_message }
 
 export const API_BASE_URL =
   import.meta.env.VITE_API_BASE_URL || 'https://feshia-api.onrender.com/api/v1'
@@ -150,15 +153,7 @@ export function unwrapEnvelope<T>(payload: unknown): T {
 }
 
 export function extractApiError(err: unknown, fallback = 'Request failed'): string {
-  if (axios.isAxiosError(err)) {
-    const data = err.response?.data as { message?: string | string[] } | undefined
-    const msg = data?.message
-    if (Array.isArray(msg)) return msg.join(', ')
-    if (typeof msg === 'string' && msg.trim()) return msg
-    return err.message || fallback
-  }
-  if (err instanceof Error) return err.message
-  return fallback
+  return extract_message(err, fallback)
 }
 
 export function isNetworkOrServerUnavailable(err: unknown): boolean {

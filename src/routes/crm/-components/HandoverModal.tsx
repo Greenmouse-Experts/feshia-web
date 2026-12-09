@@ -1,9 +1,11 @@
 import { useState } from 'react'
 import { ArrowRightLeft } from 'lucide-react'
 import { toast } from 'sonner'
+import { extract_message } from '@/api/client'
 import type { Enquiry } from '@/api/types'
 import { useApplicationAdmins, useTransferLead } from '@/api/crmApi'
 import { useAuth } from '@/store/authStore'
+import { ErrorState } from '@/components/layout/ErrorState'
 import {
   Dialog,
   DialogContent,
@@ -52,9 +54,11 @@ export function HandoverModal({ open, onOpenChange, lead }: HandoverModalProps) 
         fromRepName: user?.name ?? 'Customer Rep',
       })
       toast.success('Qualified prospect transferred to Application Admin!')
+      setTargetAdminId('')
+      setNotes('')
       onOpenChange(false)
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Transfer failed')
+      toast.error(extract_message(err, 'Transfer failed'))
     }
   }
 
@@ -69,7 +73,31 @@ export function HandoverModal({ open, onOpenChange, lead }: HandoverModalProps) 
         </DialogHeader>
 
         <form onSubmit={handleTransfer} className="space-y-4">
-          {admins.length > 0 ? (
+          {adminsQuery.isLoading ? (
+            <FormField label="Assign Application Admin" required>
+              <Input value="Loading Application Admins..." disabled readOnly />
+            </FormField>
+          ) : adminsQuery.isError ? (
+            <div className="space-y-3">
+              <ErrorState
+                title="Unable to load Application Admins"
+                error={adminsQuery.error}
+                onRetry={() => adminsQuery.refetch()}
+              />
+              <FormField
+                label="Application Admin User UUID"
+                required
+                hint="Directory unavailable; enter the target Application Admin UUID directly if known."
+              >
+                <Input
+                  value={targetAdminId}
+                  onChange={(e) => setTargetAdminId(e.target.value)}
+                  placeholder="e.g. UUID from Admin User Management"
+                  required
+                />
+              </FormField>
+            </div>
+          ) : admins.length > 0 ? (
             <FormField label="Assign Application Admin" required>
               <Select value={targetAdminId} onValueChange={setTargetAdminId}>
                 <SelectTrigger>
@@ -88,7 +116,7 @@ export function HandoverModal({ open, onOpenChange, lead }: HandoverModalProps) 
             <FormField
               label="Application Admin User UUID"
               required
-              hint="Directory lookup requires Super Admin access on backend; enter the target Application Admin UUID directly."
+              hint="No active Application Admins found in directory; enter the target Application Admin UUID directly."
             >
               <Input
                 value={targetAdminId}

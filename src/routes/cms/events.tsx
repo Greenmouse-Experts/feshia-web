@@ -9,11 +9,14 @@ import {
   useToggleEventPublish,
   useUpdateCmsEvent,
 } from '@/api/cmsApi'
+import { extract_message } from '@/api/client'
 import type { EventItem } from '@/api/types'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { PageLoader } from '@/components/layout/PageLoader'
+import { ErrorState } from '@/components/layout/ErrorState'
 import { StatusBadge } from '@/components/data-display/StatusBadge'
 import { Card } from '@/components/ui/card'
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
@@ -40,7 +43,7 @@ export const Route = createFileRoute('/cms/events')({
 })
 
 function CmsEventsPage() {
-  const { data: events, isLoading } = useCmsEvents()
+  const { data: events, isLoading, isError, error, refetch } = useCmsEvents()
   const createMutation = useCreateCmsEvent()
   const updateMutation = useUpdateCmsEvent()
   const deleteMutation = useDeleteCmsEvent()
@@ -55,6 +58,21 @@ function CmsEventsPage() {
   const [isVirtual, setIsVirtual] = useState(true)
 
   if (isLoading) return <PageLoader label="Loading events..." />
+  if (isError) {
+    return (
+      <div className="space-y-6">
+        <PageHeader
+          title="Events Management"
+          description="Create, publish, edit, and manage admission fairs, webinars, and pre-departure briefings."
+        />
+        <ErrorState
+          title="Failed to load events"
+          error={error}
+          onRetry={() => refetch()}
+        />
+      </div>
+    )
+  }
 
   const openCreate = () => {
     setEditing(null)
@@ -87,6 +105,7 @@ function CmsEventsPage() {
           description,
           eventDate: new Date(eventDate).toISOString(),
           locationOrLink,
+          isVirtual,
         })
         toast.success('Event updated!')
       } else {
@@ -106,7 +125,7 @@ function CmsEventsPage() {
       setLocationOrLink('')
       setOpen(false)
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Failed to save event')
+      toast.error(extract_message(err, 'Failed to save event'))
     }
   }
 
@@ -130,6 +149,7 @@ function CmsEventsPage() {
               <TableHead>Title</TableHead>
               <TableHead>Date & Time</TableHead>
               <TableHead>Location / Link</TableHead>
+              <TableHead>Format</TableHead>
               <TableHead>Visibility</TableHead>
               <TableHead className="text-right">Action</TableHead>
             </TableRow>
@@ -142,6 +162,11 @@ function CmsEventsPage() {
                   {formatDateTime(evt.eventDate)}
                 </TableCell>
                 <TableCell className="text-xs max-w-xs truncate">{evt.locationOrLink}</TableCell>
+                <TableCell>
+                  <Badge variant={evt.isVirtual ? 'info' : 'secondary'}>
+                    {evt.isVirtual ? 'Virtual' : 'In-Person'}
+                  </Badge>
+                </TableCell>
                 <TableCell>
                   <StatusBadge status={evt.isPublished ? 'ACTIVE' : 'DRAFT'} />
                 </TableCell>
@@ -159,7 +184,7 @@ function CmsEventsPage() {
                           })
                           toast.success(evt.isPublished ? 'Event unpublished' : 'Event published')
                         } catch (err) {
-                          toast.error(err instanceof Error ? err.message : 'Failed to toggle publish')
+                          toast.error(extract_message(err, 'Failed to toggle publish'))
                         }
                       }}
                     >
@@ -177,7 +202,7 @@ function CmsEventsPage() {
                           await deleteMutation.mutateAsync(evt.id)
                           toast.success('Event deleted')
                         } catch (err) {
-                          toast.error(err instanceof Error ? err.message : 'Delete failed')
+                          toast.error(extract_message(err, 'Delete failed'))
                         }
                       }}
                     >
@@ -206,12 +231,10 @@ function CmsEventsPage() {
             <FormField label="Location or Webinar URL" required>
               <Input value={locationOrLink} onChange={(e) => setLocationOrLink(e.target.value)} required />
             </FormField>
-            {!editing && (
-              <label className="flex items-center gap-2 text-sm">
-                <Checkbox checked={isVirtual} onCheckedChange={(c) => setIsVirtual(c === true)} />
-                Virtual / Online Event
-              </label>
-            )}
+            <label className="flex items-center gap-2 text-sm">
+              <Checkbox checked={isVirtual} onCheckedChange={(c) => setIsVirtual(c === true)} />
+              Virtual / Online Event
+            </label>
             <FormField label="Description" required>
               <Textarea rows={3} value={description} onChange={(e) => setDescription(e.target.value)} required />
             </FormField>

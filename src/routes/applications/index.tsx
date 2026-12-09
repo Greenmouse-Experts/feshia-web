@@ -2,6 +2,7 @@ import { createFileRoute } from '@tanstack/react-router'
 import { useApplicationsList, useApplicationsStats } from '@/api/applicationsApi'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { PageLoader } from '@/components/layout/PageLoader'
+import { ErrorState } from '@/components/layout/ErrorState'
 import { ApplicationStats } from './-components/ApplicationStats'
 import { PendingHandoversCard } from './-components/PendingHandoversCard'
 import { ApplicationTable } from './-components/ApplicationTable'
@@ -18,15 +19,52 @@ function ApplicationsDashboardPage() {
     return <PageLoader label="Loading Application Admin workspace..." />
   }
 
+  if (statsQuery.isError && listQuery.isError) {
+    return (
+      <div className="space-y-6">
+        <PageHeader
+          title="Application Administration"
+          description="Accept qualified prospect handovers and manually track off-platform university application stages."
+        />
+        <ErrorState
+          title="Failed to load applications workspace"
+          error={listQuery.error ?? statsQuery.error}
+          onRetry={() => {
+            statsQuery.refetch()
+            listQuery.refetch()
+          }}
+        />
+      </div>
+    )
+  }
+
   return (
     <div className="space-y-6">
       <PageHeader
         title="Application Administration"
         description="Accept qualified prospect handovers and manually track off-platform university application stages."
       />
-      {statsQuery.data && <ApplicationStats stats={statsQuery.data} />}
-      <PendingHandoversCard items={listQuery.data?.pendingTransfers ?? []} />
-      <ApplicationTable records={listQuery.data?.records ?? []} />
+      {statsQuery.isError ? (
+        <ErrorState
+          title="Failed to load application stats"
+          error={statsQuery.error}
+          onRetry={() => statsQuery.refetch()}
+        />
+      ) : (
+        statsQuery.data && <ApplicationStats stats={statsQuery.data} />
+      )}
+      {listQuery.isError ? (
+        <ErrorState
+          title="Failed to load applications"
+          error={listQuery.error}
+          onRetry={() => listQuery.refetch()}
+        />
+      ) : (
+        <>
+          <PendingHandoversCard items={listQuery.data?.pendingTransfers ?? []} />
+          <ApplicationTable records={listQuery.data?.records ?? []} />
+        </>
+      )}
     </div>
   )
 }

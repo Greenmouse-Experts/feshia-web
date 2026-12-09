@@ -6,7 +6,9 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { CheckCircle2, GraduationCap, ShieldAlert } from 'lucide-react'
 import { toast } from 'sonner'
 import { useRegisterInvited, useValidateInvitation } from '@/api/authApi'
+import { extract_message } from '@/api/client'
 import { useAuth } from '@/store/authStore'
+import { ErrorState } from '@/components/layout/ErrorState'
 import { PageLoader } from '@/components/layout/PageLoader'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
@@ -62,7 +64,7 @@ function RegisterInvitedPage() {
       toast.success('Account created and linked to your enquiry!')
       navigate({ to: '/student' })
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Registration failed')
+      toast.error(extract_message(err, 'Registration failed'))
     }
   }
 
@@ -87,13 +89,19 @@ function RegisterInvitedPage() {
                 A personalized registration invitation token is required to register and link an enquiry.
               </p>
               <Button asChild variant="outline">
-                <Link to="/auth/register" search={{ token: 'fsh-inv-daniel-2026' }}>
-                  Preview Demo Invitation (Daniel Boateng)
-                </Link>
+                <Link to="/auth/login">Return to Sign In</Link>
               </Button>
             </div>
           ) : validationQuery.isLoading ? (
             <PageLoader label="Validating single-use invitation token..." />
+          ) : validationQuery.isError ? (
+            <ErrorState
+              title="Unable to validate invitation"
+              error={validationQuery.error}
+              onRetry={() => validationQuery.refetch()}
+              backTo="/auth/login"
+              backLabel="Return to Sign In"
+            />
           ) : !validationQuery.data?.valid ? (
             <div className="space-y-4 rounded-xl border border-red-200 bg-red-50 p-5 text-center">
               <ShieldAlert className="mx-auto h-8 w-8 text-destructive" />

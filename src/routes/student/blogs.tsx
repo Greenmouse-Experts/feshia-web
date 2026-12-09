@@ -6,6 +6,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { FilePlus2, Pencil } from 'lucide-react'
 import { toast } from 'sonner'
 import { useAuth } from '@/store/authStore'
+import { extract_message } from '@/api/client'
 import {
   useCreateStudentBlog,
   useStudentBlogs,
@@ -14,6 +15,7 @@ import {
 import type { BlogPost } from '@/api/types'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { PageLoader } from '@/components/layout/PageLoader'
+import { ErrorState } from '@/components/layout/ErrorState'
 import { StatusBadge } from '@/components/data-display/StatusBadge'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -42,7 +44,8 @@ export const Route = createFileRoute('/student/blogs')({
 
 function StudentBlogsPage() {
   const { user } = useAuth()
-  const { data: blogs, isLoading } = useStudentBlogs(user?.id ?? '')
+  const blogsQuery = useStudentBlogs(user?.id ?? '')
+  const { data: blogs, isLoading } = blogsQuery
   const createMutation = useCreateStudentBlog(user?.id ?? '', user?.name ?? '')
   const updateMutation = useUpdateStudentBlog(user?.id ?? '')
   const [modalOpen, setModalOpen] = useState(false)
@@ -89,7 +92,7 @@ function StudentBlogsPage() {
       setEditingBlog(null)
       setModalOpen(false)
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Failed to save blog')
+      toast.error(extract_message(err, 'Failed to save blog'))
     }
   }
 
@@ -106,35 +109,43 @@ function StudentBlogsPage() {
         }
       />
 
-      <div className="grid gap-4 md:grid-cols-2">
-        {(blogs ?? []).map((post) => (
-          <Card key={post.id}>
-            <CardHeader className="flex flex-row items-start justify-between gap-2">
-              <div>
-                <p className="text-xs text-muted-foreground">{post.category}</p>
-                <CardTitle className="mt-1">{post.title}</CardTitle>
-              </div>
-              <StatusBadge status={post.status} />
-            </CardHeader>
-            <CardContent className="space-y-3">
-              <p className="text-sm text-muted-foreground">{post.excerpt}</p>
-              {post.rejectionReason && (
-                <p className="rounded-md bg-red-50 p-2 text-xs text-destructive">
-                  Rejection Note: {post.rejectionReason}
-                </p>
-              )}
-              {(post.status === 'PENDING_REVIEW' ||
-                post.status === 'REJECTED' ||
-                post.status === 'DRAFT') && (
-                <Button size="sm" variant="outline" onClick={() => openEdit(post)}>
-                  <Pencil className="h-3.5 w-3.5" />
-                  Edit & Resubmit
-                </Button>
-              )}
-            </CardContent>
-          </Card>
-        ))}
-      </div>
+      {blogsQuery.isError ? (
+        <ErrorState
+          title="Unable to load your blogs"
+          error={blogsQuery.error}
+          onRetry={() => blogsQuery.refetch()}
+        />
+      ) : (
+        <div className="grid gap-4 md:grid-cols-2">
+          {(blogs ?? []).map((post) => (
+            <Card key={post.id}>
+              <CardHeader className="flex flex-row items-start justify-between gap-2">
+                <div>
+                  <p className="text-xs text-muted-foreground">{post.category}</p>
+                  <CardTitle className="mt-1">{post.title}</CardTitle>
+                </div>
+                <StatusBadge status={post.status} />
+              </CardHeader>
+              <CardContent className="space-y-3">
+                <p className="text-sm text-muted-foreground">{post.excerpt}</p>
+                {post.rejectionReason && (
+                  <p className="rounded-md bg-red-50 p-2 text-xs text-destructive">
+                    Rejection Note: {post.rejectionReason}
+                  </p>
+                )}
+                {(post.status === 'PENDING_REVIEW' ||
+                  post.status === 'REJECTED' ||
+                  post.status === 'DRAFT') && (
+                  <Button size="sm" variant="outline" onClick={() => openEdit(post)}>
+                    <Pencil className="h-3.5 w-3.5" />
+                    Edit & Resubmit
+                  </Button>
+                )}
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+      )}
 
       <Dialog open={modalOpen} onOpenChange={setModalOpen}>
         <DialogContent className="max-w-xl">

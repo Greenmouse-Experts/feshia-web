@@ -1,11 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import {
-  apiClient,
-  extractApiError,
-  isNetworkOrServerUnavailable,
-  unwrapEnvelope,
-} from './client'
-import { db } from './mockDb'
+import { apiClient, extract_message, unwrapEnvelope } from './client'
 import type {
   ActivityType,
   ApplicationProcessingStatus,
@@ -82,16 +76,8 @@ export function useApplicationsStats() {
           activeProcessing: raw.activeProcessing ?? Math.max(0, totalApps - completed - closed),
           completed,
         }
-      } catch {
-        const pendingHandovers = db.transfers.filter((t) => t.status === 'PENDING').length
-        const acceptedHandovers = db.transfers.filter((t) => t.status === 'ACCEPTED').length
-        const activeProcessing = db.applications.filter(
-          (a) => !['Admission Completed', 'Not Proceeding', 'Closed'].includes(a.processingStatus),
-        ).length
-        const completed = db.applications.filter(
-          (a) => a.processingStatus === 'Admission Completed',
-        ).length
-        return { pendingHandovers, acceptedHandovers, activeProcessing, completed }
+      } catch (err) {
+        throw new Error(extract_message(err, 'Failed to load application statistics'))
       }
     },
   })
@@ -150,36 +136,8 @@ export function useApplicationsList(filters?: { status?: string; search?: string
           .filter((x): x is { application: ApplicationRecord; enquiry: Enquiry } => Boolean(x))
 
         return { pendingTransfers, records }
-      } catch {
-        const pendingTransfers = db.transfers
-          .filter((t) => t.status === 'PENDING')
-          .map((t) => ({
-            transfer: t,
-            enquiry: db.enquiries.find((e) => e.id === t.enquiryId)!,
-          }))
-          .filter((item) => Boolean(item.enquiry))
-
-        let records = db.applications
-          .map((app) => ({
-            application: app,
-            enquiry: db.enquiries.find((e) => e.id === app.enquiryId)!,
-          }))
-          .filter((item) => Boolean(item.enquiry))
-
-        if (filters?.status && filters.status !== 'ALL') {
-          records = records.filter((r) => r.application.processingStatus === filters.status)
-        }
-        if (filters?.search?.trim()) {
-          const q = filters.search.toLowerCase()
-          records = records.filter(
-            (r) =>
-              r.enquiry.fullName.toLowerCase().includes(q) ||
-              r.enquiry.referenceNumber.toLowerCase().includes(q) ||
-              (r.enquiry.universityName ?? '').toLowerCase().includes(q),
-          )
-        }
-
-        return { pendingTransfers, records }
+      } catch (err) {
+        throw new Error(extract_message(err, 'Failed to load applications'))
       }
     },
   })
@@ -202,16 +160,8 @@ export function useApplicationDetail(applicationId: string) {
           ...payload,
           application: normalizeApplicationRecord(payload.application),
         }
-      } catch {
-        const application = db.applications.find((a) => a.id === applicationId)
-        if (!application) throw new Error('Application record not found')
-        const enquiry = db.enquiries.find((e) => e.id === application.enquiryId)
-        if (!enquiry) throw new Error('Enquiry not found')
-        const transfer = db.transfers.find((t) => t.enquiryId === enquiry.id) ?? null
-        const activities = db.activities
-          .filter((a) => a.enquiryId === enquiry.id)
-          .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
-        return { application, enquiry, transfer, activities }
+      } catch (err) {
+        throw new Error(extract_message(err, 'Failed to load application record'))
       }
     },
   })
@@ -222,43 +172,16 @@ export function useAcceptHandover() {
   return useMutation({
     mutationFn: async ({
       transferId,
-      adminId,
-      adminName,
     }: {
       transferId: string
-      adminId: string
-      adminName: string
+      adminId?: string
+      adminName?: string
     }) => {
       try {
         const res = await apiClient.post(`/applications/handovers/${transferId}/accept`)
         return unwrapEnvelope(res.data)
       } catch (err) {
-        if (!isNetworkOrServerUnavailable(err)) {
-          throw new Error(extractApiError(err, 'Failed to accept handover'))
-        }
-        const transfer = db.transfers.find((t) => t.id === transferId)
-        if (!transfer) throw new Error('Handover not found')
-        transfer.status = 'ACCEPTED'
-        transfer.acceptedAt = new Date().toISOString()
-
-        const appRecord = {
-          id: `app-${Date.now()}`,
-          enquiryId: transfer.enquiryId,
-          ownerAdminId: adminId,
-          ownerAdminName: adminName,
-          processingStatus: 'Handover Accepted' as const,
-          importantDates: [],
-          internalNotes: transfer.handoverNotes,
-          updatedAt: new Date().toISOString(),
-        }
-        db.applications.unshift(appRecord)
-
-        const enquiry = db.enquiries.find((e) => e.id === transfer.enquiryId)
-        if (enquiry) {
-          enquiry.studentFacingStatus = 'In Application Review'
-        }
-
-        return appRecord
+        throw new Error(extract_message(err, 'Failed to accept handover'))
       }
     },
     onSuccess: () => {
@@ -288,33 +211,7 @@ export function useUpdateApplicationStatus(applicationId: string) {
         })
         return normalizeApplicationRecord(unwrapEnvelope<ApplicationRecord>(res.data))
       } catch (err) {
-        if (!isNetworkOrServerUnavailable(err)) {
-          throw new Error(extractApiError(err, 'Failed to update status'))
-        }
-        const app = db.applications.find((a) => a.id === applicationId)
-        if (!app) throw new Error('Application record not found')
-        app.processingStatus = payload.processingStatus
-        if (payload.internalNotes !== undefined) app.internalNotes = payload.internalNotes
-        app.updatedAt = new Date().toISOString()
-
-        const enquiry = db.enquiries.find((e) => e.id === app.enquiryId)
-        if (enquiry) {
-          enquiry.studentFacingStatus = payload.processingStatus
-        }
-
-        db.activities.unshift({
-          id: `act-${Date.now()}`,
-          enquiryId: app.enquiryId,
-          adminId: payload.adminId,
-          adminName: payload.adminName,
-          studentId: null,
-          type: 'STATUS_CHANGE',
-          notes: `Application processing stage updated to "${payload.processingStatus}".`,
-          isInternal: true,
-          followUpAt: null,
-          createdAt: new Date().toISOString(),
-        })
-        return app
+        throw new Error(extract_message(err, 'Failed to update status'))
       }
     },
     onSuccess: () => {
@@ -323,7 +220,7 @@ export function useUpdateApplicationStatus(applicationId: string) {
   })
 }
 
-export function useAddApplicationActivity(applicationId: string, enquiryId: string) {
+export function useAddApplicationActivity(applicationId: string, _enquiryId?: string) {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: async (payload: {
@@ -341,23 +238,7 @@ export function useAddApplicationActivity(applicationId: string, enquiryId: stri
         })
         return unwrapEnvelope<LeadActivity>(res.data)
       } catch (err) {
-        if (!isNetworkOrServerUnavailable(err)) {
-          throw new Error(extractApiError(err, 'Failed to log communication'))
-        }
-        const activity = {
-          id: `act-${Date.now()}`,
-          enquiryId,
-          adminId: payload.adminId,
-          adminName: payload.adminName,
-          studentId: null,
-          type: payload.type,
-          notes: payload.notes,
-          isInternal: payload.isInternal,
-          followUpAt: null,
-          createdAt: new Date().toISOString(),
-        }
-        db.activities.unshift(activity)
-        return activity
+        throw new Error(extract_message(err, 'Failed to log communication'))
       }
     },
     onSuccess: () => {

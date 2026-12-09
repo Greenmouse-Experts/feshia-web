@@ -3,6 +3,7 @@ import { createFileRoute } from '@tanstack/react-router'
 import { CalendarPlus } from 'lucide-react'
 import { toast } from 'sonner'
 import { useAuth } from '@/store/authStore'
+import { extract_message } from '@/api/client'
 import {
   useAppointmentSlots,
   useBookAppointment,
@@ -12,6 +13,8 @@ import {
 import type { Appointment } from '@/api/types'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { PageLoader } from '@/components/layout/PageLoader'
+import { ErrorState } from '@/components/layout/ErrorState'
+import { EmptyState } from '@/components/layout/EmptyState'
 import { StatusBadge } from '@/components/data-display/StatusBadge'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -61,7 +64,16 @@ function StudentAppointmentsPage() {
       setNotes('')
       toast.success('Appointment booked! Awaiting advisor confirmation.')
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Booking failed')
+      toast.error(extract_message(err, 'Booking failed'))
+    }
+  }
+
+  const handleCancel = async (appointmentId: string) => {
+    try {
+      await cancelMutation.mutateAsync(appointmentId)
+      toast.success('Appointment cancelled')
+    } catch (err) {
+      toast.error(extract_message(err, 'Failed to cancel appointment'))
     }
   }
 
@@ -112,33 +124,41 @@ function StudentAppointmentsPage() {
               </FormField>
 
               <FormField label="Available Slots" required>
-                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                  {slotsQuery.isLoading ? (
-                    <p className="col-span-2 text-xs text-muted-foreground">Loading slots...</p>
-                  ) : (slotsQuery.data ?? []).length === 0 ? (
-                    <p className="col-span-2 text-xs text-muted-foreground">
-                      No available consultation slots for {selectedDate}.
-                    </p>
-                  ) : (
-                    (slotsQuery.data ?? []).map((slot) => (
-                      <button
-                        key={slot.iso}
-                        type="button"
-                        disabled={!slot.available}
-                        onClick={() => setSelectedSlot(slot.iso)}
-                        className={`rounded-lg border px-3 py-2 text-left text-xs transition-colors ${
-                          !slot.available
-                            ? 'cursor-not-allowed border-border bg-secondary/60 text-muted-foreground line-through'
-                            : selectedSlot === slot.iso
-                              ? 'border-accent bg-accent/10 font-semibold text-accent'
-                              : 'border-border hover:bg-secondary cursor-pointer'
-                        }`}
-                      >
-                        {formatDateTime(slot.iso)}
-                      </button>
-                    ))
-                  )}
-                </div>
+                {slotsQuery.isError ? (
+                  <ErrorState
+                    title="Unable to load slots"
+                    error={slotsQuery.error}
+                    onRetry={() => slotsQuery.refetch()}
+                  />
+                ) : (
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                    {slotsQuery.isLoading ? (
+                      <p className="col-span-2 text-xs text-muted-foreground">Loading slots...</p>
+                    ) : (slotsQuery.data ?? []).length === 0 ? (
+                      <p className="col-span-2 text-xs text-muted-foreground">
+                        No available consultation slots for {selectedDate}.
+                      </p>
+                    ) : (
+                      (slotsQuery.data ?? []).map((slot) => (
+                        <button
+                          key={slot.iso}
+                          type="button"
+                          disabled={!slot.available}
+                          onClick={() => setSelectedSlot(slot.iso)}
+                          className={`rounded-lg border px-3 py-2 text-left text-xs transition-colors ${
+                            !slot.available
+                              ? 'cursor-not-allowed border-border bg-secondary/60 text-muted-foreground line-through'
+                              : selectedSlot === slot.iso
+                                ? 'border-accent bg-accent/10 font-semibold text-accent'
+                                : 'border-border hover:bg-secondary cursor-pointer'
+                          }`}
+                        >
+                          {formatDateTime(slot.iso)}
+                        </button>
+                      ))
+                    )}
+                  </div>
+                )}
               </FormField>
 
               <FormField label="Consultation Notes">
@@ -162,31 +182,44 @@ function StudentAppointmentsPage() {
             <CardTitle>Your Scheduled Appointments</CardTitle>
           </CardHeader>
           <CardContent className="space-y-3">
-            {(appointmentsQuery.data ?? []).map((apt) => (
-              <div
-                key={apt.id}
-                className="rounded-xl border border-border p-4 space-y-2"
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <p className="font-semibold text-sm">{apt.type}</p>
-                  <StatusBadge status={apt.status} />
+            {appointmentsQuery.isError ? (
+              <ErrorState
+                title="Unable to load appointments"
+                error={appointmentsQuery.error}
+                onRetry={() => appointmentsQuery.refetch()}
+              />
+            ) : (appointmentsQuery.data ?? []).length === 0 ? (
+              <EmptyState
+                title="No appointments scheduled"
+                description="Select a date and available slot on the left to book a consultation."
+              />
+            ) : (
+              (appointmentsQuery.data ?? []).map((apt) => (
+                <div
+                  key={apt.id}
+                  className="rounded-xl border border-border p-4 space-y-2"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="font-semibold text-sm">{apt.type}</p>
+                    <StatusBadge status={apt.status} />
+                  </div>
+                  <p className="text-xs text-muted-foreground">
+                    {formatDateTime(apt.scheduledAt)} • Advisor: {apt.adminName ?? 'Unassigned'}
+                  </p>
+                  {apt.notes && <p className="text-xs text-foreground">{apt.notes}</p>}
+                  {apt.status !== 'CANCELLED' && (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => handleCancel(apt.id)}
+                      disabled={cancelMutation.isPending}
+                    >
+                      Cancel Appointment
+                    </Button>
+                  )}
                 </div>
-                <p className="text-xs text-muted-foreground">
-                  {formatDateTime(apt.scheduledAt)} • Advisor: {apt.adminName ?? 'Unassigned'}
-                </p>
-                {apt.notes && <p className="text-xs text-foreground">{apt.notes}</p>}
-                {apt.status !== 'CANCELLED' && (
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={() => cancelMutation.mutate(apt.id)}
-                    disabled={cancelMutation.isPending}
-                  >
-                    Cancel Appointment
-                  </Button>
-                )}
-              </div>
-            ))}
+              ))
+            )}
           </CardContent>
         </Card>
       </div>

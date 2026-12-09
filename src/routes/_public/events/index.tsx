@@ -4,6 +4,7 @@ import { usePublicEvents } from '@/api/publicApi'
 import { PublicPageBanner } from '@/components/layout/PublicPageBanner'
 import { PageLoader } from '@/components/layout/PageLoader'
 import { EmptyState } from '@/components/layout/EmptyState'
+import { ErrorState } from '@/components/layout/ErrorState'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Card, CardContent } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
@@ -15,7 +16,7 @@ export const Route = createFileRoute('/_public/events/')({
 })
 
 function EventsPage() {
-  const { data: events, isLoading } = usePublicEvents()
+  const { data: events, isLoading, isError, error, refetch } = usePublicEvents()
 
   if (isLoading) return <PageLoader label="Loading events..." />
 
@@ -81,18 +82,26 @@ function EventsPage() {
         breadcrumbLabel="Events"
       />
       <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
-        <Tabs defaultValue="upcoming">
-          <TabsList>
-            <TabsTrigger value="upcoming">Upcoming ({upcoming.length})</TabsTrigger>
-            <TabsTrigger value="past">Past ({past.length})</TabsTrigger>
-          </TabsList>
-          <TabsContent value="upcoming">
-            {renderList(upcoming, 'Check back soon for upcoming webinars and fairs.')}
-          </TabsContent>
-          <TabsContent value="past">
-            {renderList(past, 'No past events recorded yet.')}
-          </TabsContent>
-        </Tabs>
+        {isError ? (
+          <ErrorState
+            title="Unable to load events"
+            error={error}
+            onRetry={() => refetch()}
+          />
+        ) : (
+          <Tabs defaultValue="upcoming">
+            <TabsList>
+              <TabsTrigger value="upcoming">Upcoming ({upcoming.length})</TabsTrigger>
+              <TabsTrigger value="past">Past ({past.length})</TabsTrigger>
+            </TabsList>
+            <TabsContent value="upcoming">
+              {renderList(upcoming, 'Check back soon for upcoming webinars and fairs.')}
+            </TabsContent>
+            <TabsContent value="past">
+              {renderList(past, 'No past events recorded yet.')}
+            </TabsContent>
+          </Tabs>
+        )}
       </div>
     </>
   )

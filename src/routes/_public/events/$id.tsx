@@ -1,6 +1,7 @@
 import { Link, createFileRoute } from '@tanstack/react-router'
 import { ArrowLeft, Calendar, MapPin, Video } from 'lucide-react'
 import { usePublicEvent } from '@/api/publicApi'
+import { ErrorState } from '@/components/layout/ErrorState'
 import { PageLoader } from '@/components/layout/PageLoader'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -14,18 +15,24 @@ export const Route = createFileRoute('/_public/events/$id')({
 
 function EventDetailPage() {
   const { id } = Route.useParams()
-  const { data: evt, isLoading, isError } = usePublicEvent(id)
+  const { data: evt, isLoading, isError, error, refetch } = usePublicEvent(id)
   const openEnquiryModal = useUiStore((s) => s.openEnquiryModal)
 
   if (isLoading) return <PageLoader label="Loading event details..." />
   if (isError || !evt) {
     return (
-      <div className="mx-auto max-w-4xl px-4 py-16 text-center">
-        <p className="text-lg font-semibold">Event not found</p>
-        <Button asChild variant="outline" className="mt-4">
-          <Link to="/events">Back to Events</Link>
-        </Button>
-      </div>
+      <>
+        <div className="h-20 bg-[#141419]" />
+        <div className="mx-auto max-w-4xl px-4 py-16">
+          <ErrorState
+            title="Unable to load event"
+            error={error}
+            onRetry={() => refetch()}
+            backTo="/events"
+            backLabel="Back to Events"
+          />
+        </div>
+      </>
     )
   }
 

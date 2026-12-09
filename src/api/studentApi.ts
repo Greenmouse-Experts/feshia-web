@@ -1,16 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import {
-  apiClient,
-  extractApiError,
-  isNetworkOrServerUnavailable,
-  unwrapEnvelope,
-} from './client'
-import { db } from './mockDb'
+import { apiClient, extract_message, unwrapEnvelope } from './client'
 import type {
   Appointment,
   BlogPost,
   Enquiry,
   LeadActivity,
+  NotificationItem,
   StudentProfile,
   User,
 } from './types'
@@ -36,16 +31,10 @@ export function useStudentDashboard(userId: string) {
           enquiries: Enquiry[]
           appointments: Appointment[]
           blogs: BlogPost[]
-          notifications: typeof db.notifications
+          notifications: NotificationItem[]
         }>(res.data)
-      } catch {
-        const enquiries = db.enquiries.filter((e) => e.studentUserId === userId)
-        const appointments = db.appointments.filter((a) => a.studentId === userId)
-        const blogs = db.blogs.filter((b) => b.authorId === userId)
-        const notifications = db.notifications.filter(
-          (n) => n.recipientRole === 'REGISTERED_STUDENT',
-        )
-        return { enquiries, appointments, blogs, notifications }
+      } catch (err) {
+        throw new Error(extract_message(err, 'Failed to load student dashboard'))
       }
     },
   })
@@ -59,10 +48,8 @@ export function useStudentProfile(userId: string) {
       try {
         const res = await apiClient.get('/student/profile')
         return unwrapEnvelope<{ user?: User; profile?: StudentProfile }>(res.data)
-      } catch {
-        const user = db.users.find((u) => u.id === userId)
-        const profile = db.studentProfiles.find((p) => p.userId === userId)
-        return { user, profile }
+      } catch (err) {
+        throw new Error(extract_message(err, 'Failed to load student profile'))
       }
     },
   })
@@ -83,32 +70,7 @@ export function useUpdateStudentProfile(userId: string) {
         const res = await apiClient.patch('/student/profile', payload)
         return unwrapEnvelope<{ user?: User; profile?: StudentProfile }>(res.data)
       } catch (err) {
-        if (!isNetworkOrServerUnavailable(err)) {
-          throw new Error(extractApiError(err, 'Failed to update student profile'))
-        }
-        const user = db.users.find((u) => u.id === userId)
-        if (user) {
-          if (payload.name) user.name = payload.name
-          if (payload.phone) user.phone = payload.phone
-        }
-        let profile = db.studentProfiles.find((p) => p.userId === userId)
-        if (!profile) {
-          profile = {
-            id: `prof-${Date.now()}`,
-            userId,
-            educationLevel: payload.educationLevel ?? '',
-            studyInterest: payload.studyInterest ?? '',
-            preferredDestinations: payload.preferredDestinations ?? [],
-          }
-          db.studentProfiles.push(profile)
-        } else {
-          if (payload.educationLevel !== undefined) profile.educationLevel = payload.educationLevel
-          if (payload.studyInterest !== undefined) profile.studyInterest = payload.studyInterest
-          if (payload.preferredDestinations !== undefined) {
-            profile.preferredDestinations = payload.preferredDestinations
-          }
-        }
-        return { user, profile }
+        throw new Error(extract_message(err, 'Failed to update student profile'))
       }
     },
     onSuccess: () => {
@@ -126,8 +88,8 @@ export function useStudentEnquiries(userId: string) {
       try {
         const res = await apiClient.get('/student/enquiries')
         return unwrapEnvelope<Enquiry[]>(res.data)
-      } catch {
-        return db.enquiries.filter((e) => e.studentUserId === userId)
+      } catch (err) {
+        throw new Error(extract_message(err, 'Failed to load enquiries'))
       }
     },
   })
@@ -141,15 +103,8 @@ export function useStudentEnquiryDetail(userId: string, enquiryId: string) {
       try {
         const res = await apiClient.get(`/student/enquiries/${enquiryId}`)
         return unwrapEnvelope<{ enquiry: Enquiry; activities: LeadActivity[] }>(res.data)
-      } catch {
-        const enquiry = db.enquiries.find(
-          (e) => e.id === enquiryId && e.studentUserId === userId,
-        )
-        if (!enquiry) throw new Error('Enquiry not found or access denied')
-        const publicActivities = db.activities.filter(
-          (a) => a.enquiryId === enquiryId && !a.isInternal,
-        )
-        return { enquiry, activities: publicActivities }
+      } catch (err) {
+        throw new Error(extract_message(err, 'Failed to load enquiry details'))
       }
     },
   })
@@ -165,23 +120,7 @@ export function usePostStudentFollowUp(userId: string, enquiryId: string) {
         })
         return unwrapEnvelope<LeadActivity>(res.data)
       } catch (err) {
-        if (!isNetworkOrServerUnavailable(err)) {
-          throw new Error(extractApiError(err, 'Failed to send follow-up'))
-        }
-        const activity = {
-          id: `act-${Date.now()}`,
-          enquiryId,
-          adminId: null,
-          adminName: null,
-          studentId: userId,
-          type: 'STUDENT_FOLLOWUP' as const,
-          notes: message,
-          isInternal: false,
-          followUpAt: null,
-          createdAt: new Date().toISOString(),
-        }
-        db.activities.push(activity)
-        return activity
+        throw new Error(extract_message(err, 'Failed to send follow-up'))
       }
     },
     onSuccess: () => {
@@ -215,22 +154,7 @@ export function useAppointmentSlots(date?: string) {
           )
           .filter((slot) => Boolean(slot.iso))
       } catch (err) {
-        if (!isNetworkOrServerUnavailable(err)) {
-          throw new Error(extractApiError(err, 'Failed to load appointment slots'))
-        }
-        const allSlots = [
-          `${targetDate}T10:00:00Z`,
-          `${targetDate}T11:30:00Z`,
-          `${targetDate}T14:00:00Z`,
-          `${targetDate}T15:30:00Z`,
-        ]
-        const booked = new Set(
-          db.appointments.filter((a) => a.status !== 'CANCELLED').map((a) => a.scheduledAt),
-        )
-        return allSlots.map((iso) => ({
-          iso,
-          available: !booked.has(iso),
-        }))
+        throw new Error(extract_message(err, 'Failed to load appointment slots'))
       }
     },
   })
@@ -244,14 +168,14 @@ export function useStudentAppointments(userId: string) {
       try {
         const res = await apiClient.get('/student/appointments')
         return unwrapEnvelope<Appointment[]>(res.data)
-      } catch {
-        return db.appointments.filter((a) => a.studentId === userId)
+      } catch (err) {
+        throw new Error(extract_message(err, 'Failed to load appointments'))
       }
     },
   })
 }
 
-export function useBookAppointment(userId: string, studentName: string) {
+export function useBookAppointment(userId: string, _studentName?: string) {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: async (payload: {
@@ -263,26 +187,7 @@ export function useBookAppointment(userId: string, studentName: string) {
         const res = await apiClient.post('/student/appointments', payload)
         return unwrapEnvelope<Appointment>(res.data)
       } catch (err) {
-        if (!isNetworkOrServerUnavailable(err)) {
-          throw new Error(extractApiError(err, 'Failed to book appointment'))
-        }
-        const conflict = db.appointments.find(
-          (a) => a.scheduledAt === payload.scheduledAt && a.status !== 'CANCELLED',
-        )
-        if (conflict) throw new Error('This slot is no longer available.')
-        const apt: Appointment = {
-          id: `apt-${Date.now()}`,
-          studentId: userId,
-          studentName,
-          adminId: null,
-          adminName: null,
-          scheduledAt: payload.scheduledAt,
-          type: payload.type,
-          notes: payload.notes,
-          status: 'PENDING',
-        }
-        db.appointments.unshift(apt)
-        return apt
+        throw new Error(extract_message(err, 'Failed to book appointment'))
       }
     },
     onSuccess: () => {
@@ -301,15 +206,7 @@ export function useCancelAppointment(userId: string) {
         const res = await apiClient.patch(`/student/appointments/${appointmentId}/cancel`)
         return unwrapEnvelope<Appointment>(res.data)
       } catch (err) {
-        if (!isNetworkOrServerUnavailable(err)) {
-          throw new Error(extractApiError(err, 'Failed to cancel appointment'))
-        }
-        const apt = db.appointments.find(
-          (a) => a.id === appointmentId && a.studentId === userId,
-        )
-        if (!apt) throw new Error('Appointment not found')
-        apt.status = 'CANCELLED'
-        return apt
+        throw new Error(extract_message(err, 'Failed to cancel appointment'))
       }
     },
     onSuccess: () => {
@@ -327,14 +224,14 @@ export function useStudentBlogs(userId: string) {
       try {
         const res = await apiClient.get('/student/blogs')
         return unwrapEnvelope<BlogPost[]>(res.data)
-      } catch {
-        return db.blogs.filter((b) => b.authorId === userId)
+      } catch (err) {
+        throw new Error(extract_message(err, 'Failed to load blogs'))
       }
     },
   })
 }
 
-export function useCreateStudentBlog(userId: string, authorName: string) {
+export function useCreateStudentBlog(userId: string, _authorName?: string) {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: async (payload: {
@@ -353,29 +250,7 @@ export function useCreateStudentBlog(userId: string, authorName: string) {
         })
         return unwrapEnvelope<BlogPost>(res.data)
       } catch (err) {
-        if (!isNetworkOrServerUnavailable(err)) {
-          throw new Error(extractApiError(err, 'Failed to submit blog'))
-        }
-        const post: BlogPost = {
-          id: `blog-${Date.now()}`,
-          title: payload.title,
-          slug: payload.title
-            .toLowerCase()
-            .replace(/[^a-z0-9]+/g, '-')
-            .replace(/(^-|-$)/g, ''),
-          excerpt: payload.excerpt,
-          content: payload.content,
-          coverImage:
-            'https://images.unsplash.com/photo-1517486808906-6ca8b3f04846?auto=format&fit=crop&w=1000&q=80',
-          authorId: userId,
-          authorName,
-          authorType: 'STUDENT',
-          category: payload.category,
-          status: payload.submitForReview === false ? 'DRAFT' : 'PENDING_REVIEW',
-          publishedAt: null,
-        }
-        db.blogs.unshift(post)
-        return post
+        throw new Error(extract_message(err, 'Failed to submit blog'))
       }
     },
     onSuccess: () => {
@@ -403,14 +278,7 @@ export function useUpdateStudentBlog(userId: string) {
         const res = await apiClient.patch(`/student/blogs/${blogId}`, payload)
         return unwrapEnvelope<BlogPost>(res.data)
       } catch (err) {
-        if (!isNetworkOrServerUnavailable(err)) {
-          throw new Error(extractApiError(err, 'Failed to update student blog'))
-        }
-        const post = db.blogs.find((b) => b.id === blogId && b.authorId === userId)
-        if (!post) throw new Error('Blog post not found')
-        Object.assign(post, payload)
-        post.status = 'PENDING_REVIEW'
-        return { ...post }
+        throw new Error(extract_message(err, 'Failed to update student blog'))
       }
     },
     onSuccess: () => {

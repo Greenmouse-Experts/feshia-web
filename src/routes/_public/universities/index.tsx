@@ -1,6 +1,7 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { z } from 'zod'
 import { useUniversities } from '@/api/publicApi'
+import { ErrorState } from '@/components/layout/ErrorState'
 import { PublicPageBanner } from '@/components/layout/PublicPageBanner'
 import { PageLoader } from '@/components/layout/PageLoader'
 import { UniversityFilters } from './-components/UniversityFilters'
@@ -47,6 +48,12 @@ function UniversitiesPage() {
         />
         {universitiesQuery.isLoading ? (
           <PageLoader label="Searching cached university directory..." />
+        ) : universitiesQuery.isError ? (
+          <ErrorState
+            title="Unable to load university directory"
+            error={universitiesQuery.error}
+            onRetry={() => universitiesQuery.refetch()}
+          />
         ) : (
           <UniversityGrid
             universities={universitiesQuery.data ?? []}

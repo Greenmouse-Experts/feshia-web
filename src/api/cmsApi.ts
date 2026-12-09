@@ -1,11 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import {
-  apiClient,
-  extractApiError,
-  isNetworkOrServerUnavailable,
-  unwrapEnvelope,
-} from './client'
-import { db } from './mockDb'
+import { apiClient, extract_message, unwrapEnvelope } from './client'
 import type { BlogPost, CmsSection, EventItem, FaqItem } from './types'
 
 export const cmsKeys = {
@@ -14,6 +8,49 @@ export const cmsKeys = {
   events: ['cms', 'events'] as const,
   faqs: ['cms', 'faqs'] as const,
   sections: ['cms', 'sections'] as const,
+  section: (key: CmsSection['sectionKey']) => ['cms', 'sections', key] as const,
+}
+
+type RawCmsSection = Omit<CmsSection, 'sectionKey' | 'title'> & {
+  sectionKey: CmsSection['sectionKey'] | 'hero'
+  title?: string | null
+  content?: Record<string, unknown> | null
+}
+
+const SECTION_TITLE_MAP: Record<CmsSection['sectionKey'], string> = {
+  home_hero: 'Home Hero Banner',
+  about_us: 'About Us Page',
+  contact_info: 'Official Contact Information',
+}
+
+function toFrontendSectionKey(
+  key: CmsSection['sectionKey'] | 'hero',
+): CmsSection['sectionKey'] {
+  return key === 'hero' ? 'home_hero' : key
+}
+
+function toApiSectionKey(
+  key: CmsSection['sectionKey'] | 'hero',
+): 'hero' | 'about_us' | 'contact_info' {
+  return key === 'home_hero' || key === 'hero' ? 'hero' : key
+}
+
+function normalizeCmsSection(raw: RawCmsSection): CmsSection {
+  const sectionKey = toFrontendSectionKey(raw.sectionKey)
+  const normalizedContent: Record<string, string> = {}
+  if (raw.content && typeof raw.content === 'object') {
+    for (const [k, v] of Object.entries(raw.content)) {
+      normalizedContent[k] = v == null ? '' : String(v)
+    }
+  }
+  return {
+    id: raw.id,
+    sectionKey,
+    title: raw.title?.trim() || SECTION_TITLE_MAP[sectionKey] || sectionKey,
+    content: normalizedContent,
+    updatedBy: raw.updatedBy ?? 'Article Admin',
+    updatedAt: raw.updatedAt ?? new Date().toISOString(),
+  }
 }
 
 export function useCmsBlogs() {
@@ -23,8 +60,8 @@ export function useCmsBlogs() {
       try {
         const res = await apiClient.get('/cms/blogs')
         return unwrapEnvelope<BlogPost[]>(res.data)
-      } catch {
-        return [...db.blogs]
+      } catch (err) {
+        throw new Error(extract_message(err, 'Failed to load blogs'))
       }
     },
   })
@@ -52,29 +89,7 @@ export function useSaveCmsBlog() {
         })
         return unwrapEnvelope<BlogPost>(res.data)
       } catch (err) {
-        if (!isNetworkOrServerUnavailable(err)) {
-          throw new Error(extractApiError(err, 'Failed to publish blog'))
-        }
-        const post: BlogPost = {
-          id: `blog-${Date.now()}`,
-          title: payload.title,
-          slug: payload.title
-            .toLowerCase()
-            .replace(/[^a-z0-9]+/g, '-')
-            .replace(/(^-|-$)/g, ''),
-          excerpt: payload.excerpt,
-          content: payload.content,
-          coverImage:
-            'https://images.unsplash.com/photo-1523050854058-8df90110c9f1?auto=format&fit=crop&w=1000&q=80',
-          authorId: payload.authorId,
-          authorName: payload.authorName,
-          authorType: 'ADMIN',
-          category: payload.category,
-          status: payload.status,
-          publishedAt: payload.status === 'APPROVED' ? new Date().toISOString() : null,
-        }
-        db.blogs.unshift(post)
-        return post
+        throw new Error(extract_message(err, 'Failed to publish blog'))
       }
     },
     onSuccess: () => {
@@ -103,16 +118,7 @@ export function useModerateBlog() {
         })
         return unwrapEnvelope<BlogPost>(res.data)
       } catch (err) {
-        if (!isNetworkOrServerUnavailable(err)) {
-          throw new Error(extractApiError(err, 'Moderation failed'))
-        }
-        const blog = db.blogs.find((b) => b.id === blogId)
-        if (!blog) throw new Error('Blog not found')
-        blog.status = decision
-        blog.rejectionReason =
-          decision === 'REJECTED' ? (rejectionReason ?? 'Needs revision') : null
-        blog.publishedAt = decision === 'APPROVED' ? new Date().toISOString() : null
-        return blog
+        throw new Error(extract_message(err, 'Moderation failed'))
       }
     },
     onSuccess: () => {
@@ -140,13 +146,7 @@ export function useUpdateCmsBlog() {
         const res = await apiClient.patch(`/cms/blogs/${blogId}`, payload)
         return unwrapEnvelope<BlogPost>(res.data)
       } catch (err) {
-        if (!isNetworkOrServerUnavailable(err)) {
-          throw new Error(extractApiError(err, 'Failed to update blog'))
-        }
-        const blog = db.blogs.find((b) => b.id === blogId)
-        if (!blog) throw new Error('Blog not found')
-        Object.assign(blog, payload)
-        return { ...blog }
+        throw new Error(extract_message(err, 'Failed to update blog'))
       }
     },
     onSuccess: () => {
@@ -164,12 +164,7 @@ export function useDeleteCmsBlog() {
         const res = await apiClient.delete(`/cms/blogs/${blogId}`)
         return unwrapEnvelope(res.data)
       } catch (err) {
-        if (!isNetworkOrServerUnavailable(err)) {
-          throw new Error(extractApiError(err, 'Failed to delete blog'))
-        }
-        const idx = db.blogs.findIndex((b) => b.id === blogId)
-        if (idx >= 0) db.blogs.splice(idx, 1)
-        return { deleted: true }
+        throw new Error(extract_message(err, 'Failed to delete blog'))
       }
     },
     onSuccess: () => {
@@ -186,8 +181,8 @@ export function useCmsEvents() {
       try {
         const res = await apiClient.get('/cms/events')
         return unwrapEnvelope<EventItem[]>(res.data)
-      } catch {
-        return [...db.events]
+      } catch (err) {
+        throw new Error(extract_message(err, 'Failed to load events'))
       }
     },
   })
@@ -205,27 +200,12 @@ export function useCreateCmsEvent() {
           description: payload.description,
           eventDate: payload.eventDate,
           locationOrLink: payload.locationOrLink,
+          isVirtual: payload.isVirtual,
           isPublished: payload.isPublished,
         })
         return unwrapEnvelope<EventItem>(res.data)
       } catch (err) {
-        if (!isNetworkOrServerUnavailable(err)) {
-          throw new Error(extractApiError(err, 'Failed to create event'))
-        }
-        const evt: EventItem = {
-          id: `evt-${Date.now()}`,
-          title: payload.title,
-          description: payload.description,
-          imageUrl:
-            payload.imageUrl ||
-            'https://images.unsplash.com/photo-1540575467063-178a50c2df87?auto=format&fit=crop&w=1000&q=80',
-          eventDate: payload.eventDate,
-          locationOrLink: payload.locationOrLink,
-          isVirtual: payload.isVirtual,
-          isPublished: payload.isPublished,
-        }
-        db.events.unshift(evt)
-        return evt
+        throw new Error(extract_message(err, 'Failed to create event'))
       }
     },
     onSuccess: () => {
@@ -249,13 +229,7 @@ export function useToggleEventPublish() {
         const res = await apiClient.patch(`/cms/events/${eventId}`, { isPublished })
         return unwrapEnvelope<EventItem>(res.data)
       } catch (err) {
-        if (!isNetworkOrServerUnavailable(err)) {
-          throw new Error(extractApiError(err, 'Failed to update event'))
-        }
-        const evt = db.events.find((e) => e.id === eventId)
-        if (!evt) throw new Error('Event not found')
-        evt.isPublished = isPublished
-        return evt
+        throw new Error(extract_message(err, 'Failed to update event'))
       }
     },
     onSuccess: () => {
@@ -277,19 +251,14 @@ export function useUpdateCmsEvent() {
       description?: string
       eventDate?: string
       locationOrLink?: string
+      isVirtual?: boolean
       isPublished?: boolean
     }) => {
       try {
         const res = await apiClient.patch(`/cms/events/${eventId}`, payload)
         return unwrapEnvelope<EventItem>(res.data)
       } catch (err) {
-        if (!isNetworkOrServerUnavailable(err)) {
-          throw new Error(extractApiError(err, 'Failed to update event'))
-        }
-        const evt = db.events.find((e) => e.id === eventId)
-        if (!evt) throw new Error('Event not found')
-        Object.assign(evt, payload)
-        return { ...evt }
+        throw new Error(extract_message(err, 'Failed to update event'))
       }
     },
     onSuccess: () => {
@@ -307,12 +276,7 @@ export function useDeleteCmsEvent() {
         const res = await apiClient.delete(`/cms/events/${eventId}`)
         return unwrapEnvelope(res.data)
       } catch (err) {
-        if (!isNetworkOrServerUnavailable(err)) {
-          throw new Error(extractApiError(err, 'Failed to delete event'))
-        }
-        const idx = db.events.findIndex((e) => e.id === eventId)
-        if (idx >= 0) db.events.splice(idx, 1)
-        return { deleted: true }
+        throw new Error(extract_message(err, 'Failed to delete event'))
       }
     },
     onSuccess: () => {
@@ -329,8 +293,8 @@ export function useCmsFaqs() {
       try {
         const res = await apiClient.get('/cms/faqs')
         return unwrapEnvelope<FaqItem[]>(res.data)
-      } catch {
-        return [...db.faqs].sort((a, b) => a.sortOrder - b.sortOrder)
+      } catch (err) {
+        throw new Error(extract_message(err, 'Failed to load FAQs'))
       }
     },
   })
@@ -339,24 +303,15 @@ export function useCmsFaqs() {
 export function useCreateCmsFaq() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: async (payload: Omit<FaqItem, 'id' | 'sortOrder'>) => {
+    mutationFn: async (payload: Omit<FaqItem, 'id' | 'sortOrder'> & { sortOrder?: number }) => {
       try {
         const res = await apiClient.post('/cms/faqs', {
           ...payload,
-          sortOrder: db.faqs.length + 1,
+          sortOrder: payload.sortOrder ?? 1,
         })
         return unwrapEnvelope<FaqItem>(res.data)
       } catch (err) {
-        if (!isNetworkOrServerUnavailable(err)) {
-          throw new Error(extractApiError(err, 'Failed to create FAQ'))
-        }
-        const faq: FaqItem = {
-          id: `faq-${Date.now()}`,
-          ...payload,
-          sortOrder: db.faqs.length + 1,
-        }
-        db.faqs.push(faq)
-        return faq
+        throw new Error(extract_message(err, 'Failed to create FAQ'))
       }
     },
     onSuccess: () => {
@@ -380,13 +335,7 @@ export function useToggleFaqPublish() {
         const res = await apiClient.patch(`/cms/faqs/${faqId}`, { isPublished })
         return unwrapEnvelope<FaqItem>(res.data)
       } catch (err) {
-        if (!isNetworkOrServerUnavailable(err)) {
-          throw new Error(extractApiError(err, 'Failed to update FAQ'))
-        }
-        const faq = db.faqs.find((f) => f.id === faqId)
-        if (!faq) throw new Error('FAQ not found')
-        faq.isPublished = isPublished
-        return faq
+        throw new Error(extract_message(err, 'Failed to update FAQ'))
       }
     },
     onSuccess: () => {
@@ -414,13 +363,7 @@ export function useUpdateCmsFaq() {
         const res = await apiClient.patch(`/cms/faqs/${faqId}`, payload)
         return unwrapEnvelope<FaqItem>(res.data)
       } catch (err) {
-        if (!isNetworkOrServerUnavailable(err)) {
-          throw new Error(extractApiError(err, 'Failed to update FAQ'))
-        }
-        const faq = db.faqs.find((f) => f.id === faqId)
-        if (!faq) throw new Error('FAQ not found')
-        Object.assign(faq, payload)
-        return { ...faq }
+        throw new Error(extract_message(err, 'Failed to update FAQ'))
       }
     },
     onSuccess: () => {
@@ -438,12 +381,7 @@ export function useDeleteCmsFaq() {
         const res = await apiClient.delete(`/cms/faqs/${faqId}`)
         return unwrapEnvelope(res.data)
       } catch (err) {
-        if (!isNetworkOrServerUnavailable(err)) {
-          throw new Error(extractApiError(err, 'Failed to delete FAQ'))
-        }
-        const idx = db.faqs.findIndex((f) => f.id === faqId)
-        if (idx >= 0) db.faqs.splice(idx, 1)
-        return { deleted: true }
+        throw new Error(extract_message(err, 'Failed to delete FAQ'))
       }
     },
     onSuccess: () => {
@@ -461,14 +399,7 @@ export function useReorderCmsFaqs() {
         const res = await apiClient.patch('/cms/faqs/reorder', { items })
         return unwrapEnvelope(res.data)
       } catch (err) {
-        if (!isNetworkOrServerUnavailable(err)) {
-          throw new Error(extractApiError(err, 'Failed to reorder FAQs'))
-        }
-        items.forEach(({ id, sortOrder }) => {
-          const faq = db.faqs.find((f) => f.id === id)
-          if (faq) faq.sortOrder = sortOrder
-        })
-        return items
+        throw new Error(extract_message(err, 'Failed to reorder FAQs'))
       }
     },
     onSuccess: () => {
@@ -481,12 +412,31 @@ export function useReorderCmsFaqs() {
 export function useCmsSections() {
   return useQuery({
     queryKey: cmsKeys.sections,
-    queryFn: async () => {
+    queryFn: async (): Promise<CmsSection[]> => {
       try {
         const res = await apiClient.get('/cms/sections')
-        return unwrapEnvelope<CmsSection[]>(res.data)
-      } catch {
-        return [...db.cmsSections]
+        const list = unwrapEnvelope<RawCmsSection[]>(res.data)
+        return Array.isArray(list) ? list.map(normalizeCmsSection) : []
+      } catch (err) {
+        throw new Error(extract_message(err, 'Failed to load CMS sections'))
+      }
+    },
+  })
+}
+
+export function useCmsSectionDetail(sectionKey: CmsSection['sectionKey'] | 'hero') {
+  const normalizedKey = toFrontendSectionKey(sectionKey)
+  const apiKey = toApiSectionKey(sectionKey)
+  return useQuery({
+    queryKey: cmsKeys.section(normalizedKey),
+    enabled: Boolean(sectionKey),
+    queryFn: async (): Promise<CmsSection> => {
+      try {
+        const res = await apiClient.get(`/cms/sections/${apiKey}`)
+        const raw = unwrapEnvelope<RawCmsSection>(res.data)
+        return normalizeCmsSection(raw)
+      } catch (err) {
+        throw new Error(extract_message(err, 'Failed to load CMS section'))
       }
     },
   })
@@ -498,26 +448,17 @@ export function useUpdateCmsSection() {
     mutationFn: async ({
       sectionKey,
       content,
-      updatedBy,
     }: {
       sectionKey: CmsSection['sectionKey']
       content: Record<string, string>
-      updatedBy: string
+      updatedBy?: string
     }) => {
       try {
-        const apiKey = sectionKey === 'home_hero' ? 'hero' : sectionKey
+        const apiKey = toApiSectionKey(sectionKey)
         const res = await apiClient.patch(`/cms/sections/${apiKey}`, { content })
-        return unwrapEnvelope<CmsSection>(res.data)
+        return normalizeCmsSection(unwrapEnvelope<RawCmsSection>(res.data))
       } catch (err) {
-        if (!isNetworkOrServerUnavailable(err)) {
-          throw new Error(extractApiError(err, 'Failed to update CMS section'))
-        }
-        const sec = db.cmsSections.find((s) => s.sectionKey === sectionKey)
-        if (!sec) throw new Error('CMS section not found')
-        sec.content = { ...sec.content, ...content }
-        sec.updatedBy = updatedBy
-        sec.updatedAt = new Date().toISOString()
-        return sec
+        throw new Error(extract_message(err, 'Failed to update CMS section'))
       }
     },
     onSuccess: () => {

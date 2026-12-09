@@ -11,6 +11,8 @@ import {
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { EmptyState } from '@/components/layout/EmptyState'
+import { ErrorState } from '@/components/layout/ErrorState'
 import type { BlogPost, EventItem, StudyDestination, University } from '@/api/types'
 import { formatDate } from '@/lib/utils'
 import { useUiStore } from '@/store/uiStore'
@@ -88,7 +90,17 @@ export function HowItWorksSection() {
   )
 }
 
-export function FeaturedUniversitiesSection({ universities }: { universities: University[] }) {
+export function FeaturedUniversitiesSection({
+  universities,
+  isError,
+  error,
+  onRetry,
+}: {
+  universities: University[]
+  isError?: boolean
+  error?: unknown
+  onRetry?: () => void
+}) {
   return (
     <section className="border-y border-border bg-white py-16">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
@@ -107,49 +119,72 @@ export function FeaturedUniversitiesSection({ universities }: { universities: Un
           </Button>
         </div>
 
-        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-          {universities.slice(0, 6).map((uni) => (
-            <Card
-              key={uni.id}
-              className="flex flex-col justify-between transition-all hover:border-[#ED268F]/40 hover:shadow-md"
-            >
-              <CardHeader>
-                <div className="flex items-start justify-between gap-2">
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-secondary text-accent">
-                    <Building2 className="h-5 w-5" />
+        {isError ? (
+          <ErrorState
+            title="Unable to load featured universities"
+            error={error}
+            onRetry={onRetry}
+          />
+        ) : universities.length === 0 ? (
+          <EmptyState
+            title="No featured universities available"
+            description="Browse the full university directory to search institutions worldwide."
+          />
+        ) : (
+          <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+            {universities.slice(0, 6).map((uni) => (
+              <Card
+                key={uni.id}
+                className="flex flex-col justify-between transition-all hover:border-[#ED268F]/40 hover:shadow-md"
+              >
+                <CardHeader>
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-secondary text-accent">
+                      <Building2 className="h-5 w-5" />
+                    </div>
+                    <Badge variant="outline">{uni.country}</Badge>
                   </div>
-                  <Badge variant="outline">{uni.country}</Badge>
-                </div>
-                <CardTitle className="mt-3">{uni.name}</CardTitle>
-                <p className="text-xs text-muted-foreground">
-                  {uni.stateProvince ?? 'Location unavailable'} • Source:{' '}
-                  {uni.sources[0]?.provider ?? 'Directory'}
-                </p>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <p className="line-clamp-2 text-sm text-muted-foreground">
-                  {uni.overview ?? 'Institutional overview unavailable.'}
-                </p>
-                <div className="flex items-center justify-between pt-2">
-                  <span className="text-xs font-medium text-muted-foreground">
-                    {uni.programmes.length} programme{uni.programmes.length === 1 ? '' : 's'}
-                  </span>
-                  <Button asChild size="sm" variant="accent" className="rounded-full">
-                    <Link to="/universities/$id" params={{ id: uni.id }}>
-                      View Details
-                    </Link>
-                  </Button>
-                </div>
-              </CardContent>
-            </Card>
-          ))}
-        </div>
+                  <CardTitle className="mt-3">{uni.name}</CardTitle>
+                  <p className="text-xs text-muted-foreground">
+                    {uni.stateProvince ?? 'Location unavailable'} • Source:{' '}
+                    {uni.sources[0]?.provider ?? 'Directory'}
+                  </p>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <p className="line-clamp-2 text-sm text-muted-foreground">
+                    {uni.overview ?? 'Institutional overview unavailable.'}
+                  </p>
+                  <div className="flex items-center justify-between pt-2">
+                    <span className="text-xs font-medium text-muted-foreground">
+                      {uni.programmes.length} programme{uni.programmes.length === 1 ? '' : 's'}
+                    </span>
+                    <Button asChild size="sm" variant="accent" className="rounded-full">
+                      <Link to="/universities/$id" params={{ id: uni.id }}>
+                        View Details
+                      </Link>
+                    </Button>
+                  </div>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        )}
       </div>
     </section>
   )
 }
 
-export function StudyDestinationsSection({ destinations }: { destinations: StudyDestination[] }) {
+export function StudyDestinationsSection({
+  destinations,
+  isError,
+  error,
+  onRetry,
+}: {
+  destinations: StudyDestination[]
+  isError?: boolean
+  error?: unknown
+  onRetry?: () => void
+}) {
   return (
     <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
       <div className="mb-8 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
@@ -168,42 +203,63 @@ export function StudyDestinationsSection({ destinations }: { destinations: Study
         </Link>
       </div>
 
-      <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-        {destinations.map((dest) => (
-          <Link
-            key={dest.id}
-            to="/destinations/$slug"
-            params={{ slug: dest.slug }}
-            className="group overflow-hidden rounded-2xl border border-border bg-white shadow-xs transition-all hover:border-[#ED268F]/40 hover:shadow-md"
-          >
-            <div className="aspect-[16/9] overflow-hidden bg-zinc-200">
-              <img
-                src={dest.imageUrl}
-                alt={dest.country}
-                className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
-              />
-            </div>
-            <div className="p-5">
-              <h3 className="text-lg font-bold text-foreground transition-colors group-hover:text-accent">
-                {dest.country}
-              </h3>
-              <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">
-                {dest.tagline}
-              </p>
-            </div>
-          </Link>
-        ))}
-      </div>
+      {isError ? (
+        <ErrorState
+          title="Unable to load study destinations"
+          error={error}
+          onRetry={onRetry}
+        />
+      ) : destinations.length === 0 ? (
+        <EmptyState
+          title="No study destinations available"
+          description="Check back soon for updated country study guides."
+        />
+      ) : (
+        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          {destinations.map((dest) => (
+            <Link
+              key={dest.id}
+              to="/destinations/$slug"
+              params={{ slug: dest.slug }}
+              className="group overflow-hidden rounded-2xl border border-border bg-white shadow-xs transition-all hover:border-[#ED268F]/40 hover:shadow-md"
+            >
+              <div className="aspect-[16/9] overflow-hidden bg-zinc-200">
+                <img
+                  src={dest.imageUrl}
+                  alt={dest.country}
+                  className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                />
+              </div>
+              <div className="p-5">
+                <h3 className="text-lg font-bold text-foreground transition-colors group-hover:text-accent">
+                  {dest.country}
+                </h3>
+                <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">
+                  {dest.tagline}
+                </p>
+              </div>
+            </Link>
+          ))}
+        </div>
+      )}
     </section>
   )
 }
 
 export function LatestUpdatesSection({
   blogs,
+  blogsError,
+  onRetryBlogs,
   events,
+  eventsError,
+  onRetryEvents,
 }: {
   blogs: BlogPost[]
+  blogsError?: unknown
+  onRetryBlogs?: () => void
   events: EventItem[]
+  eventsError?: unknown
+  onRetryEvents?: () => void
 }) {
   const openEnquiryModal = useUiStore((s) => s.openEnquiryModal)
 
@@ -218,24 +274,37 @@ export function LatestUpdatesSection({
                 All Blogs →
               </Link>
             </div>
-            <div className="space-y-4">
-              {blogs.slice(0, 2).map((b) => (
-                <Link
-                  key={b.id}
-                  to="/blogs/$slug"
-                  params={{ slug: b.slug }}
-                  className="block rounded-xl border border-border p-4 transition-colors hover:border-[#ED268F]/40 hover:bg-secondary/40"
-                >
-                  <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                    <Badge variant="secondary">{b.category}</Badge>
-                    <span>•</span>
-                    <span>{formatDate(b.publishedAt)}</span>
-                  </div>
-                  <h3 className="mt-2 font-semibold text-foreground">{b.title}</h3>
-                  <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">{b.excerpt}</p>
-                </Link>
-              ))}
-            </div>
+            {blogsError ? (
+              <ErrorState
+                title="Unable to load articles"
+                error={blogsError}
+                onRetry={onRetryBlogs}
+              />
+            ) : blogs.length === 0 ? (
+              <EmptyState
+                title="No articles published yet"
+                description="Check back soon for editorial guides and student stories."
+              />
+            ) : (
+              <div className="space-y-4">
+                {blogs.slice(0, 2).map((b) => (
+                  <Link
+                    key={b.id}
+                    to="/blogs/$slug"
+                    params={{ slug: b.slug }}
+                    className="block rounded-xl border border-border p-4 transition-colors hover:border-[#ED268F]/40 hover:bg-secondary/40"
+                  >
+                    <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                      <Badge variant="secondary">{b.category}</Badge>
+                      <span>•</span>
+                      <span>{formatDate(b.publishedAt)}</span>
+                    </div>
+                    <h3 className="mt-2 font-semibold text-foreground">{b.title}</h3>
+                    <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">{b.excerpt}</p>
+                  </Link>
+                ))}
+              </div>
+            )}
           </div>
 
           <div>
@@ -245,23 +314,36 @@ export function LatestUpdatesSection({
                 All Events →
               </Link>
             </div>
-            <div className="space-y-4">
-              {events.slice(0, 2).map((e) => (
-                <Link
-                  key={e.id}
-                  to="/events/$id"
-                  params={{ id: e.id }}
-                  className="block rounded-xl border border-border p-4 transition-colors hover:border-[#ED268F]/40 hover:bg-secondary/40"
-                >
-                  <div className="flex items-center gap-2 text-xs text-accent font-semibold">
-                    <Calendar className="h-3.5 w-3.5" />
-                    <span>{formatDate(e.eventDate)}</span>
-                  </div>
-                  <h3 className="mt-2 font-semibold text-foreground">{e.title}</h3>
-                  <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">{e.description}</p>
-                </Link>
-              ))}
-            </div>
+            {eventsError ? (
+              <ErrorState
+                title="Unable to load events"
+                error={eventsError}
+                onRetry={onRetryEvents}
+              />
+            ) : events.length === 0 ? (
+              <EmptyState
+                title="No upcoming events"
+                description="Check back soon for webinars and admission fairs."
+              />
+            ) : (
+              <div className="space-y-4">
+                {events.slice(0, 2).map((e) => (
+                  <Link
+                    key={e.id}
+                    to="/events/$id"
+                    params={{ id: e.id }}
+                    className="block rounded-xl border border-border p-4 transition-colors hover:border-[#ED268F]/40 hover:bg-secondary/40"
+                  >
+                    <div className="flex items-center gap-2 text-xs text-accent font-semibold">
+                      <Calendar className="h-3.5 w-3.5" />
+                      <span>{formatDate(e.eventDate)}</span>
+                    </div>
+                    <h3 className="mt-2 font-semibold text-foreground">{e.title}</h3>
+                    <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">{e.description}</p>
+                  </Link>
+                ))}
+              </div>
+            )}
           </div>
         </div>
 

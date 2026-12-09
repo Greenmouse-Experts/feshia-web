@@ -10,9 +10,11 @@ import {
   useToggleFaqPublish,
   useUpdateCmsFaq,
 } from '@/api/cmsApi'
+import { extract_message } from '@/api/client'
 import type { FaqItem } from '@/api/types'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { PageLoader } from '@/components/layout/PageLoader'
+import { ErrorState } from '@/components/layout/ErrorState'
 import { StatusBadge } from '@/components/data-display/StatusBadge'
 import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -46,7 +48,7 @@ export const Route = createFileRoute('/cms/faqs')({
 })
 
 function CmsFaqsPage() {
-  const { data: faqs, isLoading } = useCmsFaqs()
+  const { data: faqs, isLoading, isError, error, refetch } = useCmsFaqs()
   const createMutation = useCreateCmsFaq()
   const updateMutation = useUpdateCmsFaq()
   const deleteMutation = useDeleteCmsFaq()
@@ -60,6 +62,21 @@ function CmsFaqsPage() {
   const [category, setCategory] = useState<FaqItem['category']>('Admissions')
 
   if (isLoading) return <PageLoader label="Loading FAQs..." />
+  if (isError) {
+    return (
+      <div className="space-y-6">
+        <PageHeader
+          title="FAQs Management"
+          description="Manage categorized frequently asked questions displayed on the public FAQ page."
+        />
+        <ErrorState
+          title="Failed to load FAQs"
+          error={error}
+          onRetry={() => refetch()}
+        />
+      </div>
+    )
+  }
 
   const items = [...(faqs ?? [])].sort((a, b) => a.sortOrder - b.sortOrder)
 
@@ -97,6 +114,7 @@ function CmsFaqsPage() {
           answer,
           category,
           isPublished: true,
+          sortOrder: items.length + 1,
         })
         toast.success('FAQ added!')
       }
@@ -105,7 +123,7 @@ function CmsFaqsPage() {
       setAnswer('')
       setOpen(false)
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Failed to save FAQ')
+      toast.error(extract_message(err, 'Failed to save FAQ'))
     }
   }
 
@@ -120,7 +138,7 @@ function CmsFaqsPage() {
       )
       toast.success('FAQ order updated')
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Reorder failed')
+      toast.error(extract_message(err, 'Reorder failed'))
     }
   }
 
@@ -189,7 +207,7 @@ function CmsFaqsPage() {
                           })
                           toast.success(faq.isPublished ? 'FAQ unpublished' : 'FAQ published')
                         } catch (err) {
-                          toast.error(err instanceof Error ? err.message : 'Failed to toggle publish')
+                          toast.error(extract_message(err, 'Failed to toggle publish'))
                         }
                       }}
                     >
@@ -207,7 +225,7 @@ function CmsFaqsPage() {
                           await deleteMutation.mutateAsync(faq.id)
                           toast.success('FAQ deleted')
                         } catch (err) {
-                          toast.error(err instanceof Error ? err.message : 'Delete failed')
+                          toast.error(extract_message(err, 'Delete failed'))
                         }
                       }}
                     >

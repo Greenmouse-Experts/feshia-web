@@ -5,7 +5,7 @@ export type UserRole =
   | 'ARTICLE_ADMIN'
   | 'SUPER_ADMIN'
 
-export type UserStatus = 'ACTIVE' | 'INACTIVE'
+export type UserStatus = 'ACTIVE' | 'INACTIVE' | 'SUSPENDED'
 
 export interface User {
   id: string
@@ -210,12 +210,30 @@ export interface Appointment {
   id: string
   studentId: string
   studentName: string
+  student?: {
+    id?: string
+    name?: string
+    email?: string
+    phone?: string
+  } | null
   adminId: string | null
   adminName: string | null
+  admin?: {
+    id?: string
+    name?: string
+    email?: string
+  } | null
   scheduledAt: string
-  type: 'Initial Consultation' | 'Document Review' | 'Visa Guidance' | 'University Selection'
+  type:
+    | 'Initial Consultation'
+    | 'Document Review'
+    | 'Visa Guidance'
+    | 'University Selection'
+    | string
   notes: string
   status: AppointmentStatus
+  createdAt?: string
+  updatedAt?: string
 }
 
 export type BlogStatus = 'DRAFT' | 'PENDING_REVIEW' | 'APPROVED' | 'REJECTED'
@@ -288,6 +306,28 @@ export interface AuditLog {
   createdAt: string
 }
 
+export type SyncProviderStatus = 'HEALTHY' | 'DEGRADED' | 'SUCCESS' | 'FAILED' | 'SKIPPED'
+
+export interface SyncProviderHealthItem {
+  provider: string
+  status: SyncProviderStatus
+  recordsCount: number
+  fetched?: number
+  upserted?: number
+  durationMs?: number
+  rateLimited?: boolean
+  error?: string
+  lastSync: string
+}
+
+export interface SyncRecentSourceItem {
+  id: string
+  universityId: string
+  provider: string
+  sourceUrl: string
+  lastSyncedAt: string
+}
+
 export interface SystemSettings {
   invitationExpiryHours: number
   apiSyncIntervalHours: number
@@ -295,10 +335,5 @@ export interface SystemSettings {
   enableAiChatbot: boolean
   aiDisclaimerText: string
   lastUniversitySyncAt: string
-  syncHealth: {
-    provider: string
-    status: 'HEALTHY' | 'DEGRADED'
-    recordsCount: number
-    lastSync: string
-  }[]
+  syncHealth: SyncProviderHealthItem[]
 }

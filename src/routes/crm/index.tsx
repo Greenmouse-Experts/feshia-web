@@ -3,6 +3,7 @@ import { z } from 'zod'
 import { useCrmLeads, useCrmStats } from '@/api/crmApi'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { PageLoader } from '@/components/layout/PageLoader'
+import { ErrorState } from '@/components/layout/ErrorState'
 import { LeadStats } from './-components/LeadStats'
 import { LeadFilters } from './-components/LeadFilters'
 import { LeadTable } from './-components/LeadTable'
@@ -34,7 +35,15 @@ function CrmDashboardPage() {
         title="Customer Representative Lead Queue"
         description="Engage prospective students, send branded registration invitations, qualify leads, and hand over to Application Admins."
       />
-      {statsQuery.data && <LeadStats stats={statsQuery.data} />}
+      {statsQuery.isError ? (
+        <ErrorState
+          title="Unable to load lead statistics"
+          error={statsQuery.error}
+          onRetry={() => statsQuery.refetch()}
+        />
+      ) : (
+        statsQuery.data && <LeadStats stats={statsQuery.data} />
+      )}
       <LeadFilters
         search={search}
         status={status}
@@ -49,7 +58,15 @@ function CrmDashboardPage() {
           })
         }
       />
-      <LeadTable leads={leadsQuery.data ?? []} />
+      {leadsQuery.isError ? (
+        <ErrorState
+          title="Unable to load leads"
+          error={leadsQuery.error}
+          onRetry={() => leadsQuery.refetch()}
+        />
+      ) : (
+        <LeadTable leads={leadsQuery.data ?? []} />
+      )}
     </div>
   )
 }

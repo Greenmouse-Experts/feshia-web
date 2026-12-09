@@ -4,6 +4,7 @@ import { CheckCircle2, GraduationCap, KeyRound } from 'lucide-react'
 import { toast } from 'sonner'
 import { z } from 'zod'
 import { useForgotPassword, useResetPassword } from '@/api/authApi'
+import { extract_message } from '@/api/client'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
@@ -43,7 +44,7 @@ function ForgotPasswordPage() {
       await forgotMutation.mutateAsync(email.trim())
       setSent(true)
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Unable to send reset email')
+      toast.error(extract_message(err, 'Unable to send reset email'))
     }
   }
 
@@ -58,7 +59,7 @@ function ForgotPasswordPage() {
       setResetDone(true)
       toast.success('Password updated. You can now sign in.')
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Unable to reset password')
+      toast.error(extract_message(err, 'Unable to reset password'))
     }
   }
 

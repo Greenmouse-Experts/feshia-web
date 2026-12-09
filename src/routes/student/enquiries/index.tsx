@@ -4,6 +4,7 @@ import { useStudentEnquiries } from '@/api/studentApi'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { PageLoader } from '@/components/layout/PageLoader'
 import { EmptyState } from '@/components/layout/EmptyState'
+import { ErrorState } from '@/components/layout/ErrorState'
 import { StatusBadge } from '@/components/data-display/StatusBadge'
 import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -23,9 +24,11 @@ export const Route = createFileRoute('/student/enquiries/')({
 
 function StudentEnquiriesPage() {
   const { user } = useAuth()
-  const { data: enquiries, isLoading } = useStudentEnquiries(user?.id ?? '')
+  const enquiriesQuery = useStudentEnquiries(user?.id ?? '')
 
-  if (isLoading) return <PageLoader label="Loading your enquiries..." />
+  if (enquiriesQuery.isLoading) return <PageLoader label="Loading your enquiries..." />
+
+  const enquiries = enquiriesQuery.data
 
   return (
     <div className="space-y-6">
@@ -34,7 +37,13 @@ function StudentEnquiriesPage() {
         description="View your linked study abroad enquiries and submit follow-up messages to your advisor."
       />
 
-      {!enquiries || enquiries.length === 0 ? (
+      {enquiriesQuery.isError ? (
+        <ErrorState
+          title="Unable to load enquiries"
+          error={enquiriesQuery.error}
+          onRetry={() => enquiriesQuery.refetch()}
+        />
+      ) : !enquiries || enquiries.length === 0 ? (
         <EmptyState
           title="No linked enquiries yet"
           description="Enquiries submitted before registration are linked automatically when you register via your invitation link."

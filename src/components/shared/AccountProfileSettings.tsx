@@ -2,9 +2,10 @@ import { useEffect, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { z } from 'zod'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { KeyRound, ShieldCheck, UserCheck } from 'lucide-react'
+import { AlertCircle, KeyRound, ShieldCheck, UserCheck } from 'lucide-react'
 import { toast } from 'sonner'
 import { useAuth } from '@/store/authStore'
+import { extract_message } from '@/api/client'
 import { useUpdateAccountProfile } from '@/api/notificationsApi'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -15,15 +16,18 @@ import { Switch } from '@/components/ui/switch'
 import { FormField } from '@/components/forms/FormField'
 
 const accountSchema = z.object({
-  name: z.string().min(2, 'Full name must be at least 2 characters'),
-  phone: z.string().min(6, 'Enter a valid phone number'),
+  name: z.string().trim().min(2, 'Full name must be at least 2 characters'),
+  phone: z
+    .string()
+    .trim()
+    .refine((v) => v.length === 0 || v.length >= 6, 'Enter a valid phone number'),
 })
 
 const passwordSchema = z
   .object({
-    currentPassword: z.string().min(4, 'Current password is required'),
-    newPassword: z.string().min(6, 'New password must be at least 6 characters'),
-    confirmPassword: z.string().min(6, 'Please confirm your new password'),
+    currentPassword: z.string().min(1, 'Current password is required'),
+    newPassword: z.string().min(8, 'New password must be at least 8 characters'),
+    confirmPassword: z.string().min(8, 'Please confirm your new password'),
   })
   .refine((d) => d.newPassword === d.confirmPassword, {
     message: 'Passwords do not match',
@@ -35,8 +39,11 @@ type PasswordValues = z.infer<typeof passwordSchema>
 
 export function AccountProfileSettings() {
   const { user, login } = useAuth()
-  const updateMutation = useUpdateAccountProfile()
+  const profileMutation = useUpdateAccountProfile()
+  const passwordMutation = useUpdateAccountProfile()
 
+  const [profileError, setProfileError] = useState<string | null>(null)
+  const [passwordError, setPasswordError] = useState<string | null>(null)
   const [emailAlerts, setEmailAlerts] = useState(true)
   const [inAppAlerts, setInAppAlerts] = useState(true)
   const [weeklyDigest, setWeeklyDigest] = useState(false)
@@ -69,23 +76,39 @@ export function AccountProfileSettings() {
 
   const handleProfileSave = async (values: AccountValues) => {
     if (!user) return
+    setProfileError(null)
     try {
-      const updated = await updateMutation.mutateAsync({
+      const updated = await profileMutation.mutateAsync({
         userId: user.id,
-        name: values.name,
-        phone: values.phone,
+        name: values.name.trim(),
+        phone: values.phone.trim() || undefined,
       })
       login(updated)
       toast.success('Profile settings updated!')
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Failed to update profile')
+      const msg = extract_message(err, 'Failed to update profile')
+      setProfileError(msg)
+      toast.error(msg)
     }
   }
 
-  const handlePasswordSave = (values: PasswordValues) => {
-    if (!values.newPassword) return
-    passwordForm.reset()
-    toast.success('Password updated successfully!')
+  const handlePasswordSave = async (values: PasswordValues) => {
+    if (!user || !values.newPassword) return
+    setPasswordError(null)
+    try {
+      const updated = await passwordMutation.mutateAsync({
+        userId: user.id,
+        currentPassword: values.currentPassword,
+        newPassword: values.newPassword,
+      })
+      login(updated)
+      passwordForm.reset()
+      toast.success('Password updated successfully!')
+    } catch (err) {
+      const msg = extract_message(err, 'Failed to update password')
+      setPasswordError(msg)
+      toast.error(msg)
+    }
   }
 
   return (
@@ -108,6 +131,15 @@ export function AccountProfileSettings() {
           </CardHeader>
           <CardContent>
             <form onSubmit={accountForm.handleSubmit(handleProfileSave)} className="space-y-4">
+              {profileError && (
+                <div
+                  role="alert"
+                  className="flex items-start gap-2 rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-xs text-destructive"
+                >
+                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                  <span>{profileError}</span>
+                </div>
+              )}
               <FormField
                 label="Full Name"
                 required
@@ -122,14 +154,13 @@ export function AccountProfileSettings() {
 
               <FormField
                 label="Phone Number"
-                required
                 error={accountForm.formState.errors.phone?.message}
               >
                 <Input {...accountForm.register('phone')} />
               </FormField>
 
-              <Button type="submit" variant="accent" disabled={updateMutation.isPending}>
-                {updateMutation.isPending ? 'Saving...' : 'Save Profile Changes'}
+              <Button type="submit" variant="accent" disabled={profileMutation.isPending}>
+                {profileMutation.isPending ? 'Saving...' : 'Save Profile Changes'}
               </Button>
             </form>
           </CardContent>
@@ -147,29 +178,51 @@ export function AccountProfileSettings() {
           </CardHeader>
           <CardContent>
             <form onSubmit={passwordForm.handleSubmit(handlePasswordSave)} className="space-y-4">
+              {passwordError && (
+                <div
+                  role="alert"
+                  className="flex items-start gap-2 rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-xs text-destructive"
+                >
+                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                  <span>{passwordError}</span>
+                </div>
+              )}
               <FormField
                 label="Current Password"
                 required
                 error={passwordForm.formState.errors.currentPassword?.message}
               >
-                <Input type="password" {...passwordForm.register('currentPassword')} />
+                <Input
+                  type="password"
+                  autoComplete="current-password"
+                  {...passwordForm.register('currentPassword')}
+                />
               </FormField>
               <FormField
                 label="New Password"
                 required
+                hint="Minimum 8 characters"
                 error={passwordForm.formState.errors.newPassword?.message}
               >
-                <Input type="password" {...passwordForm.register('newPassword')} />
+                <Input
+                  type="password"
+                  autoComplete="new-password"
+                  {...passwordForm.register('newPassword')}
+                />
               </FormField>
               <FormField
                 label="Confirm New Password"
                 required
                 error={passwordForm.formState.errors.confirmPassword?.message}
               >
-                <Input type="password" {...passwordForm.register('confirmPassword')} />
+                <Input
+                  type="password"
+                  autoComplete="new-password"
+                  {...passwordForm.register('confirmPassword')}
+                />
               </FormField>
-              <Button type="submit" variant="outline">
-                Update Password
+              <Button type="submit" variant="outline" disabled={passwordMutation.isPending}>
+                {passwordMutation.isPending ? 'Updating...' : 'Update Password'}
               </Button>
             </form>
           </CardContent>

@@ -2,6 +2,8 @@ import { useState } from 'react'
 import { createFileRoute } from '@tanstack/react-router'
 import { HelpCircle } from 'lucide-react'
 import { usePublicFaqs } from '@/api/publicApi'
+import { EmptyState } from '@/components/layout/EmptyState'
+import { ErrorState } from '@/components/layout/ErrorState'
 import { PublicPageBanner } from '@/components/layout/PublicPageBanner'
 import { PageLoader } from '@/components/layout/PageLoader'
 import {
@@ -22,7 +24,7 @@ const CATEGORIES = ['ALL', 'FESHIA Platform', 'Admissions', 'Visas', 'Scholarshi
 
 function FaqsPage() {
   const [category, setCategory] = useState<string>('ALL')
-  const { data: faqs, isLoading } = usePublicFaqs()
+  const { data: faqs, isLoading, isError, error, refetch } = usePublicFaqs()
   const openEnquiryModal = useUiStore((s) => s.openEnquiryModal)
 
   if (isLoading) return <PageLoader label="Loading FAQs..." />
@@ -50,32 +52,48 @@ function FaqsPage() {
         }
       />
       <div className="mx-auto max-w-4xl px-4 py-10 sm:px-6 lg:px-8 space-y-8">
+        {isError ? (
+          <ErrorState
+            title="Unable to load FAQs"
+            error={error}
+            onRetry={() => refetch()}
+          />
+        ) : (
+          <>
+            <div className="flex flex-wrap gap-2">
+              {CATEGORIES.map((cat) => (
+                <Button
+                  key={cat}
+                  size="sm"
+                  variant={category === cat ? 'default' : 'outline'}
+                  onClick={() => setCategory(cat)}
+                >
+                  {cat === 'ALL' ? 'All Categories' : cat}
+                </Button>
+              ))}
+            </div>
 
-      <div className="flex flex-wrap gap-2">
-        {CATEGORIES.map((cat) => (
-          <Button
-            key={cat}
-            size="sm"
-            variant={category === cat ? 'default' : 'outline'}
-            onClick={() => setCategory(cat)}
-          >
-            {cat === 'ALL' ? 'All Categories' : cat}
-          </Button>
-        ))}
-      </div>
-
-      <Card>
-        <CardContent className="p-6">
-          <Accordion type="single" collapsible className="w-full">
-            {filtered.map((faq) => (
-              <AccordionItem key={faq.id} value={faq.id}>
-                <AccordionTrigger>{faq.question}</AccordionTrigger>
-                <AccordionContent>{faq.answer}</AccordionContent>
-              </AccordionItem>
-            ))}
-          </Accordion>
-        </CardContent>
-      </Card>
+            {filtered.length === 0 ? (
+              <EmptyState
+                title="No FAQs found"
+                description="No frequently asked questions are currently available for this category."
+              />
+            ) : (
+              <Card>
+                <CardContent className="p-6">
+                  <Accordion type="single" collapsible className="w-full">
+                    {filtered.map((faq) => (
+                      <AccordionItem key={faq.id} value={faq.id}>
+                        <AccordionTrigger>{faq.question}</AccordionTrigger>
+                        <AccordionContent>{faq.answer}</AccordionContent>
+                      </AccordionItem>
+                    ))}
+                  </Accordion>
+                </CardContent>
+              </Card>
+            )}
+          </>
+        )}
       </div>
     </>
   )

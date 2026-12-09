@@ -4,6 +4,7 @@ import { useAuth } from '@/store/authStore'
 import { useStudentDashboard } from '@/api/studentApi'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { PageLoader } from '@/components/layout/PageLoader'
+import { ErrorState } from '@/components/layout/ErrorState'
 import { StatCard } from '@/components/data-display/StatCard'
 import { StatusBadge } from '@/components/data-display/StatusBadge'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -16,9 +17,20 @@ export const Route = createFileRoute('/student/')({
 
 function StudentDashboardPage() {
   const { user } = useAuth()
-  const { data, isLoading } = useStudentDashboard(user?.id ?? '')
+  const dashboardQuery = useStudentDashboard(user?.id ?? '')
 
-  if (isLoading || !data) return <PageLoader label="Loading your student dashboard..." />
+  if (dashboardQuery.isLoading) return <PageLoader label="Loading your student dashboard..." />
+  if (dashboardQuery.isError || !dashboardQuery.data) {
+    return (
+      <ErrorState
+        title="Unable to load student dashboard"
+        error={dashboardQuery.error}
+        onRetry={() => dashboardQuery.refetch()}
+      />
+    )
+  }
+
+  const { data } = dashboardQuery
 
   return (
     <div className="space-y-6">

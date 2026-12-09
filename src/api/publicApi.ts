@@ -1,11 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import {
-  apiClient,
-  extractApiError,
-  isNetworkOrServerUnavailable,
-  unwrapEnvelope,
-} from './client'
-import { db } from './mockDb'
+import { apiClient, extract_message, unwrapEnvelope } from './client'
 import type {
   BlogPost,
   CmsSection,
@@ -15,7 +9,6 @@ import type {
   StudyDestination,
   University,
 } from './types'
-import { generateReferenceNumber } from '@/lib/utils'
 
 export const publicKeys = {
   destinations: ['public', 'destinations'] as const,
@@ -31,19 +24,114 @@ export const publicKeys = {
   cms: (key: string) => ['public', 'cms', key] as const,
 }
 
+const AI_DISCLAIMER_FALLBACK =
+  'FESHIA AI responses are generated from approved educational sources for informational research only and do not guarantee university admission or visa approval.'
+
+const DEFAULT_DESTINATION_IMAGE =
+  'https://images.unsplash.com/photo-1523050854058-8df90110c9f1?auto=format&fit=crop&w=1200&q=80'
+
+const DEFAULT_BLOG_IMAGE =
+  'https://images.unsplash.com/photo-1523050854058-8df90110c9f1?auto=format&fit=crop&w=1000&q=80'
+
+const DEFAULT_EVENT_IMAGE =
+  'https://images.unsplash.com/photo-1540575467063-178a50c2df87?auto=format&fit=crop&w=1000&q=80'
+
+const DESTINATION_PRESENTATION_METADATA: Record<
+  string,
+  { tagline: string; imageUrl: string }
+> = {
+  'united-kingdom': {
+    tagline: 'World-renowned Russell Group universities & 2-year Graduate Route',
+    imageUrl:
+      'https://images.unsplash.com/photo-1513635269975-59663e0ac1ad?auto=format&fit=crop&w=1200&q=80',
+  },
+  'united-states': {
+    tagline: 'Flexible liberal arts, STEM OPT extensions & research funding',
+    imageUrl:
+      'https://images.unsplash.com/photo-1485738422979-f5c462d49f74?auto=format&fit=crop&w=1200&q=80',
+  },
+  canada: {
+    tagline: 'Co-op work-integrated learning & clear post-graduation pathways',
+    imageUrl:
+      'https://images.unsplash.com/photo-1517935706615-2717063c2225?auto=format&fit=crop&w=1200&q=80',
+  },
+  germany: {
+    tagline: 'Low-to-zero tuition public universities & engineering excellence',
+    imageUrl:
+      'https://images.unsplash.com/photo-1467269204594-9661b134dd2b?auto=format&fit=crop&w=1200&q=80',
+  },
+  china: {
+    tagline: 'CSC Scholarships, English-taught MBBS & cutting-edge tech hubs',
+    imageUrl:
+      'https://images.unsplash.com/photo-1508804185872-d7badad00f7d?auto=format&fit=crop&w=1200&q=80',
+  },
+  russia: {
+    tagline: 'Globally recognized medical & aerospace degrees at accessible cost',
+    imageUrl:
+      'https://images.unsplash.com/photo-1513326738677-b964603b136d?auto=format&fit=crop&w=1200&q=80',
+  },
+}
+
+function getDestinationPresentationFallback(dest: StudyDestination) {
+  const bySlug = DESTINATION_PRESENTATION_METADATA[dest.slug]
+  if (bySlug) return bySlug
+
+  const countryLower = dest.country?.toLowerCase() ?? ''
+  if (countryLower.includes('united kingdom') || countryLower.includes('uk')) {
+    return DESTINATION_PRESENTATION_METADATA['united-kingdom']
+  }
+  if (countryLower.includes('united states') || countryLower.includes('usa')) {
+    return DESTINATION_PRESENTATION_METADATA['united-states']
+  }
+  if (countryLower.includes('canada')) return DESTINATION_PRESENTATION_METADATA.canada
+  if (countryLower.includes('germany')) return DESTINATION_PRESENTATION_METADATA.germany
+  if (countryLower.includes('china')) return DESTINATION_PRESENTATION_METADATA.china
+  if (countryLower.includes('russia')) return DESTINATION_PRESENTATION_METADATA.russia
+  return undefined
+}
+
 function normalizeDestination(dest: StudyDestination): StudyDestination {
-  const local = db.destinations.find(
-    (d) =>
-      d.slug === dest.slug ||
-      d.country.toLowerCase().includes(dest.country.toLowerCase()),
-  )
+  const meta = getDestinationPresentationFallback(dest)
   return {
     ...dest,
-    tagline: dest.tagline ?? local?.tagline ?? `Explore verified university pathways in ${dest.country}`,
-    imageUrl:
-      dest.imageUrl ||
-      local?.imageUrl ||
-      'https://images.unsplash.com/photo-1523050854058-8df90110c9f1?auto=format&fit=crop&w=1200&q=80',
+    tagline:
+      dest.tagline ??
+      meta?.tagline ??
+      `Explore verified university pathways in ${dest.country}`,
+    imageUrl: dest.imageUrl || meta?.imageUrl || DEFAULT_DESTINATION_IMAGE,
+  }
+}
+
+function normalizeUniversity(uni: University): University {
+  return {
+    ...uni,
+    stateProvince: uni.stateProvince ?? null,
+    website: uni.website ?? null,
+    domain: uni.domain ?? null,
+    overview: uni.overview ?? null,
+    logoUrl: uni.logoUrl ?? null,
+    isFeatured: Boolean(uni.isFeatured),
+    sources: Array.isArray(uni.sources) ? uni.sources : [],
+    programmes: Array.isArray(uni.programmes) ? uni.programmes : [],
+  }
+}
+
+function normalizeBlogPost(post: BlogPost): BlogPost {
+  return {
+    ...post,
+    authorName:
+      post.authorName ||
+      (post.authorType === 'STUDENT' ? 'Student Contributor' : 'FESHIA Editorial'),
+    coverImage: post.coverImage || DEFAULT_BLOG_IMAGE,
+  }
+}
+
+function normalizeEvent(evt: EventItem): EventItem {
+  return {
+    ...evt,
+    imageUrl: evt.imageUrl || DEFAULT_EVENT_IMAGE,
+    isVirtual: Boolean(evt.isVirtual),
+    isPublished: evt.isPublished ?? true,
   }
 }
 
@@ -54,11 +142,9 @@ export function useDestinations() {
       try {
         const res = await apiClient.get('/public/destinations')
         const list = unwrapEnvelope<StudyDestination[]>(res.data)
-        return Array.isArray(list) && list.length > 0
-          ? list.map(normalizeDestination)
-          : db.destinations.filter((d) => d.isPublished)
-      } catch {
-        return db.destinations.filter((d) => d.isPublished)
+        return Array.isArray(list) ? list.map(normalizeDestination) : []
+      } catch (err) {
+        throw new Error(extract_message(err, 'Failed to load study destinations'))
       }
     },
   })
@@ -69,40 +155,30 @@ export function useDestination(slug: string) {
     queryKey: publicKeys.destination(slug),
     queryFn: async () => {
       try {
-        const res = await apiClient.get(`/public/destinations/${slug}`)
+        const res = await apiClient.get(`/public/destinations/${encodeURIComponent(slug)}`)
         const payload = unwrapEnvelope<
           StudyDestination | { destination: StudyDestination; universities?: University[] }
         >(res.data)
         if ('destination' in payload && payload.destination) {
           return {
             destination: normalizeDestination(payload.destination),
-            universities: payload.universities ?? [],
+            universities: Array.isArray(payload.universities)
+              ? payload.universities.map(normalizeUniversity)
+              : [],
           }
         }
         const dest = normalizeDestination(payload as StudyDestination)
         const countryKey = dest.country.split(' (')[0]
-        try {
-          const uniRes = await apiClient.get('/public/universities', {
-            params: { country: countryKey, page: 1, limit: 24 },
-          })
-          const liveUnis = unwrapEnvelope<University[]>(uniRes.data)
-          if (Array.isArray(liveUnis) && liveUnis.length > 0) {
-            return { destination: dest, universities: liveUnis }
-          }
-        } catch {
-          // fallback to local directory preview below if live cache is empty/offline
+        const uniRes = await apiClient.get('/public/universities', {
+          params: { country: countryKey, page: 1, limit: 24 },
+        })
+        const liveUnis = unwrapEnvelope<University[]>(uniRes.data)
+        return {
+          destination: dest,
+          universities: Array.isArray(liveUnis) ? liveUnis.map(normalizeUniversity) : [],
         }
-        const universities = db.universities.filter((u) =>
-          u.country.toLowerCase().includes(countryKey.toLowerCase()),
-        )
-        return { destination: dest, universities }
-      } catch {
-        const dest = db.destinations.find((d) => d.slug === slug && d.isPublished)
-        if (!dest) throw new Error('Study destination not found')
-        const universities = db.universities.filter((u) =>
-          u.country.toLowerCase().includes(dest.country.split(' (')[0].toLowerCase()),
-        )
-        return { destination: dest, universities }
+      } catch (err) {
+        throw new Error(extract_message(err, 'Study destination not found'))
       }
     },
   })
@@ -122,24 +198,9 @@ export function useUniversities(filters?: { search?: string; country?: string })
           },
         })
         const list = unwrapEnvelope<University[]>(res.data)
-        return Array.isArray(list) ? list : []
-      } catch {
-        let items = [...db.universities]
-        if (filters?.country && filters.country !== 'ALL') {
-          items = items.filter((u) =>
-            u.country.toLowerCase().includes(filters.country!.toLowerCase()),
-          )
-        }
-        if (filters?.search?.trim()) {
-          const q = filters.search.toLowerCase()
-          items = items.filter(
-            (u) =>
-              u.name.toLowerCase().includes(q) ||
-              u.country.toLowerCase().includes(q) ||
-              u.programmes.some((p) => p.courseName.toLowerCase().includes(q)),
-          )
-        }
-        return items
+        return Array.isArray(list) ? list.map(normalizeUniversity) : []
+      } catch (err) {
+        throw new Error(extract_message(err, 'Failed to load universities'))
       }
     },
   })
@@ -150,12 +211,10 @@ export function useUniversity(id: string) {
     queryKey: publicKeys.university(id),
     queryFn: async (): Promise<University> => {
       try {
-        const res = await apiClient.get(`/public/universities/${id}`)
-        return unwrapEnvelope<University>(res.data)
-      } catch {
-        const uni = db.universities.find((u) => u.id === id)
-        if (!uni) throw new Error('University not found')
-        return uni
+        const res = await apiClient.get(`/public/universities/${encodeURIComponent(id)}`)
+        return normalizeUniversity(unwrapEnvelope<University>(res.data))
+      } catch (err) {
+        throw new Error(extract_message(err, 'University not found'))
       }
     },
   })
@@ -168,11 +227,9 @@ export function usePublicBlogs() {
       try {
         const res = await apiClient.get('/public/blogs', { params: { page: 1, limit: 20 } })
         const list = unwrapEnvelope<BlogPost[]>(res.data)
-        return Array.isArray(list) && list.length > 0
-          ? list
-          : db.blogs.filter((b) => b.status === 'APPROVED')
-      } catch {
-        return db.blogs.filter((b) => b.status === 'APPROVED')
+        return Array.isArray(list) ? list.map(normalizeBlogPost) : []
+      } catch (err) {
+        throw new Error(extract_message(err, 'Failed to load articles'))
       }
     },
   })
@@ -183,16 +240,11 @@ export function usePublicBlog(slug: string) {
     queryKey: publicKeys.blog(slug),
     queryFn: async (): Promise<BlogPost> => {
       try {
-        const res = await apiClient.get('/public/blogs', { params: { page: 1, limit: 100 } })
-        const list = unwrapEnvelope<BlogPost[]>(res.data)
-        const match = Array.isArray(list) ? list.find((b) => b.slug === slug || b.id === slug) : null
-        if (match) return match
-      } catch {
-        // fallback to mockDb
+        const res = await apiClient.get(`/public/blogs/${encodeURIComponent(slug)}`)
+        return normalizeBlogPost(unwrapEnvelope<BlogPost>(res.data))
+      } catch (err) {
+        throw new Error(extract_message(err, 'Article not found'))
       }
-      const post = db.blogs.find((b) => b.slug === slug && b.status === 'APPROVED')
-      if (!post) throw new Error('Article not found')
-      return post
     },
   })
 }
@@ -206,11 +258,9 @@ export function usePublicEvents() {
           params: { timeframe: 'upcoming' },
         })
         const list = unwrapEnvelope<EventItem[]>(res.data)
-        return Array.isArray(list) && list.length > 0
-          ? list
-          : db.events.filter((e) => e.isPublished)
-      } catch {
-        return db.events.filter((e) => e.isPublished)
+        return Array.isArray(list) ? list.map(normalizeEvent) : []
+      } catch (err) {
+        throw new Error(extract_message(err, 'Failed to load events'))
       }
     },
   })
@@ -221,18 +271,11 @@ export function usePublicEvent(id: string) {
     queryKey: publicKeys.event(id),
     queryFn: async (): Promise<EventItem> => {
       try {
-        const res = await apiClient.get('/public/events', {
-          params: { timeframe: 'all', page: 1, limit: 100 },
-        })
-        const list = unwrapEnvelope<EventItem[]>(res.data)
-        const match = Array.isArray(list) ? list.find((e) => e.id === id) : null
-        if (match) return match
-      } catch {
-        // fallback to mockDb
+        const res = await apiClient.get(`/public/events/${encodeURIComponent(id)}`)
+        return normalizeEvent(unwrapEnvelope<EventItem>(res.data))
+      } catch (err) {
+        throw new Error(extract_message(err, 'Event not found'))
       }
-      const evt = db.events.find((e) => e.id === id && e.isPublished)
-      if (!evt) throw new Error('Event not found')
-      return evt
     },
   })
 }
@@ -244,28 +287,43 @@ export function usePublicFaqs() {
       try {
         const res = await apiClient.get('/public/faqs')
         const list = unwrapEnvelope<FaqItem[]>(res.data)
-        return Array.isArray(list) && list.length > 0
-          ? list
-          : db.faqs.filter((f) => f.isPublished).sort((a, b) => a.sortOrder - b.sortOrder)
-      } catch {
-        return db.faqs
-          .filter((f) => f.isPublished)
-          .sort((a, b) => a.sortOrder - b.sortOrder)
+        return Array.isArray(list) ? list : []
+      } catch (err) {
+        throw new Error(extract_message(err, 'Failed to load FAQs'))
       }
     },
   })
 }
 
+const CMS_SECTION_TITLES: Record<CmsSection['sectionKey'], string> = {
+  home_hero: 'Home Hero Banner',
+  about_us: 'About Us Page',
+  contact_info: 'Official Contact Information',
+}
+
 export function useCmsSection(sectionKey: 'about_us' | 'home_hero' | 'contact_info') {
   return useQuery({
     queryKey: publicKeys.cms(sectionKey),
-    queryFn: async (): Promise<CmsSection | null> => {
+    queryFn: async (): Promise<CmsSection> => {
       try {
         const apiKey = sectionKey === 'home_hero' ? 'hero' : sectionKey
         const res = await apiClient.get(`/public/cms/${apiKey}`)
-        return unwrapEnvelope<CmsSection>(res.data)
-      } catch {
-        return db.cmsSections.find((s) => s.sectionKey === sectionKey) ?? null
+        const raw = unwrapEnvelope<
+          Omit<CmsSection, 'sectionKey' | 'title'> & {
+            sectionKey: CmsSection['sectionKey'] | 'hero'
+            title?: string | null
+          }
+        >(res.data)
+        const normalizedKey: CmsSection['sectionKey'] =
+          raw.sectionKey === 'hero' ? 'home_hero' : raw.sectionKey
+        return {
+          ...raw,
+          sectionKey: normalizedKey,
+          title: raw.title?.trim() || CMS_SECTION_TITLES[normalizedKey] || normalizedKey,
+          content: raw.content ?? {},
+        }
+      } catch (err) {
+        throw new Error(extract_message(err, 'Failed to load page content'))
       }
     },
   })
@@ -323,42 +381,7 @@ export function useSubmitEnquiry() {
         const data = unwrapEnvelope<{ referenceNumber: string; id: string }>(res.data)
         return { enquiry: data, duplicateDetected: false }
       } catch (err) {
-        if (!isNetworkOrServerUnavailable(err)) {
-          throw new Error(extractApiError(err, 'Failed to submit enquiry'))
-        }
-        const duplicate = db.enquiries.find(
-          (e) =>
-            e.email.toLowerCase() === payload.email.toLowerCase() &&
-            e.universityId === (payload.universityId ?? null) &&
-            e.leadStatus !== 'Closed',
-        )
-        const referenceNumber = generateReferenceNumber()
-        const newEnquiry = {
-          id: `enq-${Date.now()}`,
-          referenceNumber,
-          studentUserId: null,
-          fullName: payload.fullName,
-          email: payload.email,
-          phone: payload.phone,
-          countryCode: payload.countryCode,
-          destinationCountry: payload.destinationCountry,
-          universityId: payload.universityId ?? null,
-          universityName: payload.universityName ?? null,
-          programmeInterest: payload.programmeInterest,
-          studyLevel: payload.studyLevel,
-          intake: payload.intake ?? null,
-          message: payload.message,
-          source: payload.source,
-          leadStatus: 'New Lead' as const,
-          studentFacingStatus: 'Received — Pending Advisor Review',
-          registrationStatus: 'Not Invited' as const,
-          assignedRepId: null,
-          assignedRepName: null,
-          consentGiven: payload.consentGiven,
-          createdAt: new Date().toISOString(),
-        }
-        db.enquiries.unshift(newEnquiry)
-        return { enquiry: newEnquiry, duplicateDetected: Boolean(duplicate) }
+        throw new Error(extract_message(err, 'Failed to submit enquiry'))
       }
     },
     onSuccess: () => {
@@ -367,11 +390,19 @@ export function useSubmitEnquiry() {
   })
 }
 
+export interface AiDeepSearchCta {
+  label?: string
+  text?: string
+  url?: string
+  action?: string
+}
+
 export interface AiDeepSearchResult {
   sessionId?: string
   searchMode?: string
   summary: string
   disclaimer: string
+  cta?: AiDeepSearchCta | string | null
   universities: University[]
   destinations: StudyDestination[]
   programmes: { id: string; courseName: string; level?: string; tuition?: string | null; universityId?: string }[]
@@ -389,13 +420,11 @@ export function useAiDeepSearch() {
       country?: string
       sessionId?: string
     }): Promise<AiDeepSearchResult> => {
-      const effectiveQuery =
-        country && country !== 'ALL' && !query.toLowerCase().includes(country.toLowerCase())
-          ? `${query.trim()} in ${country}`
-          : query.trim()
+      const normalizedCountry = country && country !== 'ALL' ? country : undefined
       try {
         const res = await apiClient.post('/ai/deep-search', {
-          query: effectiveQuery,
+          query: query.trim(),
+          country: normalizedCountry,
           sessionId: sessionId || undefined,
         })
         const data = unwrapEnvelope<{
@@ -404,6 +433,7 @@ export function useAiDeepSearch() {
           answer?: string
           summary?: string
           disclaimer?: string
+          cta?: AiDeepSearchCta | string | null
           matches?: {
             destinations?: StudyDestination[]
             universities?: University[]
@@ -423,56 +453,36 @@ export function useAiDeepSearch() {
             lastSyncedAt?: string
           }[]
         }>(res.data)
+        const rawUniversities = Array.isArray(data.matches?.universities)
+          ? data.matches.universities
+          : Array.isArray(data.universities)
+            ? data.universities
+            : []
+        const rawDestinations = Array.isArray(data.matches?.destinations)
+          ? data.matches.destinations
+          : []
+        const rawProgrammes = Array.isArray(data.matches?.programmes)
+          ? data.matches.programmes
+          : []
+        const rawSources = Array.isArray(data.sources) ? data.sources : []
+
         return {
           sessionId: data.sessionId,
           searchMode: data.searchMode,
           summary: data.answer ?? data.summary ?? '',
-          disclaimer: data.disclaimer ?? db.settings.aiDisclaimerText,
-          universities: data.matches?.universities ?? data.universities ?? [],
-          destinations: data.matches?.destinations ?? [],
-          programmes: data.matches?.programmes ?? [],
-          sources: (data.sources ?? []).map((s) => ({
+          disclaimer: data.disclaimer ?? AI_DISCLAIMER_FALLBACK,
+          cta: data.cta ?? null,
+          universities: rawUniversities.map(normalizeUniversity),
+          destinations: rawDestinations.map(normalizeDestination),
+          programmes: rawProgrammes,
+          sources: rawSources.map((s) => ({
             title: s.title ?? s.url ?? 'FESHIA Source',
             url: s.url ?? '/destinations',
             retrievedAt: s.retrievedAt ?? s.lastSyncedAt ?? new Date().toISOString(),
           })),
         }
       } catch (err) {
-        if (!isNetworkOrServerUnavailable(err)) {
-          throw new Error(extractApiError(err, 'AI deep search failed'))
-        }
-        const q = query.toLowerCase()
-        const matched = db.universities.filter((u) => {
-          const matchesCountry =
-            !country ||
-            country === 'ALL' ||
-            u.country.toLowerCase().includes(country.toLowerCase())
-          const matchesText =
-            u.name.toLowerCase().includes(q) ||
-            u.country.toLowerCase().includes(q) ||
-            (u.overview ?? '').toLowerCase().includes(q) ||
-            u.programmes.some((p) => p.courseName.toLowerCase().includes(q))
-          return (
-            matchesCountry &&
-            (matchesText ||
-              q.split(' ').some((w) => w.length > 3 && u.country.toLowerCase().includes(w)))
-          )
-        })
-
-        const results = matched.length > 0 ? matched : db.universities.slice(0, 3)
-
-        return {
-          summary: `Based on cached institutional records and approved educational sources for "${query}", ${results.length} matching institutions were found. Key admission requirements typically include verified academic transcripts, English proficiency (IELTS/TOEFL or eligible WAEC waivers), and early financial/visa planning. Where exact tuition or deadlines are missing from public APIs, FESHIA marks them unavailable and recommends confirming with a consultant.`,
-          disclaimer: db.settings.aiDisclaimerText,
-          universities: results,
-          destinations: [],
-          programmes: [],
-          sources: results.map((u) => ({
-            title: `${u.name} — Official Portal & ${u.sources[0]?.provider ?? 'Directory'}`,
-            url: u.website ?? u.sources[0]?.sourceUrl ?? 'https://feshia.com',
-            retrievedAt: u.sources[0]?.lastSyncedAt ?? new Date().toISOString(),
-          })),
-        }
+        throw new Error(extract_message(err, 'AI deep search failed'))
       }
     },
   })
@@ -507,27 +517,8 @@ export function useAiChat() {
             url: s.url,
           })),
         }
-      } catch {
-        const q = message.toLowerCase()
-        const matchedUni = db.universities.find(
-          (u) =>
-            u.name.toLowerCase().includes(q) ||
-            u.country.toLowerCase().includes(q) ||
-            q.includes(u.country.split(' ')[0].toLowerCase()),
-        )
-        return {
-          reply: matchedUni
-            ? `Here is what our cached directory shows for ${matchedUni.name} (${matchedUni.country}): ${matchedUni.overview ?? 'Institutional overview available on the university page.'} Remember: AI guidance does not guarantee admission or visa approval.`
-            : `For "${message}", FESHIA supports destinations across the UK, USA, Canada, Germany, China, and Russia. Would you like to speak directly with a FESHIA advisor for personalized eligibility and scholarship guidance?`,
-          sources: matchedUni
-            ? [
-                {
-                  label: `${matchedUni.name} (${matchedUni.sources[0]?.provider ?? 'Directory'})`,
-                  url: matchedUni.website ?? 'https://feshia.com',
-                },
-              ]
-            : undefined,
-        }
+      } catch (err) {
+        throw new Error(extract_message(err, 'AI assistant is currently unavailable'))
       }
     },
   })

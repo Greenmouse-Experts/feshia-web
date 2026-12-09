@@ -7,9 +7,11 @@ import {
   useApplicationDetail,
   useUpdateApplicationStatus,
 } from '@/api/applicationsApi'
+import { extract_message } from '@/api/client'
 import type { ActivityType, ApplicationProcessingStatus } from '@/api/types'
 import { useAuth } from '@/store/authStore'
 import { PageLoader } from '@/components/layout/PageLoader'
+import { ErrorState } from '@/components/layout/ErrorState'
 import { StatusBadge } from '@/components/data-display/StatusBadge'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -47,7 +49,7 @@ const PROCESSING_STAGES: ApplicationProcessingStatus[] = [
 function ApplicationDetailPage() {
   const { id } = Route.useParams()
   const { user } = useAuth()
-  const { data, isLoading, isError } = useApplicationDetail(id)
+  const { data, isLoading, isError, error, refetch } = useApplicationDetail(id)
   const updateMutation = useUpdateApplicationStatus(id)
 
   const [status, setStatus] = useState<ApplicationProcessingStatus>('Handover Accepted')
@@ -68,12 +70,13 @@ function ApplicationDetailPage() {
   if (isLoading) return <PageLoader label="Loading application record..." />
   if (isError || !data) {
     return (
-      <div className="py-12 text-center">
-        <p className="font-semibold">Application record not found</p>
-        <Button asChild variant="outline" className="mt-4">
-          <Link to="/applications">Back to Applications</Link>
-        </Button>
-      </div>
+      <ErrorState
+        title="Unable to load application record"
+        error={error}
+        onRetry={() => refetch()}
+        backTo="/applications"
+        backLabel="Back to Applications"
+      />
     )
   }
 
@@ -92,7 +95,7 @@ function ApplicationDetailPage() {
       setStudentVisibleNote('')
       toast.success('Internal processing status updated')
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Failed to update status')
+      toast.error(extract_message(err, 'Failed to update status'))
     }
   }
 
@@ -109,8 +112,8 @@ function ApplicationDetailPage() {
       })
       setCommNotes('')
       toast.success('Communication logged')
-    } catch {
-      toast.error('Failed to log communication')
+    } catch (err) {
+      toast.error(extract_message(err, 'Failed to log communication'))
     }
   }
 

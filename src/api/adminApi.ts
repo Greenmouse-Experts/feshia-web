@@ -1,12 +1,15 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import {
-  apiClient,
-  extractApiError,
-  isNetworkOrServerUnavailable,
-  unwrapEnvelope,
-} from './client'
-import { db } from './mockDb'
-import type { AuditLog, SystemSettings, User, UserRole, UserStatus } from './types'
+import { apiClient, extract_message, unwrapEnvelope } from './client'
+import type {
+  AuditLog,
+  SyncProviderHealthItem,
+  SyncProviderStatus,
+  SyncRecentSourceItem,
+  SystemSettings,
+  User,
+  UserRole,
+  UserStatus,
+} from './types'
 
 export const adminKeys = {
   all: ['admin'] as const,
@@ -25,10 +28,7 @@ export function useAdminUsers() {
         const res = await apiClient.get('/admin/users')
         return unwrapEnvelope<User[]>(res.data)
       } catch (err) {
-        if (!isNetworkOrServerUnavailable(err)) {
-          throw new Error(extractApiError(err, 'Failed to load users'))
-        }
-        return [...db.users]
+        throw new Error(extract_message(err, 'Failed to load users'))
       }
     },
   })
@@ -56,23 +56,7 @@ export function useCreateAdminUser() {
         })
         return unwrapEnvelope<User>(res.data)
       } catch (err) {
-        if (!isNetworkOrServerUnavailable(err)) {
-          throw new Error(extractApiError(err, 'Failed to create user'))
-        }
-        if (db.users.some((u) => u.email.toLowerCase() === payload.email.toLowerCase())) {
-          throw new Error('A user with this email already exists.')
-        }
-        const user: User = {
-          id: `usr-${Date.now()}`,
-          name: payload.name,
-          email: payload.email,
-          phone: payload.phone,
-          role: payload.role,
-          status: 'ACTIVE',
-          createdAt: new Date().toISOString(),
-        }
-        db.users.unshift(user)
-        return user
+        throw new Error(extract_message(err, 'Failed to create user'))
       }
     },
     onSuccess: () => {
@@ -98,13 +82,7 @@ export function useToggleUserStatus() {
         })
         return unwrapEnvelope<User>(res.data)
       } catch (err) {
-        if (!isNetworkOrServerUnavailable(err)) {
-          throw new Error(extractApiError(err, 'Failed to update user status'))
-        }
-        const user = db.users.find((u) => u.id === userId)
-        if (!user) throw new Error('User not found')
-        user.status = nextStatus
-        return user
+        throw new Error(extract_message(err, 'Failed to update user status'))
       }
     },
     onSuccess: () => {
@@ -136,15 +114,7 @@ export function useUpdateAdminUser() {
         })
         return unwrapEnvelope<User>(res.data)
       } catch (err) {
-        if (!isNetworkOrServerUnavailable(err)) {
-          throw new Error(extractApiError(err, 'Failed to update user'))
-        }
-        const user = db.users.find((u) => u.id === userId)
-        if (!user) throw new Error('User not found')
-        user.name = name
-        user.phone = phone
-        user.role = role
-        return { ...user }
+        throw new Error(extract_message(err, 'Failed to update user'))
       }
     },
     onSuccess: () => {
@@ -162,12 +132,7 @@ export function useDeleteAdminUser() {
         const res = await apiClient.delete(`/admin/users/${userId}`)
         return unwrapEnvelope(res.data)
       } catch (err) {
-        if (!isNetworkOrServerUnavailable(err)) {
-          throw new Error(extractApiError(err, 'Failed to delete user'))
-        }
-        const idx = db.users.findIndex((u) => u.id === userId)
-        if (idx >= 0) db.users.splice(idx, 1)
-        return { deleted: true }
+        throw new Error(extract_message(err, 'Failed to delete user'))
       }
     },
     onSuccess: () => {
@@ -194,6 +159,7 @@ export function useAuditLogs(roleFilter = 'ALL', page = 1, search = '') {
       try {
         const res = await apiClient.get('/admin/audit-logs', {
           params: {
+            role: roleFilter !== 'ALL' ? roleFilter : undefined,
             search: search.trim() || undefined,
             page,
             limit: 25,
@@ -206,7 +172,7 @@ export function useAuditLogs(roleFilter = 'ALL', page = 1, search = '') {
             }
           >
         >(res.data)
-        const allItems: AuditLog[] = (Array.isArray(rawList) ? rawList : []).map((l) => ({
+        const items: AuditLog[] = (Array.isArray(rawList) ? rawList : []).map((l) => ({
           id: l.id ?? `aud-${Math.random()}`,
           actorId: l.actorId ?? l.actor?.id ?? '',
           actorName: l.actorName ?? l.actor?.name ?? 'System',
@@ -217,10 +183,6 @@ export function useAuditLogs(roleFilter = 'ALL', page = 1, search = '') {
           metadata: (l.metadata ?? {}) as Record<string, string>,
           createdAt: l.createdAt ?? new Date().toISOString(),
         }))
-        const items =
-          roleFilter !== 'ALL'
-            ? allItems.filter((l) => l.actorRole === roleFilter)
-            : allItems
         const meta = (res.data as { meta?: AuditLogsPageResult['meta'] })?.meta ?? {
           total: items.length,
           page,
@@ -228,24 +190,87 @@ export function useAuditLogs(roleFilter = 'ALL', page = 1, search = '') {
           totalPages: 1,
         }
         return { items, meta }
-      } catch {
-        const filtered = db.auditLogs.filter((l) => {
-          const matchesRole = roleFilter === 'ALL' || l.actorRole === roleFilter
-          const q = search.trim().toLowerCase()
-          const matchesSearch =
-            !q ||
-            l.action.toLowerCase().includes(q) ||
-            l.actorName.toLowerCase().includes(q) ||
-            l.entityType.toLowerCase().includes(q)
-          return matchesRole && matchesSearch
-        })
-        return {
-          items: filtered,
-          meta: { total: filtered.length, page: 1, limit: 25, totalPages: 1 },
-        }
+      } catch (err) {
+        throw new Error(extract_message(err, 'Failed to load audit logs'))
       }
     },
   })
+}
+
+interface RawSyncProvider {
+  provider?: string
+  status?: SyncProviderStatus
+  fetched?: number
+  upserted?: number
+  recordsCount?: number
+  lastRunAt?: string
+  lastSyncedAt?: string
+  lastSync?: string
+  durationMs?: number
+  rateLimited?: boolean
+  error?: string
+}
+
+interface RawSyncHealthBlock {
+  providers?: RawSyncProvider[]
+  lastSyncedAt?: string | null
+  totalUpserted?: number
+}
+
+interface RawSyncHealthResponse {
+  cachedUniversities?: number
+  lastSyncedAt?: string | null
+  providerHealth?: RawSyncHealthBlock
+  recentSources?: Array<Partial<SyncRecentSourceItem>>
+}
+
+function normalizeSyncHealthPayload(
+  syncRaw?: RawSyncHealthResponse,
+  fallbackHealth?: RawSyncHealthBlock,
+) {
+  const providers = syncRaw?.providerHealth?.providers ?? fallbackHealth?.providers ?? []
+  const lastSyncedAt =
+    syncRaw?.lastSyncedAt ??
+    syncRaw?.providerHealth?.lastSyncedAt ??
+    fallbackHealth?.lastSyncedAt ??
+    null
+
+  const syncHealth: SyncProviderHealthItem[] = providers.map((p) => ({
+    provider: p.provider ?? 'Directory Sync',
+    status: p.status ?? 'HEALTHY',
+    recordsCount: p.upserted ?? p.fetched ?? p.recordsCount ?? 0,
+    fetched: p.fetched,
+    upserted: p.upserted,
+    durationMs: p.durationMs,
+    rateLimited: p.rateLimited,
+    error: p.error,
+    lastSync: p.lastRunAt ?? p.lastSyncedAt ?? p.lastSync ?? lastSyncedAt ?? new Date().toISOString(),
+  }))
+
+  const recentSources: SyncRecentSourceItem[] = (syncRaw?.recentSources ?? [])
+    .filter((s): s is Partial<SyncRecentSourceItem> & { provider: string; sourceUrl: string } =>
+      Boolean(s.provider && s.sourceUrl),
+    )
+    .map((s, idx) => ({
+      id: s.id ?? `src-${idx}`,
+      universityId: s.universityId ?? '',
+      provider: s.provider,
+      sourceUrl: s.sourceUrl,
+      lastSyncedAt: s.lastSyncedAt ?? lastSyncedAt ?? new Date().toISOString(),
+    }))
+
+  const totalUpserted =
+    syncRaw?.providerHealth?.totalUpserted ??
+    fallbackHealth?.totalUpserted ??
+    syncHealth.reduce((sum, p) => sum + (p.upserted ?? p.recordsCount ?? 0), 0)
+
+  return {
+    cachedUniversities: syncRaw?.cachedUniversities ?? 0,
+    lastSyncedAt,
+    syncHealth,
+    recentSources,
+    totalUpserted,
+  }
 }
 
 export interface AdminReportsData {
@@ -260,6 +285,8 @@ export interface AdminReportsData {
   applicationsByStage: Record<string, number>
   cachedUniversities: number
   lastSyncedAt: string | null
+  syncHealth: SyncProviderHealthItem[]
+  recentSources: SyncRecentSourceItem[]
 }
 
 export function useAdminReports() {
@@ -289,10 +316,8 @@ export function useAdminReports() {
           total?: number
           byStage?: Record<string, number>
         }>(appsRes.data)
-        const syncData = unwrapEnvelope<{
-          cachedUniversities?: number
-          lastSyncedAt?: string | null
-        }>(syncRes.data)
+        const syncData = unwrapEnvelope<RawSyncHealthResponse>(syncRes.data)
+        const normalizedSync = normalizeSyncHealthPayload(syncData)
 
         return {
           totalEnquiries: convData?.totalEnquiries ?? leadsData?.total ?? 0,
@@ -304,34 +329,13 @@ export function useAdminReports() {
           bySource: leadsData?.bySource ?? {},
           applicationsTotal: appsData?.total ?? 0,
           applicationsByStage: appsData?.byStage ?? {},
-          cachedUniversities: syncData?.cachedUniversities ?? 0,
-          lastSyncedAt: syncData?.lastSyncedAt ?? null,
+          cachedUniversities: normalizedSync.cachedUniversities,
+          lastSyncedAt: normalizedSync.lastSyncedAt,
+          syncHealth: normalizedSync.syncHealth,
+          recentSources: normalizedSync.recentSources,
         }
-      } catch {
-        const byStatus: Record<string, number> = {}
-        const bySource: Record<string, number> = {}
-        db.enquiries.forEach((e) => {
-          byStatus[e.leadStatus] = (byStatus[e.leadStatus] ?? 0) + 1
-          bySource[e.source] = (bySource[e.source] ?? 0) + 1
-        })
-        const applicationsByStage: Record<string, number> = {}
-        db.applications.forEach((a) => {
-          applicationsByStage[a.processingStatus] =
-            (applicationsByStage[a.processingStatus] ?? 0) + 1
-        })
-        return {
-          totalEnquiries: db.enquiries.length,
-          invitationsSent: db.invitations.length,
-          invitationsUsed: db.invitations.filter((i) => i.status === 'USED').length,
-          registeredStudentsLinked: db.enquiries.filter((e) => Boolean(e.studentUserId)).length,
-          transferredApplications: db.transfers.length,
-          byStatus,
-          bySource,
-          applicationsTotal: db.applications.length,
-          applicationsByStage,
-          cachedUniversities: db.universities.length,
-          lastSyncedAt: db.settings.lastUniversitySyncAt,
-        }
+      } catch (err) {
+        throw new Error(extract_message(err, 'Failed to load admin reports'))
       }
     },
   })
@@ -341,7 +345,9 @@ export interface LiveAdminSettings {
   invitation_token_expiry_hours: number
   university_sync_countries: string[]
   cachedUniversities: number
+  totalUpserted: number
   syncHealth: SystemSettings['syncHealth']
+  recentSources: SyncRecentSourceItem[]
   lastUniversitySyncAt: string | null
 }
 
@@ -357,24 +363,11 @@ export function useSystemSettings() {
         const raw = unwrapEnvelope<{
           invitation_token_expiry_hours?: number
           university_sync_countries?: string[]
+          university_sync_health?: RawSyncHealthBlock
         }>(settingsRes.data)
-        const syncRaw = unwrapEnvelope<{
-          cachedUniversities?: number
-          lastSyncedAt?: string | null
-          recentSources?: Array<{
-            provider?: string
-            status?: 'HEALTHY' | 'DEGRADED'
-            recordsCount?: number
-            lastSync?: string
-            lastSyncedAt?: string
-          }>
-        }>(syncRes.data)
-        const syncHealth = (syncRaw?.recentSources ?? []).map((s) => ({
-          provider: s.provider ?? 'Directory Sync',
-          status: s.status ?? 'HEALTHY',
-          recordsCount: s.recordsCount ?? 0,
-          lastSync: s.lastSync ?? s.lastSyncedAt ?? new Date().toISOString(),
-        }))
+        const syncRaw = unwrapEnvelope<RawSyncHealthResponse>(syncRes.data)
+        const normalizedSync = normalizeSyncHealthPayload(syncRaw, raw?.university_sync_health)
+
         return {
           invitation_token_expiry_hours: raw?.invitation_token_expiry_hours ?? 72,
           university_sync_countries: raw?.university_sync_countries ?? [
@@ -385,25 +378,14 @@ export function useSystemSettings() {
             'China',
             'Russia',
           ],
-          cachedUniversities: syncRaw?.cachedUniversities ?? 0,
-          syncHealth,
-          lastUniversitySyncAt: syncRaw?.lastSyncedAt ?? null,
+          cachedUniversities: normalizedSync.cachedUniversities,
+          totalUpserted: normalizedSync.totalUpserted,
+          syncHealth: normalizedSync.syncHealth,
+          recentSources: normalizedSync.recentSources,
+          lastUniversitySyncAt: normalizedSync.lastSyncedAt,
         }
-      } catch {
-        return {
-          invitation_token_expiry_hours: db.settings.invitationExpiryHours,
-          university_sync_countries: [
-            'United Kingdom',
-            'United States',
-            'Canada',
-            'Germany',
-            'China',
-            'Russia',
-          ],
-          cachedUniversities: db.universities.length,
-          syncHealth: db.settings.syncHealth,
-          lastUniversitySyncAt: db.settings.lastUniversitySyncAt,
-        }
+      } catch (err) {
+        throw new Error(extract_message(err, 'Failed to load system settings'))
       }
     },
   })
@@ -422,11 +404,7 @@ export function useUpdateSystemSettings() {
         })
         return unwrapEnvelope(res.data)
       } catch (err) {
-        if (!isNetworkOrServerUnavailable(err)) {
-          throw new Error(extractApiError(err, 'Failed to update settings'))
-        }
-        db.settings.invitationExpiryHours = payload.invitation_token_expiry_hours
-        return payload
+        throw new Error(extract_message(err, 'Failed to update settings'))
       }
     },
     onSuccess: () => {
@@ -443,10 +421,7 @@ export function useTriggerUniversitySync() {
         const res = await apiClient.post('/admin/universities/sync', { countries })
         return unwrapEnvelope(res.data)
       } catch (err) {
-        if (!isNetworkOrServerUnavailable(err)) {
-          throw new Error(extractApiError(err, 'University sync failed'))
-        }
-        return { synced: true, countries }
+        throw new Error(extract_message(err, 'University sync failed'))
       }
     },
     onSuccess: () => {
@@ -473,10 +448,7 @@ export function useReindexEmbeddings() {
         })
         return unwrapEnvelope(res.data)
       } catch (err) {
-        if (!isNetworkOrServerUnavailable(err)) {
-          throw new Error(extractApiError(err, 'Reindex embeddings failed'))
-        }
-        return { reindexed: true }
+        throw new Error(extract_message(err, 'Reindex embeddings failed'))
       }
     },
   })

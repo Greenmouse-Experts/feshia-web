@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Eye, Send } from 'lucide-react'
 import { toast } from 'sonner'
+import { extract_message } from '@/api/client'
 import type { Enquiry, RegistrationInvitation } from '@/api/types'
 import { useSendProspectEmail } from '@/api/crmApi'
 import { useAuth } from '@/store/authStore'
@@ -79,7 +80,7 @@ FESHIA — Student Advisory Team`
       toast.success('Email sent with personalized registration invitation!')
       onOpenChange(false)
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Failed to send email')
+      toast.error(extract_message(err, 'Failed to send email'))
     }
   }
 

@@ -1,10 +1,11 @@
 import { Outlet, createFileRoute } from '@tanstack/react-router'
-import { Bell, LayoutDashboard, UserCog } from 'lucide-react'
+import { Bell, CalendarClock, LayoutDashboard, UserCog } from 'lucide-react'
 import { DashboardShell, type SidebarNavItem } from '@/components/layout/DashboardShell'
 import { RoleGuard } from '@/components/layout/RoleGuard'
 
 const NAV_ITEMS: SidebarNavItem[] = [
   { to: '/crm', label: 'Lead Queue', icon: LayoutDashboard, exact: true },
+  { to: '/crm/appointments', label: 'Appointments', icon: CalendarClock },
   { to: '/crm/notifications', label: 'Notifications', icon: Bell },
   { to: '/crm/profile', label: 'Profile Settings', icon: UserCog },
 ]

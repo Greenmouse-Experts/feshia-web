@@ -43,6 +43,7 @@ import { Route as CmsNotificationsRouteImport } from './routes/cms/notifications
 import { Route as CmsProfileRouteImport } from './routes/cms/profile'
 import { Route as CmsSectionsRouteImport } from './routes/cms/sections'
 import { Route as CrmIndexRouteImport } from './routes/crm/index'
+import { Route as CrmAppointmentsRouteImport } from './routes/crm/appointments'
 import { Route as CrmNotificationsRouteImport } from './routes/crm/notifications'
 import { Route as CrmProfileRouteImport } from './routes/crm/profile'
 import { Route as StudentIndexRouteImport } from './routes/student/index'
@@ -232,6 +233,11 @@ const CrmIndexRoute = CrmIndexRouteImport.update({
   path: '/',
   getParentRoute: () => CrmRouteRoute,
 } as any)
+const CrmAppointmentsRoute = CrmAppointmentsRouteImport.update({
+  id: '/appointments',
+  path: '/appointments',
+  getParentRoute: () => CrmRouteRoute,
+} as any)
 const CrmNotificationsRoute = CrmNotificationsRouteImport.update({
   id: '/notifications',
   path: '/notifications',
@@ -353,6 +359,7 @@ export interface FileRoutesByFullPath {
   '/cms/notifications': typeof CmsNotificationsRoute
   '/cms/profile': typeof CmsProfileRoute
   '/cms/sections': typeof CmsSectionsRoute
+  '/crm/appointments': typeof CrmAppointmentsRoute
   '/crm/notifications': typeof CrmNotificationsRoute
   '/crm/profile': typeof CrmProfileRoute
   '/student/appointments': typeof StudentAppointmentsRoute
@@ -400,6 +407,7 @@ export interface FileRoutesByTo {
   '/cms/notifications': typeof CmsNotificationsRoute
   '/cms/profile': typeof CmsProfileRoute
   '/cms/sections': typeof CmsSectionsRoute
+  '/crm/appointments': typeof CrmAppointmentsRoute
   '/crm/notifications': typeof CrmNotificationsRoute
   '/crm/profile': typeof CrmProfileRoute
   '/student/appointments': typeof StudentAppointmentsRoute
@@ -455,6 +463,7 @@ export interface FileRoutesById {
   '/cms/notifications': typeof CmsNotificationsRoute
   '/cms/profile': typeof CmsProfileRoute
   '/cms/sections': typeof CmsSectionsRoute
+  '/crm/appointments': typeof CrmAppointmentsRoute
   '/crm/notifications': typeof CrmNotificationsRoute
   '/crm/profile': typeof CrmProfileRoute
   '/student/appointments': typeof StudentAppointmentsRoute
@@ -511,6 +520,7 @@ export interface FileRouteTypes {
     | '/cms/notifications'
     | '/cms/profile'
     | '/cms/sections'
+    | '/crm/appointments'
     | '/crm/notifications'
     | '/crm/profile'
     | '/student/appointments'
@@ -558,6 +568,7 @@ export interface FileRouteTypes {
     | '/cms/notifications'
     | '/cms/profile'
     | '/cms/sections'
+    | '/crm/appointments'
     | '/crm/notifications'
     | '/crm/profile'
     | '/student/appointments'
@@ -612,6 +623,7 @@ export interface FileRouteTypes {
     | '/cms/notifications'
     | '/cms/profile'
     | '/cms/sections'
+    | '/crm/appointments'
     | '/crm/notifications'
     | '/crm/profile'
     | '/student/appointments'
@@ -887,6 +899,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CrmIndexRouteImport
       parentRoute: typeof CrmRouteRoute
     }
+    '/crm/appointments': {
+      id: '/crm/appointments'
+      path: '/appointments'
+      fullPath: '/crm/appointments'
+      preLoaderRoute: typeof CrmAppointmentsRouteImport
+      parentRoute: typeof CrmRouteRoute
+    }
     '/crm/notifications': {
       id: '/crm/notifications'
       path: '/notifications'
@@ -1096,6 +1115,7 @@ const CmsRouteRouteWithChildren = CmsRouteRoute._addFileChildren(
 )
 
 interface CrmRouteRouteChildren {
+  CrmAppointmentsRoute: typeof CrmAppointmentsRoute
   CrmNotificationsRoute: typeof CrmNotificationsRoute
   CrmProfileRoute: typeof CrmProfileRoute
   CrmIndexRoute: typeof CrmIndexRoute
@@ -1103,6 +1123,7 @@ interface CrmRouteRouteChildren {
 }
 
 const CrmRouteRouteChildren: CrmRouteRouteChildren = {
+  CrmAppointmentsRoute: CrmAppointmentsRoute,
   CrmNotificationsRoute: CrmNotificationsRoute,
   CrmProfileRoute: CrmProfileRoute,
   CrmIndexRoute: CrmIndexRoute,

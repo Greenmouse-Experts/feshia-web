@@ -5,7 +5,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { ArrowRight, GraduationCap, KeyRound } from 'lucide-react'
 import { toast } from 'sonner'
 import { getDashboardRouteForRole, useLogin } from '@/api/authApi'
-import { mockUsers } from '@/api/mockDb'
+import { extract_message } from '@/api/client'
 import { useAuth } from '@/store/authStore'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
@@ -49,7 +49,7 @@ function LoginPage() {
       toast.success(`Welcome back, ${user.name}`)
       navigate({ to: getDashboardRouteForRole(user.role) })
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Login failed')
+      toast.error(extract_message(err, 'Login failed'))
     }
   }
 
@@ -58,8 +58,6 @@ function LoginPage() {
     form.setValue('password', password)
     await handleLogin({ email, password })
   }
-
-  const studentDemo = mockUsers.find((u) => u.role === 'REGISTERED_STUDENT')
 
   return (
     <div className="relative z-10 flex flex-1 flex-col items-center justify-center gap-6 px-4 py-12">
@@ -111,7 +109,7 @@ function LoginPage() {
                 </Link>
                 <Link
                   to="/auth/register"
-                  search={{ token: 'fsh-inv-daniel-2026' }}
+                  search={{ token: '' }}
                   className="text-muted-foreground hover:text-foreground"
                 >
                   Have an invitation link?
@@ -152,26 +150,6 @@ function LoginPage() {
                 </Badge>
               </button>
             ))}
-
-            {studentDemo && (
-              <button
-                type="button"
-                onClick={() => {
-                  login(studentDemo)
-                  toast.success(`Signed in as ${studentDemo.name} (Student Demo)`)
-                  navigate({ to: '/student' })
-                }}
-                className="flex w-full items-center justify-between rounded-lg border border-white/10 bg-white/5 px-3.5 py-2.5 text-left transition-colors hover:bg-white/10 cursor-pointer"
-              >
-                <div>
-                  <p className="text-sm font-semibold text-white">{studentDemo.name}</p>
-                  <p className="text-xs text-slate-300">{studentDemo.email} (Demo Preview)</p>
-                </div>
-                <Badge variant="accent" className="bg-pink-500/20 text-pink-200 border-transparent">
-                  {studentDemo.role}
-                </Badge>
-              </button>
-            )}
           </CardContent>
         </Card>
       </div>

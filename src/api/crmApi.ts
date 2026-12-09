@@ -1,13 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import {
-  apiClient,
-  extractApiError,
-  isNetworkOrServerUnavailable,
-  unwrapEnvelope,
-} from './client'
-import { db } from './mockDb'
+import { apiClient, extract_message, unwrapEnvelope } from './client'
 import type {
   ActivityType,
+  Appointment,
+  AppointmentStatus,
   EmailRecord,
   Enquiry,
   LeadActivity,
@@ -24,6 +20,12 @@ export const crmKeys = {
     ['crm', 'leads', filters] as const,
   lead: (id: string) => ['crm', 'lead', id] as const,
   appAdmins: ['crm', 'app-admins'] as const,
+  appointments: (filters?: {
+    page?: number
+    limit?: number
+    search?: string
+    status?: string
+  }) => ['crm', 'appointments', filters] as const,
 }
 
 const LEAD_STATUS_TO_API: Record<string, string> = {
@@ -47,6 +49,17 @@ const LEAD_STATUS_FROM_API: Record<string, LeadStatus> = {
   TRANSFERRED: 'Transferred to Application Admin',
   UNQUALIFIED: 'Not Interested',
   CLOSED: 'Closed',
+}
+
+const LEAD_SOURCE_TO_API: Record<string, string> = {
+  UNIVERSITY_KNOW_MORE: 'UNIVERSITY_PAGE',
+  TALK_TO_CONSULTANT: 'WEBSITE',
+  CONTACT_US: 'WEBSITE',
+}
+
+function toApiLeadSource(source?: string): string | undefined {
+  if (!source || source === 'ALL') return undefined
+  return LEAD_SOURCE_TO_API[source] ?? source
 }
 
 function toApiLeadStatus(status: string): string | undefined {
@@ -96,20 +109,8 @@ export function useCrmStats() {
             0,
           registered: raw.registered ?? raw.registeredStudents ?? 0,
         }
-      } catch {
-        const total = db.enquiries.length
-        const newLeads = db.enquiries.filter((e) => e.leadStatus === 'New Lead').length
-        const contacted = db.enquiries.filter((e) =>
-          ['Contacted', 'Contact Attempted', 'Awaiting Response'].includes(e.leadStatus),
-        ).length
-        const qualified = db.enquiries.filter((e) => e.leadStatus === 'Qualified').length
-        const transferred = db.enquiries.filter(
-          (e) => e.leadStatus === 'Transferred to Application Admin',
-        ).length
-        const registered = db.enquiries.filter(
-          (e) => e.registrationStatus === 'Registered',
-        ).length
-        return { total, newLeads, contacted, qualified, transferred, registered }
+      } catch (err) {
+        throw new Error(extract_message(err, 'Failed to load CRM stats'))
       }
     },
   })
@@ -124,41 +125,15 @@ export function useCrmLeads(filters?: { search?: string; status?: string; source
           params: {
             search: filters?.search?.trim() || undefined,
             status: toApiLeadStatus(filters?.status ?? 'ALL'),
+            source: toApiLeadSource(filters?.source),
             page: 1,
             limit: 50,
           },
         })
         const list = unwrapEnvelope<Enquiry[]>(res.data)
-        const normalized = (Array.isArray(list) ? list : []).map(normalizeLead)
-        if (filters?.source && filters.source !== 'ALL') {
-          return normalized.filter(
-            (e) =>
-              e.source === filters.source ||
-              (filters.source === 'UNIVERSITY_KNOW_MORE' &&
-                (e.source as string) === 'UNIVERSITY_PAGE') ||
-              (filters.source === 'TALK_TO_CONSULTANT' && (e.source as string) === 'WEBSITE'),
-          )
-        }
-        return normalized
-      } catch {
-        let items = [...db.enquiries]
-        if (filters?.status && filters.status !== 'ALL') {
-          items = items.filter((e) => e.leadStatus === filters.status)
-        }
-        if (filters?.source && filters.source !== 'ALL') {
-          items = items.filter((e) => e.source === filters.source)
-        }
-        if (filters?.search?.trim()) {
-          const q = filters.search.toLowerCase()
-          items = items.filter(
-            (e) =>
-              e.fullName.toLowerCase().includes(q) ||
-              e.email.toLowerCase().includes(q) ||
-              e.phone.includes(q) ||
-              e.referenceNumber.toLowerCase().includes(q),
-          )
-        }
-        return items
+        return (Array.isArray(list) ? list : []).map(normalizeLead)
+      } catch (err) {
+        throw new Error(extract_message(err, 'Failed to load leads'))
       }
     },
   })
@@ -182,16 +157,8 @@ export function useCrmLeadDetail(id: string) {
           ...payload,
           lead: normalizeLead(payload.lead),
         }
-      } catch {
-        const lead = db.enquiries.find((e) => e.id === id)
-        if (!lead) throw new Error('Lead not found')
-        const activities = db.activities
-          .filter((a) => a.enquiryId === id)
-          .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
-        const emails = db.emails.filter((m) => m.enquiryId === id)
-        const invitation = db.invitations.find((inv) => inv.enquiryId === id) ?? null
-        const transfer = db.transfers.find((t) => t.enquiryId === id) ?? null
-        return { lead, activities, emails, invitation, transfer }
+      } catch (err) {
+        throw new Error(extract_message(err, 'Failed to load lead details'))
       }
     },
   })
@@ -202,20 +169,123 @@ export function useApplicationAdmins() {
     queryKey: crmKeys.appAdmins,
     queryFn: async (): Promise<User[]> => {
       try {
-        const res = await apiClient.get('/admin/users', {
-          params: { role: 'APPLICATION_ADMIN' },
-        })
-        const list = unwrapEnvelope<User[]>(res.data)
+        const res = await apiClient.get('/crm/application-admins')
+        const list = unwrapEnvelope<Array<Partial<User> & { id: string; name: string; email: string }>>(
+          res.data,
+        )
         return Array.isArray(list)
-          ? list.filter((u) => u.role === 'APPLICATION_ADMIN' && (u.status ?? 'ACTIVE') === 'ACTIVE')
+          ? list.map((u) => ({
+              id: u.id,
+              name: u.name,
+              email: u.email,
+              phone: u.phone,
+              role: (u.role ?? 'APPLICATION_ADMIN') as User['role'],
+              status: u.status ?? 'ACTIVE',
+            }))
           : []
       } catch (err) {
-        if (!isNetworkOrServerUnavailable(err)) {
-          // CUSTOMER_REP receives 403 from /admin/users on live backend; avoid returning fake mock UUIDs
-          return []
-        }
-        return db.users.filter((u) => u.role === 'APPLICATION_ADMIN' && u.status === 'ACTIVE')
+        throw new Error(extract_message(err, 'Failed to load application admins'))
       }
+    },
+  })
+}
+
+export interface CrmAppointmentsPageResult {
+  items: Appointment[]
+  meta: {
+    total: number
+    page: number
+    limit: number
+    totalPages: number
+  }
+}
+
+function normalizeAppointment(raw: Partial<Appointment>): Appointment {
+  return {
+    id: raw.id ?? '',
+    studentId: raw.studentId ?? raw.student?.id ?? '',
+    studentName: raw.studentName ?? raw.student?.name ?? raw.student?.email ?? 'Student',
+    student: raw.student ?? null,
+    adminId: raw.adminId ?? raw.admin?.id ?? null,
+    adminName: raw.adminName ?? raw.admin?.name ?? null,
+    admin: raw.admin ?? null,
+    scheduledAt: raw.scheduledAt ?? new Date().toISOString(),
+    type: raw.type ?? 'Initial Consultation',
+    notes: raw.notes ?? '',
+    status: (raw.status ?? 'PENDING') as AppointmentStatus,
+    createdAt: raw.createdAt,
+    updatedAt: raw.updatedAt,
+  }
+}
+
+export function useCrmAppointments(filters?: {
+  page?: number
+  limit?: number
+  search?: string
+  status?: string
+}) {
+  const page = filters?.page ?? 1
+  const limit = filters?.limit ?? 20
+  return useQuery({
+    queryKey: crmKeys.appointments(filters),
+    queryFn: async (): Promise<CrmAppointmentsPageResult> => {
+      try {
+        const res = await apiClient.get('/crm/appointments', {
+          params: {
+            page,
+            limit,
+            search: filters?.search?.trim() || undefined,
+            status: filters?.status && filters.status !== 'ALL' ? filters.status : undefined,
+          },
+        })
+        const rawList = unwrapEnvelope<Array<Partial<Appointment>>>(res.data)
+        const items = (Array.isArray(rawList) ? rawList : []).map(normalizeAppointment)
+        const meta = (res.data as { meta?: CrmAppointmentsPageResult['meta'] })?.meta ?? {
+          total: items.length,
+          page,
+          limit,
+          totalPages: 1,
+        }
+        return { items, meta }
+      } catch (err) {
+        throw new Error(extract_message(err, 'Failed to load appointments'))
+      }
+    },
+  })
+}
+
+export function useUpdateCrmAppointment() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async ({
+      appointmentId,
+      status,
+      scheduledAt,
+      adminId,
+      notes,
+    }: {
+      appointmentId: string
+      status?: AppointmentStatus
+      scheduledAt?: string
+      adminId?: string
+      notes?: string
+    }) => {
+      try {
+        const body: Record<string, string> = {}
+        if (status) body.status = status
+        if (scheduledAt) body.scheduledAt = scheduledAt
+        if (adminId) body.adminId = adminId
+        if (notes !== undefined) body.notes = notes
+        const res = await apiClient.patch(`/crm/appointments/${appointmentId}`, body)
+        return normalizeAppointment(unwrapEnvelope<Partial<Appointment>>(res.data))
+      } catch (err) {
+        throw new Error(extract_message(err, 'Failed to update appointment'))
+      }
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['crm', 'appointments'] })
+      queryClient.invalidateQueries({ queryKey: ['student', 'appointments'] })
+      queryClient.invalidateQueries({ queryKey: ['student', 'appointment-slots'] })
     },
   })
 }
@@ -225,12 +295,10 @@ export function useUpdateLeadStatus(leadId: string) {
   return useMutation({
     mutationFn: async ({
       leadStatus,
-      adminId,
-      adminName,
     }: {
       leadStatus: LeadStatus
-      adminId: string
-      adminName: string
+      adminId?: string
+      adminName?: string
     }) => {
       try {
         const res = await apiClient.patch(`/crm/leads/${leadId}`, {
@@ -238,35 +306,7 @@ export function useUpdateLeadStatus(leadId: string) {
         })
         return normalizeLead(unwrapEnvelope<Enquiry>(res.data))
       } catch (err) {
-        if (!isNetworkOrServerUnavailable(err)) {
-          throw new Error(extractApiError(err, 'Failed to update lead status'))
-        }
-        const lead = db.enquiries.find((e) => e.id === leadId)
-        if (!lead) throw new Error('Lead not found')
-        if (lead.leadStatus === 'Transferred to Application Admin') {
-          throw new Error('Transferred records are owned by Application Admin.')
-        }
-        lead.leadStatus = leadStatus
-        lead.studentFacingStatus =
-          leadStatus === 'Qualified'
-            ? 'Qualified for Application Support'
-            : leadStatus === 'Contacted'
-              ? 'Advisor Contacted'
-              : leadStatus
-
-        db.activities.unshift({
-          id: `act-${Date.now()}`,
-          enquiryId: leadId,
-          adminId,
-          adminName,
-          studentId: null,
-          type: 'STATUS_CHANGE',
-          notes: `Status updated to ${leadStatus}`,
-          isInternal: true,
-          followUpAt: null,
-          createdAt: new Date().toISOString(),
-        })
-        return lead
+        throw new Error(extract_message(err, 'Failed to update lead status'))
       }
     },
     onSuccess: () => {
@@ -283,8 +323,8 @@ export function useAddLeadActivity(leadId: string) {
       notes: string
       isInternal: boolean
       followUpAt?: string | null
-      adminId: string
-      adminName: string
+      adminId?: string
+      adminName?: string
     }) => {
       try {
         const res = await apiClient.post(`/crm/leads/${leadId}/activities`, {
@@ -295,23 +335,7 @@ export function useAddLeadActivity(leadId: string) {
         })
         return unwrapEnvelope<LeadActivity>(res.data)
       } catch (err) {
-        if (!isNetworkOrServerUnavailable(err)) {
-          throw new Error(extractApiError(err, 'Failed to log activity'))
-        }
-        const activity = {
-          id: `act-${Date.now()}`,
-          enquiryId: leadId,
-          adminId: payload.adminId,
-          adminName: payload.adminName,
-          studentId: null,
-          type: payload.type,
-          notes: payload.notes,
-          isInternal: payload.isInternal,
-          followUpAt: payload.followUpAt ?? null,
-          createdAt: new Date().toISOString(),
-        }
-        db.activities.unshift(activity)
-        return activity
+        throw new Error(extract_message(err, 'Failed to log activity'))
       }
     },
     onSuccess: () => {
@@ -326,8 +350,8 @@ export function useSendProspectEmail(leadId: string) {
     mutationFn: async (payload: {
       subject: string
       body: string
-      senderId: string
-      senderName: string
+      senderId?: string
+      senderName?: string
     }) => {
       try {
         const res = await apiClient.post(`/crm/leads/${leadId}/send-email`, {
@@ -337,58 +361,7 @@ export function useSendProspectEmail(leadId: string) {
         })
         return unwrapEnvelope(res.data)
       } catch (err) {
-        if (!isNetworkOrServerUnavailable(err)) {
-          throw new Error(extractApiError(err, 'Failed to send email'))
-        }
-        const lead = db.enquiries.find((e) => e.id === leadId)
-        if (!lead) throw new Error('Lead not found')
-
-        let inv = db.invitations.find((i) => i.enquiryId === leadId && i.status === 'SENT')
-        if (!inv) {
-          const token = `fsh-inv-${lead.referenceNumber.toLowerCase()}-${Math.random().toString(36).slice(2, 7)}`
-          inv = {
-            id: `inv-${Date.now()}`,
-            enquiryId: leadId,
-            token,
-            expiresAt: new Date(
-              Date.now() + db.settings.invitationExpiryHours * 3600 * 1000,
-            ).toISOString(),
-            usedAt: null,
-            status: 'SENT',
-            createdAt: new Date().toISOString(),
-          }
-          db.invitations.unshift(inv)
-        }
-        if (lead.registrationStatus !== 'Registered') {
-          lead.registrationStatus = 'Invitation Sent'
-        }
-
-        const emailRecord = {
-          id: `eml-${Date.now()}`,
-          enquiryId: leadId,
-          senderId: payload.senderId,
-          senderName: payload.senderName,
-          recipientEmail: lead.email,
-          subject: payload.subject,
-          body: payload.body,
-          deliveryStatus: 'DELIVERED' as const,
-          sentAt: new Date().toISOString(),
-        }
-        db.emails.unshift(emailRecord)
-        db.activities.unshift({
-          id: `act-${Date.now()}`,
-          enquiryId: leadId,
-          adminId: payload.senderId,
-          adminName: payload.senderName,
-          studentId: null,
-          type: 'EMAIL',
-          notes: `Sent branded email "${payload.subject}" with registration link.`,
-          isInternal: false,
-          followUpAt: null,
-          createdAt: new Date().toISOString(),
-        })
-
-        return { emailRecord, invitation: inv }
+        throw new Error(extract_message(err, 'Failed to send email'))
       }
     },
     onSuccess: () => {
@@ -405,29 +378,7 @@ export function useRegenerateInvitation(leadId: string) {
         const res = await apiClient.post(`/crm/leads/${leadId}/invitations/regenerate`)
         return unwrapEnvelope(res.data)
       } catch (err) {
-        if (!isNetworkOrServerUnavailable(err)) {
-          throw new Error(extractApiError(err, 'Failed to regenerate invitation'))
-        }
-        const lead = db.enquiries.find((e) => e.id === leadId)
-        if (!lead) throw new Error('Lead not found')
-        db.invitations.forEach((i) => {
-          if (i.enquiryId === leadId && i.status === 'SENT') i.status = 'EXPIRED'
-        })
-        const token = `fsh-inv-${lead.referenceNumber.toLowerCase()}-${Math.random().toString(36).slice(2, 7)}`
-        const inv = {
-          id: `inv-${Date.now()}`,
-          enquiryId: leadId,
-          token,
-          expiresAt: new Date(
-            Date.now() + db.settings.invitationExpiryHours * 3600 * 1000,
-          ).toISOString(),
-          usedAt: null,
-          status: 'SENT' as const,
-          createdAt: new Date().toISOString(),
-        }
-        db.invitations.unshift(inv)
-        lead.registrationStatus = 'Invitation Sent'
-        return inv
+        throw new Error(extract_message(err, 'Failed to regenerate invitation'))
       }
     },
     onSuccess: () => {
@@ -442,8 +393,8 @@ export function useTransferLead(leadId: string) {
     mutationFn: async (payload: {
       toAppAdminId: string
       handoverNotes: string
-      fromRepId: string
-      fromRepName: string
+      fromRepId?: string
+      fromRepName?: string
     }) => {
       try {
         const res = await apiClient.post(`/crm/leads/${leadId}/transfer`, {
@@ -452,35 +403,7 @@ export function useTransferLead(leadId: string) {
         })
         return unwrapEnvelope<ProspectTransfer>(res.data)
       } catch (err) {
-        if (!isNetworkOrServerUnavailable(err)) {
-          throw new Error(extractApiError(err, 'Failed to transfer lead'))
-        }
-        const lead = db.enquiries.find((e) => e.id === leadId)
-        if (!lead) throw new Error('Lead not found')
-        if (lead.leadStatus !== 'Qualified') {
-          throw new Error('Only Qualified prospects can be transferred to Application Admin.')
-        }
-        const targetAdmin = db.users.find((u) => u.id === payload.toAppAdminId)
-        if (!targetAdmin) throw new Error('Target Application Admin not found')
-
-        lead.leadStatus = 'Transferred to Application Admin'
-        lead.studentFacingStatus = 'Transferred to Application Team'
-
-        const transfer = {
-          id: `trf-${Date.now()}`,
-          enquiryId: leadId,
-          fromRepId: payload.fromRepId,
-          fromRepName: payload.fromRepName,
-          toAppAdminId: targetAdmin.id,
-          toAppAdminName: targetAdmin.name,
-          handoverNotes: payload.handoverNotes,
-          status: 'PENDING' as const,
-          acceptedAt: null,
-          createdAt: new Date().toISOString(),
-        }
-        db.transfers.unshift(transfer)
-
-        return transfer
+        throw new Error(extract_message(err, 'Failed to transfer lead'))
       }
     },
     onSuccess: () => {

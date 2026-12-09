@@ -9,10 +9,12 @@ import {
   useToggleUserStatus,
   useUpdateAdminUser,
 } from '@/api/adminApi'
+import { extract_message } from '@/api/client'
 import type { User, UserRole, UserStatus } from '@/api/types'
 import { useAuth } from '@/store/authStore'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { PageLoader } from '@/components/layout/PageLoader'
+import { ErrorState } from '@/components/layout/ErrorState'
 import { StatusBadge } from '@/components/data-display/StatusBadge'
 import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -47,7 +49,7 @@ export const Route = createFileRoute('/admin/users')({
 
 function AdminUsersPage() {
   const { user: actor } = useAuth()
-  const { data: users, isLoading } = useAdminUsers()
+  const { data: users, isLoading, isError, error, refetch } = useAdminUsers()
   const createMutation = useCreateAdminUser()
   const updateMutation = useUpdateAdminUser()
   const deleteMutation = useDeleteAdminUser()
@@ -55,6 +57,7 @@ function AdminUsersPage() {
 
   const [search, setSearch] = useState('')
   const [roleFilter, setRoleFilter] = useState('ALL')
+  const [statusFilter, setStatusFilter] = useState<'ALL' | UserStatus>('ALL')
   const [open, setOpen] = useState(false)
   const [editing, setEditing] = useState<User | null>(null)
   const [name, setName] = useState('')
@@ -64,13 +67,30 @@ function AdminUsersPage() {
   const [role, setRole] = useState<UserRole>('CUSTOMER_REP')
 
   if (isLoading) return <PageLoader label="Loading users..." />
+  if (isError) {
+    return (
+      <div className="space-y-6">
+        <PageHeader
+          title="User & Role Management (RBAC)"
+          description="Create, edit, activate, deactivate, suspend, or delete platform accounts and assign RBAC roles."
+        />
+        <ErrorState
+          title="Failed to load users"
+          error={error}
+          onRetry={() => refetch()}
+        />
+      </div>
+    )
+  }
 
   const filteredUsers = (users ?? []).filter((u) => {
     const matchesRole = roleFilter === 'ALL' || u.role === roleFilter
+    const currentStatus = u.status ?? 'ACTIVE'
+    const matchesStatus = statusFilter === 'ALL' || currentStatus === statusFilter
     const q = search.trim().toLowerCase()
     const matchesSearch =
       !q || u.name.toLowerCase().includes(q) || u.email.toLowerCase().includes(q)
-    return matchesRole && matchesSearch
+    return matchesRole && matchesStatus && matchesSearch
   })
 
   const openCreate = () => {
@@ -123,7 +143,7 @@ function AdminUsersPage() {
       setPassword('')
       setOpen(false)
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Failed to save user')
+      toast.error(extract_message(err, 'Failed to save user'))
     }
   }
 
@@ -131,7 +151,7 @@ function AdminUsersPage() {
     <div className="space-y-6">
       <PageHeader
         title="User & Role Management (RBAC)"
-        description="Create, edit, deactivate, or delete platform accounts and assign RBAC roles."
+        description="Create, edit, activate, deactivate, suspend, or delete platform accounts and assign RBAC roles."
         actions={
           <Button variant="accent" onClick={openCreate}>
             <UserPlus className="h-4 w-4" />
@@ -150,7 +170,7 @@ function AdminUsersPage() {
             className="pl-9"
           />
         </div>
-        <div className="w-full sm:w-56">
+        <div className="w-full sm:w-52">
           <Select value={roleFilter} onValueChange={setRoleFilter}>
             <SelectTrigger>
               <SelectValue placeholder="Filter by role" />
@@ -162,6 +182,22 @@ function AdminUsersPage() {
               <SelectItem value="APPLICATION_ADMIN">Application Admin</SelectItem>
               <SelectItem value="ARTICLE_ADMIN">Article Admin</SelectItem>
               <SelectItem value="REGISTERED_STUDENT">Registered Student</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+        <div className="w-full sm:w-44">
+          <Select
+            value={statusFilter}
+            onValueChange={(v) => setStatusFilter(v as 'ALL' | UserStatus)}
+          >
+            <SelectTrigger>
+              <SelectValue placeholder="Filter by status" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="ALL">All Statuses</SelectItem>
+              <SelectItem value="ACTIVE">ACTIVE</SelectItem>
+              <SelectItem value="INACTIVE">INACTIVE</SelectItem>
+              <SelectItem value="SUSPENDED">SUSPENDED</SelectItem>
             </SelectContent>
           </Select>
         </div>
@@ -181,9 +217,7 @@ function AdminUsersPage() {
           </TableHeader>
           <TableBody>
             {filteredUsers.map((u) => {
-              const currentStatus = u.status ?? 'ACTIVE'
-              const nextStatus: UserStatus =
-                currentStatus === 'ACTIVE' ? 'INACTIVE' : 'ACTIVE'
+              const currentStatus: UserStatus = u.status ?? 'ACTIVE'
               const isSelf = u.id === actor?.id
               return (
                 <TableRow key={u.id}>
@@ -202,12 +236,13 @@ function AdminUsersPage() {
                     <StatusBadge status={currentStatus} />
                   </TableCell>
                   <TableCell className="text-right">
-                    <div className="inline-flex gap-1.5">
-                      <Button
-                        size="sm"
-                        variant="outline"
+                    <div className="inline-flex items-center gap-1.5">
+                      <Select
+                        value={currentStatus}
                         disabled={isSelf || toggleMutation.isPending}
-                        onClick={async () => {
+                        onValueChange={async (value) => {
+                          const nextStatus = value as UserStatus
+                          if (nextStatus === currentStatus) return
                           try {
                             await toggleMutation.mutateAsync({
                               userId: u.id,
@@ -215,14 +250,19 @@ function AdminUsersPage() {
                             })
                             toast.success(`User status updated to ${nextStatus}`)
                           } catch (err) {
-                            toast.error(
-                              err instanceof Error ? err.message : 'Status update failed',
-                            )
+                            toast.error(extract_message(err, 'Status update failed'))
                           }
                         }}
                       >
-                        {currentStatus === 'ACTIVE' ? 'Deactivate' : 'Activate'}
-                      </Button>
+                        <SelectTrigger className="h-8 w-32 text-xs">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="ACTIVE">ACTIVE</SelectItem>
+                          <SelectItem value="INACTIVE">INACTIVE</SelectItem>
+                          <SelectItem value="SUSPENDED">SUSPENDED</SelectItem>
+                        </SelectContent>
+                      </Select>
                       <Button size="sm" variant="outline" onClick={() => openEdit(u)}>
                         <Pencil className="h-3.5 w-3.5" />
                       </Button>
@@ -235,7 +275,7 @@ function AdminUsersPage() {
                             await deleteMutation.mutateAsync(u.id)
                             toast.success('User deleted')
                           } catch (err) {
-                            toast.error(err instanceof Error ? err.message : 'Delete failed')
+                            toast.error(extract_message(err, 'Delete failed'))
                           }
                         }}
                       >

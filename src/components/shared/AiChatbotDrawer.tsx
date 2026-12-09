@@ -1,15 +1,18 @@
 import { useState } from 'react'
-import { Bot, Send, Sparkles, UserRoundCheck, X } from 'lucide-react'
+import { AlertCircle, Bot, Send, Sparkles, UserRoundCheck, X } from 'lucide-react'
+import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { useUiStore } from '@/store/uiStore'
 import { useAiChat } from '@/api/publicApi'
+import { extract_message } from '@/api/client'
 
 export function AiChatbotDrawer() {
   const { isChatOpen, closeChat, chatMessages, addChatMessage, openEnquiryModal } =
     useUiStore()
   const [input, setInput] = useState('')
   const [sessionId, setSessionId] = useState<string | undefined>(undefined)
+  const [chatError, setChatError] = useState<string | null>(null)
   const chatMutation = useAiChat()
 
   if (!isChatOpen) return null
@@ -19,6 +22,7 @@ export function AiChatbotDrawer() {
     const trimmed = input.trim()
     if (!trimmed || chatMutation.isPending) return
 
+    setChatError(null)
     addChatMessage({
       id: `user-${Date.now()}`,
       role: 'user',
@@ -26,16 +30,22 @@ export function AiChatbotDrawer() {
     })
     setInput('')
 
-    const res = await chatMutation.mutateAsync({ message: trimmed, sessionId })
-    if (res.sessionId) setSessionId(res.sessionId)
+    try {
+      const res = await chatMutation.mutateAsync({ message: trimmed, sessionId })
+      if (res.sessionId) setSessionId(res.sessionId)
 
-    addChatMessage({
-      id: `bot-${Date.now()}`,
-      role: 'assistant',
-      content: res.reply,
-      sources: res.sources,
-      showConsultantCta: true,
-    })
+      addChatMessage({
+        id: `bot-${Date.now()}`,
+        role: 'assistant',
+        content: res.reply,
+        sources: res.sources,
+        showConsultantCta: true,
+      })
+    } catch (err) {
+      const msg = extract_message(err, 'Failed to get a response from FESHIA AI.')
+      setChatError(msg)
+      toast.error(msg)
+    }
   }
 
   return (
@@ -115,6 +125,18 @@ export function AiChatbotDrawer() {
           <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
             <Sparkles className="h-3.5 w-3.5 animate-pulse text-accent" />
             Searching approved sources...
+          </div>
+        )}
+        {chatError && (
+          <div
+            role="alert"
+            className="flex items-start gap-2 rounded-xl border border-destructive/30 bg-destructive/5 p-3 text-xs text-destructive"
+          >
+            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+            <div className="flex-1 space-y-1.5">
+              <p className="font-medium">Unable to reach FESHIA AI</p>
+              <p className="text-muted-foreground">{chatError}</p>
+            </div>
           </div>
         )}
       </div>

@@ -8,10 +8,12 @@ import {
   useSaveCmsBlog,
   useUpdateCmsBlog,
 } from '@/api/cmsApi'
+import { extract_message } from '@/api/client'
 import type { BlogPost } from '@/api/types'
 import { useAuth } from '@/store/authStore'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { PageLoader } from '@/components/layout/PageLoader'
+import { ErrorState } from '@/components/layout/ErrorState'
 import { StatusBadge } from '@/components/data-display/StatusBadge'
 import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -40,7 +42,7 @@ export const Route = createFileRoute('/cms/')({
 
 function CmsBlogsPage() {
   const { user } = useAuth()
-  const { data: blogs, isLoading } = useCmsBlogs()
+  const { data: blogs, isLoading, isError, error, refetch } = useCmsBlogs()
   const saveMutation = useSaveCmsBlog()
   const updateMutation = useUpdateCmsBlog()
   const deleteMutation = useDeleteCmsBlog()
@@ -53,6 +55,21 @@ function CmsBlogsPage() {
   const [content, setContent] = useState('')
 
   if (isLoading) return <PageLoader label="Loading blogs..." />
+  if (isError) {
+    return (
+      <div className="space-y-6">
+        <PageHeader
+          title="Educational Blogs"
+          description="Create, edit, and publish official FESHIA educational articles and study abroad guides."
+        />
+        <ErrorState
+          title="Failed to load educational blogs"
+          error={error}
+          onRetry={() => refetch()}
+        />
+      </div>
+    )
+  }
 
   const openCreate = () => {
     setEditing(null)
@@ -103,7 +120,7 @@ function CmsBlogsPage() {
       setContent('')
       setOpen(false)
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Failed to save article')
+      toast.error(extract_message(err, 'Failed to save article'))
     }
   }
 
@@ -161,7 +178,7 @@ function CmsBlogsPage() {
                           await deleteMutation.mutateAsync(b.id)
                           toast.success('Article deleted')
                         } catch (err) {
-                          toast.error(err instanceof Error ? err.message : 'Delete failed')
+                          toast.error(extract_message(err, 'Delete failed'))
                         }
                       }}
                     >

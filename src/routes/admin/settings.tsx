@@ -8,8 +8,10 @@ import {
   useTriggerUniversitySync,
   useUpdateSystemSettings,
 } from '@/api/adminApi'
+import { extract_message } from '@/api/client'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { PageLoader } from '@/components/layout/PageLoader'
+import { ErrorState } from '@/components/layout/ErrorState'
 import { StatusBadge } from '@/components/data-display/StatusBadge'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -23,7 +25,7 @@ export const Route = createFileRoute('/admin/settings')({
 })
 
 function AdminSettingsPage() {
-  const { data: settings, isLoading } = useSystemSettings()
+  const { data: settings, isLoading, isError, error, refetch } = useSystemSettings()
   const updateMutation = useUpdateSystemSettings()
   const syncMutation = useTriggerUniversitySync()
   const reindexMutation = useReindexEmbeddings()
@@ -41,7 +43,22 @@ function AdminSettingsPage() {
     }
   }, [settings])
 
-  if (isLoading || !settings) return <PageLoader label="Loading system settings..." />
+  if (isLoading) return <PageLoader label="Loading system settings..." />
+  if (isError || !settings) {
+    return (
+      <div className="space-y-6">
+        <PageHeader
+          title="System Settings & API Sync Health"
+          description="Configure registration invitation expiry, sync countries, university directory sync, and AI search embeddings."
+        />
+        <ErrorState
+          title="Failed to load system settings"
+          error={error}
+          onRetry={() => refetch()}
+        />
+      </div>
+    )
+  }
 
   const parsedCountries = countriesText
     .split(',')
@@ -57,7 +74,7 @@ function AdminSettingsPage() {
       })
       toast.success('System settings saved!')
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Failed to save settings')
+      toast.error(extract_message(err, 'Failed to save settings'))
     }
   }
 
@@ -112,7 +129,7 @@ function AdminSettingsPage() {
                     await syncMutation.mutateAsync({ countries: parsedCountries })
                     toast.success('University directory sync triggered!')
                   } catch (err) {
-                    toast.error(err instanceof Error ? err.message : 'Sync failed')
+                    toast.error(extract_message(err, 'Sync failed'))
                   }
                 }}
               >
@@ -139,21 +156,69 @@ function AdminSettingsPage() {
                   No external sync runs recorded yet. Click "Run Sync Now" to populate the live university directory.
                 </p>
               ) : (
-                settings.syncHealth.map((item) => (
-                  <div
-                    key={item.provider}
-                    className="flex items-center justify-between rounded-lg border border-border p-3"
-                  >
-                    <div>
-                      <p className="text-sm font-semibold">{item.provider}</p>
-                      <p className="text-xs text-muted-foreground">
-                        {item.recordsCount.toLocaleString()} cached records •{' '}
-                        {formatDateTime(item.lastSync)}
-                      </p>
-                    </div>
-                    <StatusBadge status={item.status} />
+                <div className="space-y-2.5">
+                  {settings.syncHealth.map((item) => {
+                    const countLabel =
+                      item.upserted !== undefined
+                        ? `${item.upserted.toLocaleString()} upserted / ${(item.fetched ?? 0).toLocaleString()} fetched`
+                        : `${item.recordsCount.toLocaleString()} cached records`
+                    const durationLabel =
+                      item.durationMs !== undefined && item.durationMs > 0
+                        ? ` • ${(item.durationMs / 1000).toFixed(1)}s`
+                        : ''
+                    return (
+                      <div
+                        key={item.provider}
+                        className="flex flex-col gap-1.5 rounded-lg border border-border p-3"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <div>
+                            <div className="flex items-center gap-2">
+                              <p className="text-sm font-semibold">{item.provider}</p>
+                              {item.rateLimited && (
+                                <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-medium text-amber-800">
+                                  Rate limited
+                                </span>
+                              )}
+                            </div>
+                            <p className="text-xs text-muted-foreground">
+                              {countLabel}
+                              {durationLabel} • {formatDateTime(item.lastSync)}
+                            </p>
+                          </div>
+                          <StatusBadge status={item.status} />
+                        </div>
+                        {item.error && (
+                          <p className="text-xs text-destructive">Error: {item.error}</p>
+                        )}
+                      </div>
+                    )
+                  })}
+                </div>
+              )}
+
+              {settings.recentSources.length > 0 && (
+                <div className="border-t border-border pt-3 space-y-2">
+                  <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                    Recent Synced Sources ({settings.recentSources.length})
+                  </p>
+                  <div className="space-y-1.5">
+                    {settings.recentSources.slice(0, 5).map((src) => (
+                      <div
+                        key={src.id}
+                        className="flex items-center justify-between gap-3 rounded-md bg-secondary/40 px-2.5 py-1.5 text-xs"
+                      >
+                        <div className="min-w-0 flex-1">
+                          <span className="font-semibold text-foreground">{src.provider}</span>{' '}
+                          <span className="truncate text-muted-foreground">{src.sourceUrl}</span>
+                        </div>
+                        <span className="shrink-0 text-[11px] text-muted-foreground">
+                          {formatDateTime(src.lastSyncedAt)}
+                        </span>
+                      </div>
+                    ))}
                   </div>
-                ))
+                </div>
               )}
             </CardContent>
           </Card>
@@ -186,7 +251,7 @@ function AdminSettingsPage() {
                     })
                     toast.success('AI embeddings reindex started!')
                   } catch (err) {
-                    toast.error(err instanceof Error ? err.message : 'Reindex failed')
+                    toast.error(extract_message(err, 'Reindex failed'))
                   }
                 }}
               >

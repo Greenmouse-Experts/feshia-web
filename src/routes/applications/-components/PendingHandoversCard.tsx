@@ -2,6 +2,7 @@ import { Check } from 'lucide-react'
 import { toast } from 'sonner'
 import type { Enquiry, ProspectTransfer } from '@/api/types'
 import { useAcceptHandover } from '@/api/applicationsApi'
+import { extract_message } from '@/api/client'
 import { useAuth } from '@/store/authStore'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -27,7 +28,7 @@ export function PendingHandoversCard({ items }: PendingHandoversCardProps) {
       })
       toast.success('Handover accepted! You are now the primary owner.')
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Failed to accept handover')
+      toast.error(extract_message(err, 'Failed to accept handover'))
     }
   }
 

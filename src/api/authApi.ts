@@ -1,15 +1,19 @@
-import { useMutation, useQuery } from '@tanstack/react-query'
+import axios from 'axios'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   apiClient,
-  extractApiError,
-  isNetworkOrServerUnavailable,
+  clearAuthStorage,
+  extract_message,
+  getAccessToken,
   setAuthTokens,
   unwrapEnvelope,
 } from './client'
-import { db } from './mockDb'
 import type { User, UserRole } from './types'
 
+const USER_STORAGE_KEY = 'feshia_current_user'
+
 export const authKeys = {
+  me: ['auth', 'me'] as const,
   invitation: (token: string) => ['auth', 'invitation', token] as const,
 }
 
@@ -20,6 +24,7 @@ interface LoginResponseData {
 }
 
 export function useLogin() {
+  const queryClient = useQueryClient()
   return useMutation({
     mutationFn: async (credentials: {
       email: string
@@ -33,20 +38,67 @@ export function useLogin() {
         }
         return payload.user
       } catch (err) {
-        if (!isNetworkOrServerUnavailable(err)) {
-          throw new Error(extractApiError(err, 'Invalid email or password'))
-        }
-        const user = db.users.find(
-          (u) => u.email.toLowerCase() === credentials.email.toLowerCase(),
-        )
-        if (!user) {
-          throw new Error('Invalid email or password. Try a demo role account below.')
-        }
-        if (user.status === 'INACTIVE') {
-          throw new Error('This account has been deactivated. Contact Super Admin.')
-        }
-        return user
+        throw new Error(extract_message(err, 'Invalid email or password'))
       }
+    },
+    onSuccess: (user) => {
+      if (getAccessToken()) {
+        queryClient.setQueryData(authKeys.me, user)
+      }
+    },
+  })
+}
+
+export async function fetchCurrentUser(): Promise<User | null> {
+  const token = getAccessToken()
+  if (!token) return null
+
+  try {
+    const res = await apiClient.get('/auth/me')
+    const user = unwrapEnvelope<User>(res.data)
+    if (typeof window !== 'undefined' && user) {
+      localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(user))
+    }
+    return user
+  } catch (err) {
+    if (axios.isAxiosError(err) && (err.response?.status === 401 || err.response?.status === 403)) {
+      clearAuthStorage()
+    }
+    throw new Error(extract_message(err, 'Session expired'))
+  }
+}
+
+export function useCurrentUser(options?: { enabled?: boolean }) {
+  const hasToken = Boolean(getAccessToken())
+  return useQuery({
+    queryKey: authKeys.me,
+    enabled: options?.enabled ?? hasToken,
+    retry: false,
+    staleTime: 60_000,
+    queryFn: fetchCurrentUser,
+  })
+}
+
+export async function logoutSession(): Promise<void> {
+  const token = getAccessToken()
+  try {
+    if (token) {
+      await apiClient.post('/auth/logout')
+    }
+  } catch (err) {
+    throw new Error(extract_message(err, 'Unable to sign out'))
+  } finally {
+    clearAuthStorage()
+  }
+}
+
+export function useLogout() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: logoutSession,
+    onSettled: () => {
+      queryClient.removeQueries({ queryKey: authKeys.me })
+      queryClient.removeQueries({ queryKey: ['notifications'] })
     },
   })
 }
@@ -58,10 +110,7 @@ export function useForgotPassword() {
         const res = await apiClient.post('/auth/forgot-password', { email })
         return unwrapEnvelope(res.data)
       } catch (err) {
-        if (!isNetworkOrServerUnavailable(err)) {
-          throw new Error(extractApiError(err, 'Unable to process password reset'))
-        }
-        return { ok: true }
+        throw new Error(extract_message(err, 'Unable to process password reset'))
       }
     },
   })
@@ -83,10 +132,7 @@ export function useResetPassword() {
         })
         return unwrapEnvelope<{ message?: string }>(res.data)
       } catch (err) {
-        if (!isNetworkOrServerUnavailable(err)) {
-          throw new Error(extractApiError(err, 'Unable to reset password'))
-        }
-        return { message: 'Password reset successful (offline preview).' }
+        throw new Error(extract_message(err, 'Unable to reset password'))
       }
     },
   })
@@ -121,55 +167,24 @@ export function useValidateInvitation(token: string) {
         })
         return unwrapEnvelope<InvitationValidationResult>(res.data)
       } catch (err) {
-        if (!isNetworkOrServerUnavailable(err)) {
+        if (axios.isAxiosError(err) && err.response && err.response.status >= 400 && err.response.status < 500) {
           return {
             valid: false,
-            reason: extractApiError(err, 'Invitation token is invalid or expired.'),
+            reason: extract_message(err, 'Invitation token is invalid or expired.'),
           }
         }
-        const inv = db.invitations.find((i) => i.token === token)
-        if (!inv) {
-          return { valid: false, reason: 'Invitation token is invalid or unrecognized.' }
-        }
-        if (inv.status === 'USED') {
-          return { valid: false, reason: 'This single-use registration link has already been used.' }
-        }
-        if (inv.status === 'EXPIRED' || new Date(inv.expiresAt).getTime() < Date.now()) {
-          return {
-            valid: false,
-            reason: 'This registration invitation has expired. Request a new link from your FESHIA advisor.',
-          }
-        }
-        const enquiry = db.enquiries.find((e) => e.id === inv.enquiryId)
-        if (!enquiry) {
-          return { valid: false, reason: 'Associated enquiry record not found.' }
-        }
-        const existingUser = db.users.find(
-          (u) => u.email.toLowerCase() === enquiry.email.toLowerCase(),
-        )
-        return {
-          valid: true,
-          enquiry: {
-            id: enquiry.id,
-            referenceNumber: enquiry.referenceNumber,
-            fullName: enquiry.fullName,
-            email: enquiry.email,
-            universityName: enquiry.universityName,
-            destinationCountry: enquiry.destinationCountry,
-          },
-          hasExistingAccount: Boolean(existingUser),
-        }
+        throw new Error(extract_message(err, 'Unable to validate invitation token'))
       }
     },
   })
 }
 
 export function useRegisterInvited() {
+  const queryClient = useQueryClient()
   return useMutation({
     mutationFn: async ({
       token,
       fullName,
-      email,
       phone,
       password,
     }: {
@@ -192,45 +207,12 @@ export function useRegisterInvited() {
         }
         return payload.user
       } catch (err) {
-        if (!isNetworkOrServerUnavailable(err)) {
-          throw new Error(extractApiError(err, 'Registration failed'))
-        }
-        const inv = db.invitations.find((i) => i.token === token && i.status === 'SENT')
-        if (!inv) throw new Error('Invalid or expired invitation token.')
-
-        const existing = db.users.find((u) => u.email.toLowerCase() === email.toLowerCase())
-        if (existing) {
-          throw new Error('An account with this email already exists. Please sign in to link your enquiry.')
-        }
-
-        const newUser: User = {
-          id: `usr-student-${Date.now()}`,
-          name: fullName,
-          email,
-          phone,
-          role: 'REGISTERED_STUDENT',
-          status: 'ACTIVE',
-          createdAt: new Date().toISOString(),
-        }
-        db.users.push(newUser)
-        db.studentProfiles.push({
-          id: `prof-${Date.now()}`,
-          userId: newUser.id,
-          educationLevel: 'Prospective Applicant',
-          studyInterest: '',
-          preferredDestinations: [],
-        })
-
-        inv.status = 'USED'
-        inv.usedAt = new Date().toISOString()
-
-        const enq = db.enquiries.find((e) => e.id === inv.enquiryId)
-        if (enq) {
-          enq.studentUserId = newUser.id
-          enq.registrationStatus = 'Registered'
-        }
-
-        return newUser
+        throw new Error(extract_message(err, 'Registration failed'))
+      }
+    },
+    onSuccess: (user) => {
+      if (getAccessToken()) {
+        queryClient.setQueryData(authKeys.me, user)
       }
     },
   })

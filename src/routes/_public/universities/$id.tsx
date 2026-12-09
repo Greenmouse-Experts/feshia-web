@@ -9,6 +9,7 @@ import {
   MapPin,
 } from 'lucide-react'
 import { useUniversity } from '@/api/publicApi'
+import { ErrorState } from '@/components/layout/ErrorState'
 import { PageLoader } from '@/components/layout/PageLoader'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
@@ -22,18 +23,24 @@ export const Route = createFileRoute('/_public/universities/$id')({
 
 function UniversityDetailPage() {
   const { id } = Route.useParams()
-  const { data: uni, isLoading, isError } = useUniversity(id)
+  const { data: uni, isLoading, isError, error, refetch } = useUniversity(id)
   const openEnquiryModal = useUiStore((s) => s.openEnquiryModal)
 
   if (isLoading) return <PageLoader label="Loading university details..." />
   if (isError || !uni) {
     return (
-      <div className="mx-auto max-w-4xl px-4 py-16 text-center">
-        <p className="text-lg font-semibold">University not found</p>
-        <Button asChild variant="outline" className="mt-4">
-          <Link to="/universities">Back to Directory</Link>
-        </Button>
-      </div>
+      <>
+        <div className="h-20 bg-[#141419]" />
+        <div className="mx-auto max-w-4xl px-4 py-16">
+          <ErrorState
+            title="Unable to load university"
+            error={error}
+            onRetry={() => refetch()}
+            backTo="/universities"
+            backLabel="Back to Directory"
+          />
+        </div>
+      </>
     )
   }
 

@@ -2,7 +2,9 @@ import { useState } from 'react'
 import { Link, createFileRoute } from '@tanstack/react-router'
 import { AlertTriangle, ExternalLink, Loader2, Search, Sparkles, UserRoundCheck } from 'lucide-react'
 import { toast } from 'sonner'
+import { extract_message } from '@/api/client'
 import { useAiDeepSearch, type AiDeepSearchResult } from '@/api/publicApi'
+import { ErrorState } from '@/components/layout/ErrorState'
 import { PublicPageBanner } from '@/components/layout/PublicPageBanner'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
@@ -29,8 +31,7 @@ function AiSearchPage() {
   const searchMutation = useAiDeepSearch()
   const openEnquiryModal = useUiStore((s) => s.openEnquiryModal)
 
-  const handleSearch = async (e: React.FormEvent) => {
-    e.preventDefault()
+  const runSearch = async () => {
     if (!query.trim()) return
     try {
       const res = await searchMutation.mutateAsync({
@@ -40,8 +41,13 @@ function AiSearchPage() {
       })
       setResult(res)
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'AI deep search failed')
+      toast.error(extract_message(err, 'AI deep search failed'))
     }
+  }
+
+  const handleSearch = async (e: React.FormEvent) => {
+    e.preventDefault()
+    await runSearch()
   }
 
   return (
@@ -93,6 +99,14 @@ function AiSearchPage() {
           </form>
         </CardContent>
       </Card>
+
+      {searchMutation.isError && (
+        <ErrorState
+          title="AI Deep Search failed"
+          error={searchMutation.error}
+          onRetry={runSearch}
+        />
+      )}
 
       {result && (
         <div className="space-y-6">

@@ -3,8 +3,10 @@ import { Link, createFileRoute } from '@tanstack/react-router'
 import { ArrowLeft, Send } from 'lucide-react'
 import { toast } from 'sonner'
 import { useAuth } from '@/store/authStore'
+import { extract_message } from '@/api/client'
 import { usePostStudentFollowUp, useStudentEnquiryDetail } from '@/api/studentApi'
 import { PageLoader } from '@/components/layout/PageLoader'
+import { ErrorState } from '@/components/layout/ErrorState'
 import { StatusBadge } from '@/components/data-display/StatusBadge'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -18,23 +20,24 @@ export const Route = createFileRoute('/student/enquiries/$id')({
 function StudentEnquiryDetailPage() {
   const { id } = Route.useParams()
   const { user } = useAuth()
-  const { data, isLoading, isError } = useStudentEnquiryDetail(user?.id ?? '', id)
+  const enquiryQuery = useStudentEnquiryDetail(user?.id ?? '', id)
   const followUpMutation = usePostStudentFollowUp(user?.id ?? '', id)
   const [message, setMessage] = useState('')
 
-  if (isLoading) return <PageLoader label="Loading enquiry details..." />
-  if (isError || !data) {
+  if (enquiryQuery.isLoading) return <PageLoader label="Loading enquiry details..." />
+  if (enquiryQuery.isError || !enquiryQuery.data) {
     return (
-      <div className="py-12 text-center">
-        <p className="font-semibold">Enquiry not found or access denied.</p>
-        <Button asChild variant="outline" className="mt-4">
-          <Link to="/student/enquiries">Back to My Enquiries</Link>
-        </Button>
-      </div>
+      <ErrorState
+        title="Unable to load enquiry"
+        error={enquiryQuery.error}
+        onRetry={() => enquiryQuery.refetch()}
+        backTo="/student/enquiries"
+        backLabel="Back to My Enquiries"
+      />
     )
   }
 
-  const { enquiry, activities } = data
+  const { enquiry, activities } = enquiryQuery.data
 
   const handleFollowUp = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -43,8 +46,8 @@ function StudentEnquiryDetailPage() {
       await followUpMutation.mutateAsync(message.trim())
       setMessage('')
       toast.success('Follow-up message sent to your advisor')
-    } catch {
-      toast.error('Failed to send follow-up')
+    } catch (err) {
+      toast.error(extract_message(err, 'Failed to send follow-up'))
     }
   }
 

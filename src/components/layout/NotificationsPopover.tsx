@@ -1,11 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from '@tanstack/react-router'
 import { Bell, CheckCheck } from 'lucide-react'
+import { toast } from 'sonner'
 import {
   useMarkAllNotificationsRead,
   useMarkNotificationRead,
   useRoleNotifications,
 } from '@/api/notificationsApi'
+import { extract_message } from '@/api/client'
+import { ErrorState } from '@/components/layout/ErrorState'
 import { useAuth } from '@/store/authStore'
 import { formatDateTime } from '@/lib/utils'
 
@@ -35,6 +38,22 @@ export function NotificationsPopover({ notificationsTo }: NotificationsPopoverPr
   const items = notificationsQuery.data ?? []
   const unreadCount = items.filter((n) => !n.isRead).length
 
+  const handleMarkAllRead = async () => {
+    try {
+      await markAllMutation.mutateAsync()
+    } catch (err) {
+      toast.error(extract_message(err, 'Failed to mark notifications read'))
+    }
+  }
+
+  const handleMarkRead = async (id: string) => {
+    try {
+      await markReadMutation.mutateAsync(id)
+    } catch (err) {
+      toast.error(extract_message(err, 'Failed to mark notification read'))
+    }
+  }
+
   return (
     <div ref={containerRef} className="relative">
       <button
@@ -63,8 +82,9 @@ export function NotificationsPopover({ notificationsTo }: NotificationsPopoverPr
             {unreadCount > 0 && (
               <button
                 type="button"
-                onClick={() => markAllMutation.mutate()}
-                className="inline-flex items-center gap-1 text-xs font-medium text-accent hover:underline cursor-pointer"
+                disabled={markAllMutation.isPending}
+                onClick={handleMarkAllRead}
+                className="inline-flex items-center gap-1 text-xs font-medium text-accent hover:underline cursor-pointer disabled:opacity-50"
               >
                 <CheckCheck className="h-3.5 w-3.5" />
                 Mark all read
@@ -73,7 +93,18 @@ export function NotificationsPopover({ notificationsTo }: NotificationsPopoverPr
           </div>
 
           <div className="max-h-80 divide-y divide-border overflow-y-auto">
-            {items.length === 0 ? (
+            {notificationsQuery.isLoading ? (
+              <p className="p-6 text-center text-xs text-muted-foreground">
+                Loading notifications...
+              </p>
+            ) : notificationsQuery.isError ? (
+              <ErrorState
+                className="m-3 rounded-lg px-4 py-6"
+                title="Unable to load notifications"
+                error={notificationsQuery.error}
+                onRetry={() => notificationsQuery.refetch()}
+              />
+            ) : items.length === 0 ? (
               <p className="p-6 text-center text-xs text-muted-foreground">
                 You are all caught up!
               </p>
@@ -82,8 +113,9 @@ export function NotificationsPopover({ notificationsTo }: NotificationsPopoverPr
                 <button
                   key={item.id}
                   type="button"
+                  disabled={markReadMutation.isPending}
                   onClick={() => {
-                    if (!item.isRead) markReadMutation.mutate(item.id)
+                    if (!item.isRead) void handleMarkRead(item.id)
                   }}
                   className={`flex w-full items-start gap-3 px-4 py-3 text-left transition-colors hover:bg-secondary/60 cursor-pointer ${
                     !item.isRead ? 'bg-secondary/40' : ''

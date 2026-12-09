@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { useForm, Controller } from 'react-hook-form'
 import { z } from 'zod'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { CheckCircle2, Sparkles } from 'lucide-react'
+import { AlertCircle, CheckCircle2, Sparkles } from 'lucide-react'
 import { toast } from 'sonner'
 import {
   Dialog,
@@ -23,6 +23,7 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { FormField } from '@/components/forms/FormField'
+import { extract_message } from '@/api/client'
 import { useSubmitEnquiry } from '@/api/publicApi'
 import { useUiStore } from '@/store/uiStore'
 
@@ -49,6 +50,7 @@ export function EnquiryModal() {
   const submitMutation = useSubmitEnquiry()
   const [submittedRef, setSubmittedRef] = useState<string | null>(null)
   const [duplicateNote, setDuplicateNote] = useState(false)
+  const [submitError, setSubmitError] = useState<string | null>(null)
 
   const form = useForm<EnquiryFormValues>({
     resolver: zodResolver(enquirySchema),
@@ -71,6 +73,7 @@ export function EnquiryModal() {
     if (enquiryModalOpen) {
       setSubmittedRef(null)
       setDuplicateNote(false)
+      setSubmitError(null)
       form.reset({
         fullName: '',
         email: '',
@@ -88,6 +91,7 @@ export function EnquiryModal() {
   }, [enquiryModalOpen, enquiryPrefill, form])
 
   const onSubmit = async (values: EnquiryFormValues) => {
+    setSubmitError(null)
     try {
       const res = await submitMutation.mutateAsync({
         ...values,
@@ -100,7 +104,9 @@ export function EnquiryModal() {
       setDuplicateNote(res.duplicateDetected)
       toast.success(`Enquiry submitted! Reference: ${res.enquiry.referenceNumber}`)
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Submission failed')
+      const msg = extract_message(err, 'Failed to submit enquiry')
+      setSubmitError(msg)
+      toast.error(msg)
     }
   }
 
@@ -145,6 +151,15 @@ export function EnquiryModal() {
           </div>
         ) : (
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+            {submitError && (
+              <div
+                role="alert"
+                className="flex items-start gap-2 rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-xs text-destructive"
+              >
+                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                <span>{submitError}</span>
+              </div>
+            )}
             <div className="grid gap-4 sm:grid-cols-2">
               <FormField
                 label="Full Name"

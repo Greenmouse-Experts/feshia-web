@@ -1,6 +1,8 @@
 import { Link, createFileRoute } from '@tanstack/react-router'
 import { ArrowLeft, BookOpen, Coins, GraduationCap, ShieldAlert } from 'lucide-react'
 import { useDestination } from '@/api/publicApi'
+import { EmptyState } from '@/components/layout/EmptyState'
+import { ErrorState } from '@/components/layout/ErrorState'
 import { PageLoader } from '@/components/layout/PageLoader'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -12,18 +14,24 @@ export const Route = createFileRoute('/_public/destinations/$slug')({
 
 function DestinationDetailPage() {
   const { slug } = Route.useParams()
-  const { data, isLoading, isError } = useDestination(slug)
+  const { data, isLoading, isError, error, refetch } = useDestination(slug)
   const openEnquiryModal = useUiStore((s) => s.openEnquiryModal)
 
   if (isLoading) return <PageLoader label="Loading destination guide..." />
   if (isError || !data) {
     return (
-      <div className="mx-auto max-w-4xl px-4 py-16 text-center">
-        <p className="text-lg font-semibold">Study destination not found</p>
-        <Button asChild variant="outline" className="mt-4">
-          <Link to="/destinations">All Destinations</Link>
-        </Button>
-      </div>
+      <>
+        <div className="h-20 bg-[#141419]" />
+        <div className="mx-auto max-w-4xl px-4 py-16">
+          <ErrorState
+            title="Unable to load study destination"
+            error={error}
+            onRetry={() => refetch()}
+            backTo="/destinations"
+            backLabel="All Destinations"
+          />
+        </div>
+      </>
     )
   }
 
@@ -111,23 +119,32 @@ function DestinationDetailPage() {
         <h2 className="text-xl font-bold">
           Universities in {destination.country.split(' (')[0]}
         </h2>
-        <div className="grid gap-4 sm:grid-cols-2">
-          {universities.map((u) => (
-            <Card key={u.id}>
-              <CardContent className="flex items-center justify-between gap-4 p-5">
-                <div>
-                  <h3 className="font-semibold">{u.name}</h3>
-                  <p className="text-xs text-muted-foreground">{u.stateProvince}</p>
-                </div>
-                <Button asChild size="sm" variant="outline">
-                  <Link to="/universities/$id" params={{ id: u.id }}>
-                    View
-                  </Link>
-                </Button>
-              </CardContent>
-            </Card>
-          ))}
-        </div>
+        {universities.length === 0 ? (
+          <EmptyState
+            title="No universities listed yet"
+            description="Browse the full directory or talk to a consultant for institutions in this destination."
+          />
+        ) : (
+          <div className="grid gap-4 sm:grid-cols-2">
+            {universities.map((u) => (
+              <Card key={u.id}>
+                <CardContent className="flex items-center justify-between gap-4 p-5">
+                  <div>
+                    <h3 className="font-semibold">{u.name}</h3>
+                    <p className="text-xs text-muted-foreground">
+                      {u.stateProvince ?? 'Location unavailable'}
+                    </p>
+                  </div>
+                  <Button asChild size="sm" variant="outline">
+                    <Link to="/universities/$id" params={{ id: u.id }}>
+                      View
+                    </Link>
+                  </Button>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        )}
       </div>
       </div>
     </>

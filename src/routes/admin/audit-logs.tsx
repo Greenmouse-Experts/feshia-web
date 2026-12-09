@@ -5,6 +5,7 @@ import { useAuditLogs } from '@/api/adminApi'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { PageLoader } from '@/components/layout/PageLoader'
 import { EmptyState } from '@/components/layout/EmptyState'
+import { ErrorState } from '@/components/layout/ErrorState'
 import { Card } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -34,9 +35,24 @@ function AdminAuditLogsPage() {
   const [roleFilter, setRoleFilter] = useState('ALL')
   const [search, setSearch] = useState('')
   const [page, setPage] = useState(1)
-  const { data, isLoading } = useAuditLogs(roleFilter, page, search)
+  const { data, isLoading, isError, error, refetch } = useAuditLogs(roleFilter, page, search)
 
   if (isLoading) return <PageLoader label="Loading audit logs..." />
+  if (isError) {
+    return (
+      <div className="space-y-6">
+        <PageHeader
+          title="Immutable Audit Logs"
+          description="Track lead transfers, handover acceptances, account links, and administrative actions."
+        />
+        <ErrorState
+          title="Failed to load audit logs"
+          error={error}
+          onRetry={() => refetch()}
+        />
+      </div>
+    )
+  }
 
   const logs = data?.items ?? []
   const meta = data?.meta ?? { total: 0, page: 1, limit: 25, totalPages: 1 }

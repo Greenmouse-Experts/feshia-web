@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link, createFileRoute } from '@tanstack/react-router'
 import { ArrowLeft, ArrowRightLeft, Mail, Plus, RefreshCw } from 'lucide-react'
 import { toast } from 'sonner'
+import { extract_message } from '@/api/client'
 import {
   useAddLeadActivity,
   useCrmLeadDetail,
@@ -11,6 +12,7 @@ import {
 import type { ActivityType, LeadStatus } from '@/api/types'
 import { useAuth } from '@/store/authStore'
 import { PageLoader } from '@/components/layout/PageLoader'
+import { ErrorState } from '@/components/layout/ErrorState'
 import { StatusBadge } from '@/components/data-display/StatusBadge'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -46,7 +48,7 @@ const STATUS_OPTIONS: LeadStatus[] = [
 function CrmLeadDetailPage() {
   const { id } = Route.useParams()
   const { user } = useAuth()
-  const { data, isLoading, isError } = useCrmLeadDetail(id)
+  const leadQuery = useCrmLeadDetail(id)
   const updateStatusMutation = useUpdateLeadStatus(id)
   const addActivityMutation = useAddLeadActivity(id)
   const regenMutation = useRegenerateInvitation(id)
@@ -57,19 +59,20 @@ function CrmLeadDetailPage() {
   const [activityNote, setActivityNote] = useState('')
   const [isInternal, setIsInternal] = useState(true)
 
-  if (isLoading) return <PageLoader label="Loading prospect profile..." />
-  if (isError || !data) {
+  if (leadQuery.isLoading) return <PageLoader label="Loading prospect profile..." />
+  if (leadQuery.isError || !leadQuery.data) {
     return (
-      <div className="py-12 text-center">
-        <p className="font-semibold">Prospect not found</p>
-        <Button asChild variant="outline" className="mt-4">
-          <Link to="/crm">Back to Lead Queue</Link>
-        </Button>
-      </div>
+      <ErrorState
+        title="Unable to load prospect"
+        error={leadQuery.error}
+        onRetry={() => leadQuery.refetch()}
+        backTo="/crm"
+        backLabel="Back to Lead Queue"
+      />
     )
   }
 
-  const { lead, activities, emails, invitation, transfer } = data
+  const { lead, activities, emails, invitation, transfer } = leadQuery.data
   const isTransferred = lead.leadStatus === 'Transferred to Application Admin'
 
   const handleStatusChange = async (nextStatus: LeadStatus) => {
@@ -81,7 +84,7 @@ function CrmLeadDetailPage() {
       })
       toast.success(`Status updated to ${nextStatus}`)
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Status update failed')
+      toast.error(extract_message(err, 'Status update failed'))
     }
   }
 
@@ -98,8 +101,8 @@ function CrmLeadDetailPage() {
       })
       setActivityNote('')
       toast.success('Activity logged')
-    } catch {
-      toast.error('Failed to log activity')
+    } catch (err) {
+      toast.error(extract_message(err, 'Failed to log activity'))
     }
   }
 
@@ -296,8 +299,12 @@ function CrmLeadDetailPage() {
                   variant="outline"
                   className="w-full"
                   onClick={async () => {
-                    await regenMutation.mutateAsync()
-                    toast.success('New single-use registration invitation generated')
+                    try {
+                      await regenMutation.mutateAsync()
+                      toast.success('New single-use registration invitation generated')
+                    } catch (err) {
+                      toast.error(extract_message(err, 'Failed to regenerate invitation'))
+                    }
                   }}
                   disabled={regenMutation.isPending}
                 >

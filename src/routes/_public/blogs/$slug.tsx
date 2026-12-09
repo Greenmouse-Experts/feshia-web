@@ -1,9 +1,9 @@
 import { Link, createFileRoute } from '@tanstack/react-router'
 import { ArrowLeft } from 'lucide-react'
 import { usePublicBlog } from '@/api/publicApi'
+import { ErrorState } from '@/components/layout/ErrorState'
 import { PageLoader } from '@/components/layout/PageLoader'
 import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
 import { formatDate } from '@/lib/utils'
 
 export const Route = createFileRoute('/_public/blogs/$slug')({
@@ -12,17 +12,23 @@ export const Route = createFileRoute('/_public/blogs/$slug')({
 
 function BlogDetailPage() {
   const { slug } = Route.useParams()
-  const { data: post, isLoading, isError } = usePublicBlog(slug)
+  const { data: post, isLoading, isError, error, refetch } = usePublicBlog(slug)
 
   if (isLoading) return <PageLoader label="Loading article..." />
   if (isError || !post) {
     return (
-      <div className="mx-auto max-w-3xl px-4 py-16 text-center">
-        <p className="text-lg font-semibold">Article not found</p>
-        <Button asChild variant="outline" className="mt-4">
-          <Link to="/blogs">Back to Blogs</Link>
-        </Button>
-      </div>
+      <>
+        <div className="h-20 bg-[#141419]" />
+        <div className="mx-auto max-w-3xl px-4 py-16">
+          <ErrorState
+            title="Unable to load article"
+            error={error}
+            onRetry={() => refetch()}
+            backTo="/blogs"
+            backLabel="Back to Blogs"
+          />
+        </div>
+      </>
     )
   }
 
