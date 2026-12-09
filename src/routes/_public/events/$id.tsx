@@ -36,6 +36,10 @@ function EventDetailPage() {
     )
   }
 
+  const galleryImages = Array.from(
+    new Set((evt.images ?? []).map((url) => url.trim()).filter(Boolean)),
+  ).filter((url) => url !== evt.imageUrl)
+
   return (
     <>
       <div className="h-20 bg-[#141419]" />
@@ -72,6 +76,41 @@ function EventDetailPage() {
             </span>
           </div>
           <p className="text-sm leading-relaxed text-foreground">{evt.description}</p>
+          {galleryImages.length > 0 && (
+            <section
+              aria-labelledby="event-gallery-heading"
+              className="space-y-3 border-t border-border pt-4"
+            >
+              <h2 id="event-gallery-heading" className="text-base font-semibold tracking-tight">
+                Event Gallery
+              </h2>
+              <div
+                className={
+                  galleryImages.length <= 2
+                    ? 'grid grid-cols-1 gap-4 sm:grid-cols-2'
+                    : 'grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3'
+                }
+              >
+                {galleryImages.map((imgUrl, idx) => (
+                  <a
+                    key={imgUrl}
+                    href={imgUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={`View ${evt.title} gallery image ${idx + 1} in new tab`}
+                    className="group block aspect-[16/10] overflow-hidden rounded-xl border border-border bg-slate-200"
+                  >
+                    <img
+                      src={imgUrl}
+                      alt={`${evt.title} gallery image ${idx + 1}`}
+                      loading="lazy"
+                      className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
+                    />
+                  </a>
+                ))}
+              </div>
+            </section>
+          )}
           <div className="pt-2">
             <Button
               variant="accent"

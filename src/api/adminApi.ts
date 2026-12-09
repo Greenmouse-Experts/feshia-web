@@ -1,19 +1,36 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { apiClient, extract_message, unwrapEnvelope } from './client'
+import {
+  apiClient,
+  extractPaginationMeta,
+  extract_message,
+  unwrapEnvelope,
+} from './client'
 import type {
   AuditLog,
+  PaginatedResult,
   SyncProviderHealthItem,
   SyncProviderStatus,
   SyncRecentSourceItem,
   SystemSettings,
+  University,
   User,
   UserRole,
   UserStatus,
 } from './types'
 
+export interface AdminUniversitiesFilters {
+  search?: string
+  country?: string
+  featured?: boolean
+  page?: number
+  limit?: number
+}
+
 export const adminKeys = {
   all: ['admin'] as const,
   users: ['admin', 'users'] as const,
+  universities: (filters?: AdminUniversitiesFilters) =>
+    ['admin', 'universities', filters] as const,
   auditLogs: (filters?: { role?: string; search?: string; page?: number }) =>
     ['admin', 'audit-logs', filters] as const,
   reports: ['admin', 'reports'] as const,
@@ -450,6 +467,127 @@ export function useReindexEmbeddings() {
       } catch (err) {
         throw new Error(extract_message(err, 'Reindex embeddings failed'))
       }
+    },
+  })
+}
+
+function normalizeUniversityItem(u: University): University {
+  return {
+    ...u,
+    stateProvince: u.stateProvince ?? null,
+    website: u.website ?? null,
+    domain: u.domain ?? null,
+    overview: u.overview ?? null,
+    logoUrl: u.logoUrl ?? null,
+    isFeatured: Boolean(u.isFeatured),
+    sources: Array.isArray(u.sources) ? u.sources : [],
+    programmes: Array.isArray(u.programmes) ? u.programmes : [],
+  }
+}
+
+export function useAdminUniversities(filters?: AdminUniversitiesFilters) {
+  const page = filters?.page && filters.page >= 1 ? filters.page : 1
+  const limit = filters?.limit && filters.limit >= 1 ? filters.limit : 20
+
+  return useQuery({
+    queryKey: adminKeys.universities(filters),
+    queryFn: async (): Promise<PaginatedResult<University>> => {
+      try {
+        const res = await apiClient.get('/public/universities', {
+          params: {
+            search: filters?.search?.trim() || undefined,
+            country:
+              filters?.country && filters.country !== 'ALL' ? filters.country : undefined,
+            featured: filters?.featured ? true : undefined,
+            page,
+            limit,
+          },
+        })
+        const list = unwrapEnvelope<University[]>(res.data)
+        const items = Array.isArray(list) ? list.map(normalizeUniversityItem) : []
+        return {
+          items,
+          meta: extractPaginationMeta(res.data, page, limit, items.length),
+        }
+      } catch (err) {
+        throw new Error(extract_message(err, 'Failed to load universities'))
+      }
+    },
+  })
+}
+
+export function useAdminCountries() {
+  return useQuery({
+    queryKey: ['public', 'countries'] as const,
+    queryFn: async (): Promise<string[]> => {
+      try {
+        const res = await apiClient.get('/public/countries')
+        const raw = unwrapEnvelope<
+          Array<string | { country?: string; name?: string; count?: number }>
+        >(res.data)
+        if (!Array.isArray(raw)) return []
+        const names = raw
+          .map((item) => (typeof item === 'string' ? item : (item.country ?? item.name ?? '')))
+          .map((name) => name.trim())
+          .filter(Boolean)
+        return Array.from(new Set(names)).sort((a, b) => a.localeCompare(b))
+      } catch (err) {
+        throw new Error(extract_message(err, 'Failed to load countries'))
+      }
+    },
+  })
+}
+
+export function useToggleUniversityFeatured() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async ({
+      universityId,
+      isFeatured,
+    }: {
+      universityId: string
+      isFeatured: boolean
+    }) => {
+      try {
+        const res = await apiClient.patch(
+          `/admin/universities/${encodeURIComponent(universityId)}/featured`,
+          { isFeatured },
+        )
+        return unwrapEnvelope<University>(res.data)
+      } catch (err) {
+        throw new Error(extract_message(err, 'Failed to update featured status'))
+      }
+    },
+    onMutate: async ({ universityId, isFeatured }) => {
+      await queryClient.cancelQueries({ queryKey: ['admin', 'universities'] })
+      const previousEntries = queryClient.getQueriesData<PaginatedResult<University>>({
+        queryKey: ['admin', 'universities'],
+      })
+      queryClient.setQueriesData<PaginatedResult<University>>(
+        { queryKey: ['admin', 'universities'] },
+        (old) => {
+          if (!old) return old
+          return {
+            ...old,
+            items: old.items.map((u) =>
+              u.id === universityId ? { ...u, isFeatured } : u,
+            ),
+          }
+        },
+      )
+      return { previousEntries }
+    },
+    onError: (_err, _vars, context) => {
+      context?.previousEntries.forEach(([key, data]) => {
+        if (data !== undefined) {
+          queryClient.setQueryData(key, data)
+        }
+      })
+    },
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: ['admin', 'universities'] })
+      queryClient.invalidateQueries({ queryKey: ['public', 'universities'] })
+      queryClient.invalidateQueries({ queryKey: ['admin', 'audit-logs'] })
     },
   })
 }

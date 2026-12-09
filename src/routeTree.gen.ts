@@ -27,6 +27,7 @@ import { Route as AdminAuditLogsRouteImport } from './routes/admin/audit-logs'
 import { Route as AdminNotificationsRouteImport } from './routes/admin/notifications'
 import { Route as AdminProfileRouteImport } from './routes/admin/profile'
 import { Route as AdminSettingsRouteImport } from './routes/admin/settings'
+import { Route as AdminUniversitiesRouteImport } from './routes/admin/universities'
 import { Route as AdminUsersRouteImport } from './routes/admin/users'
 import { Route as ApplicationsIndexRouteImport } from './routes/applications/index'
 import { Route as ApplicationsIdRouteImport } from './routes/applications/$id'
@@ -150,6 +151,11 @@ const AdminProfileRoute = AdminProfileRouteImport.update({
 const AdminSettingsRoute = AdminSettingsRouteImport.update({
   id: '/settings',
   path: '/settings',
+  getParentRoute: () => AdminRouteRoute,
+} as any)
+const AdminUniversitiesRoute = AdminUniversitiesRouteImport.update({
+  id: '/universities',
+  path: '/universities',
   getParentRoute: () => AdminRouteRoute,
 } as any)
 const AdminUsersRoute = AdminUsersRouteImport.update({
@@ -346,6 +352,7 @@ export interface FileRoutesByFullPath {
   '/admin/notifications': typeof AdminNotificationsRoute
   '/admin/profile': typeof AdminProfileRoute
   '/admin/settings': typeof AdminSettingsRoute
+  '/admin/universities': typeof AdminUniversitiesRoute
   '/admin/users': typeof AdminUsersRoute
   '/applications/$id': typeof ApplicationsIdRoute
   '/applications/notifications': typeof ApplicationsNotificationsRoute
@@ -394,6 +401,7 @@ export interface FileRoutesByTo {
   '/admin/notifications': typeof AdminNotificationsRoute
   '/admin/profile': typeof AdminProfileRoute
   '/admin/settings': typeof AdminSettingsRoute
+  '/admin/universities': typeof AdminUniversitiesRoute
   '/admin/users': typeof AdminUsersRoute
   '/applications/$id': typeof ApplicationsIdRoute
   '/applications/notifications': typeof ApplicationsNotificationsRoute
@@ -450,6 +458,7 @@ export interface FileRoutesById {
   '/admin/notifications': typeof AdminNotificationsRoute
   '/admin/profile': typeof AdminProfileRoute
   '/admin/settings': typeof AdminSettingsRoute
+  '/admin/universities': typeof AdminUniversitiesRoute
   '/admin/users': typeof AdminUsersRoute
   '/applications/$id': typeof ApplicationsIdRoute
   '/applications/notifications': typeof ApplicationsNotificationsRoute
@@ -507,6 +516,7 @@ export interface FileRouteTypes {
     | '/admin/notifications'
     | '/admin/profile'
     | '/admin/settings'
+    | '/admin/universities'
     | '/admin/users'
     | '/applications/$id'
     | '/applications/notifications'
@@ -555,6 +565,7 @@ export interface FileRouteTypes {
     | '/admin/notifications'
     | '/admin/profile'
     | '/admin/settings'
+    | '/admin/universities'
     | '/admin/users'
     | '/applications/$id'
     | '/applications/notifications'
@@ -610,6 +621,7 @@ export interface FileRouteTypes {
     | '/admin/notifications'
     | '/admin/profile'
     | '/admin/settings'
+    | '/admin/universities'
     | '/admin/users'
     | '/applications/$id'
     | '/applications/notifications'
@@ -785,6 +797,13 @@ declare module '@tanstack/react-router' {
       path: '/settings'
       fullPath: '/admin/settings'
       preLoaderRoute: typeof AdminSettingsRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
+    '/admin/universities': {
+      id: '/admin/universities'
+      path: '/universities'
+      fullPath: '/admin/universities'
+      preLoaderRoute: typeof AdminUniversitiesRouteImport
       parentRoute: typeof AdminRouteRoute
     }
     '/admin/users': {
@@ -1040,6 +1059,7 @@ interface AdminRouteRouteChildren {
   AdminNotificationsRoute: typeof AdminNotificationsRoute
   AdminProfileRoute: typeof AdminProfileRoute
   AdminSettingsRoute: typeof AdminSettingsRoute
+  AdminUniversitiesRoute: typeof AdminUniversitiesRoute
   AdminUsersRoute: typeof AdminUsersRoute
   AdminIndexRoute: typeof AdminIndexRoute
 }
@@ -1049,6 +1069,7 @@ const AdminRouteRouteChildren: AdminRouteRouteChildren = {
   AdminNotificationsRoute: AdminNotificationsRoute,
   AdminProfileRoute: AdminProfileRoute,
   AdminSettingsRoute: AdminSettingsRoute,
+  AdminUniversitiesRoute: AdminUniversitiesRoute,
   AdminUsersRoute: AdminUsersRoute,
   AdminIndexRoute: AdminIndexRoute,
 }

@@ -32,6 +32,10 @@ function BlogDetailPage() {
     )
   }
 
+  const galleryImages = Array.from(
+    new Set((post.images ?? []).map((url) => url.trim()).filter(Boolean)),
+  ).filter((url) => url !== post.coverImage)
+
   return (
     <>
       <div className="h-20 bg-[#141419]" />
@@ -65,6 +69,42 @@ function BlogDetailPage() {
         <p className="font-medium text-muted-foreground">{post.excerpt}</p>
         <p>{post.content}</p>
       </div>
+
+      {galleryImages.length > 0 && (
+        <section
+          aria-labelledby="blog-gallery-heading"
+          className="space-y-3 border-t border-border pt-6"
+        >
+          <h2 id="blog-gallery-heading" className="text-lg font-semibold tracking-tight">
+            Gallery
+          </h2>
+          <div
+            className={
+              galleryImages.length === 1
+                ? 'grid grid-cols-1 gap-4'
+                : 'grid grid-cols-1 gap-4 sm:grid-cols-2'
+            }
+          >
+            {galleryImages.map((imgUrl, idx) => (
+              <a
+                key={imgUrl}
+                href={imgUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={`View ${post.title} gallery image ${idx + 1} in new tab`}
+                className="group block aspect-[16/10] overflow-hidden rounded-xl border border-border bg-slate-200"
+              >
+                <img
+                  src={imgUrl}
+                  alt={`${post.title} gallery image ${idx + 1}`}
+                  loading="lazy"
+                  className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
+                />
+              </a>
+            ))}
+          </div>
+        </section>
+      )}
       </article>
     </>
   )

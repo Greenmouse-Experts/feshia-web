@@ -17,10 +17,12 @@ export const publicKeys = {
   universities: (filters?: {
     search?: string
     country?: string
+    featured?: boolean
     page?: number
     limit?: number
   }) => ['public', 'universities', filters] as const,
   university: (id: string) => ['public', 'university', id] as const,
+  countries: ['public', 'countries'] as const,
   blogs: (filters?: { page?: number; limit?: number; search?: string; category?: string }) =>
     ['public', 'blogs', filters] as const,
   blog: (slug: string) => ['public', 'blog', slug] as const,
@@ -29,6 +31,8 @@ export const publicKeys = {
   event: (id: string) => ['public', 'event', id] as const,
   faqs: ['public', 'faqs'] as const,
   cms: (key: string) => ['public', 'cms', key] as const,
+  cmsSections: (keys?: string[]) =>
+    ['public', 'cms', 'sections', keys?.length ? keys : 'ALL'] as const,
 }
 
 const AI_DISCLAIMER_FALLBACK =
@@ -124,19 +128,23 @@ function normalizeUniversity(uni: University): University {
 }
 
 function normalizeBlogPost(post: BlogPost): BlogPost {
+  const images = Array.isArray(post.images) ? post.images.filter(Boolean) : []
   return {
     ...post,
     authorName:
       post.authorName ||
       (post.authorType === 'STUDENT' ? 'Student Contributor' : 'FESHIA Editorial'),
-    coverImage: post.coverImage || DEFAULT_BLOG_IMAGE,
+    images,
+    coverImage: post.coverImage || images[0] || DEFAULT_BLOG_IMAGE,
   }
 }
 
 function normalizeEvent(evt: EventItem): EventItem {
+  const images = Array.isArray(evt.images) ? evt.images.filter(Boolean) : []
   return {
     ...evt,
-    imageUrl: evt.imageUrl || DEFAULT_EVENT_IMAGE,
+    images,
+    imageUrl: evt.imageUrl || images[0] || DEFAULT_EVENT_IMAGE,
     isVirtual: Boolean(evt.isVirtual),
     isPublished: evt.isPublished ?? true,
   }
@@ -194,6 +202,7 @@ export function useDestination(slug: string) {
 async function fetchUniversitiesPage(filters?: {
   search?: string
   country?: string
+  featured?: boolean
   page?: number
   limit?: number
 }): Promise<PaginatedResult<University>> {
@@ -204,6 +213,7 @@ async function fetchUniversitiesPage(filters?: {
       params: {
         search: filters?.search?.trim() || undefined,
         country: filters?.country && filters.country !== 'ALL' ? filters.country : undefined,
+        featured: filters?.featured ? true : undefined,
         page,
         limit,
       },
@@ -222,6 +232,7 @@ async function fetchUniversitiesPage(filters?: {
 export function useUniversitiesPage(filters?: {
   search?: string
   country?: string
+  featured?: boolean
   page?: number
   limit?: number
 }) {
@@ -231,12 +242,121 @@ export function useUniversitiesPage(filters?: {
   })
 }
 
-export function useUniversities(filters?: { search?: string; country?: string }) {
+export function useUniversities(filters?: {
+  search?: string
+  country?: string
+  featured?: boolean
+}) {
   return useQuery({
     queryKey: publicKeys.universities({ ...filters, page: 1, limit: 24 }),
     queryFn: async (): Promise<University[]> => {
       const result = await fetchUniversitiesPage({ ...filters, page: 1, limit: 24 })
       return result.items
+    },
+  })
+}
+
+export function useFeaturedUniversities(limit = 20) {
+  return useQuery({
+    queryKey: publicKeys.universities({ featured: true, page: 1, limit }),
+    queryFn: async (): Promise<University[]> => {
+      const result = await fetchUniversitiesPage({ featured: true, page: 1, limit })
+      return result.items
+    },
+  })
+}
+
+export interface DirectoryCountryOption {
+  country: string
+  count: number
+}
+
+export interface PublicCountriesResult {
+  featuredCountries: string[]
+  allDirectoryCountries: DirectoryCountryOption[]
+  countries: string[]
+}
+
+function normalizeCountryNameList(
+  list?: Array<string | { country?: string | null; name?: string | null }>,
+): string[] {
+  if (!Array.isArray(list)) return []
+  return list
+    .map((item) => {
+      if (typeof item === 'string') return item.trim()
+      if (item && typeof item === 'object') return (item.country ?? item.name ?? '').trim()
+      return ''
+    })
+    .filter(Boolean)
+}
+
+async function fetchPublicCountriesDirectory(): Promise<PublicCountriesResult> {
+  try {
+    const res = await apiClient.get('/public/countries')
+    const raw = unwrapEnvelope<
+      | Array<string | { country?: string | null; name?: string | null; count?: number }>
+      | {
+          countries?: Array<
+            string | { country?: string | null; name?: string | null; count?: number }
+          >
+          allDirectoryCountries?: Array<{ country?: string | null; name?: string | null; count?: number }>
+        }
+    >(res.data)
+
+    const featuredCountries = Array.from(
+      new Set(
+        Array.isArray(raw)
+          ? normalizeCountryNameList(raw)
+          : normalizeCountryNameList(raw?.countries),
+      ),
+    )
+
+    const rawAll =
+      !Array.isArray(raw) && Array.isArray(raw?.allDirectoryCountries)
+        ? raw.allDirectoryCountries
+        : []
+
+    const directoryMap = new Map<string, number>()
+    rawAll.forEach((item) => {
+      const name = (item.country ?? item.name ?? '').trim()
+      if (!name) return
+      directoryMap.set(name, typeof item.count === 'number' ? item.count : 0)
+    })
+
+    const allDirectoryCountries: DirectoryCountryOption[] = Array.from(directoryMap.entries())
+      .map(([country, count]) => ({ country, count }))
+      .sort((a, b) => a.country.localeCompare(b.country))
+
+    const merged = Array.from(
+      new Set([
+        ...featuredCountries,
+        ...allDirectoryCountries.map((item) => item.country),
+      ]),
+    )
+
+    return {
+      featuredCountries,
+      allDirectoryCountries,
+      countries: merged,
+    }
+  } catch (err) {
+    throw new Error(extract_message(err, 'Failed to load countries'))
+  }
+}
+
+export function usePublicCountriesDirectory() {
+  return useQuery({
+    queryKey: publicKeys.countries,
+    queryFn: fetchPublicCountriesDirectory,
+  })
+}
+
+export function usePublicCountries() {
+  return useQuery({
+    queryKey: [...publicKeys.countries, 'names'] as const,
+    queryFn: async (): Promise<string[]> => {
+      const res = await fetchPublicCountriesDirectory()
+      return res.countries
     },
   })
 }
@@ -399,33 +519,117 @@ export function usePublicFaqs() {
   })
 }
 
-const CMS_SECTION_TITLES: Record<CmsSection['sectionKey'], string> = {
+const CMS_SECTION_TITLES: Record<string, string> = {
   home_hero: 'Home Hero Banner',
   about_us: 'About Us Page',
   contact_info: 'Official Contact Information',
+  our_story: 'Our Story',
+  what_we_do: 'What We Do',
+  our_mission: 'Our Mission',
+  our_vision: 'Our Vision',
 }
 
-export function useCmsSection(sectionKey: 'about_us' | 'home_hero' | 'contact_info') {
+type RawCmsSection = {
+  id?: string
+  sectionKey?: string
+  title?: string | null
+  content?: Record<string, unknown> | null
+  updatedBy?: string
+  updatedAt?: string
+}
+
+function normalizeCmsContent(rawContent: unknown): Record<string, string> {
+  const normalizedContent: Record<string, string> = {}
+  if (rawContent && typeof rawContent === 'object' && !Array.isArray(rawContent)) {
+    for (const [k, v] of Object.entries(rawContent as Record<string, unknown>)) {
+      normalizedContent[k] = v == null ? '' : String(v)
+    }
+  }
+  return normalizedContent
+}
+
+function normalizeCmsSection(raw: RawCmsSection, fallbackKey?: string): CmsSection {
+  const rawKey = raw.sectionKey ?? fallbackKey ?? ''
+  const normalizedKey = rawKey === 'hero' ? 'home_hero' : rawKey
+  return {
+    id: raw.id ?? normalizedKey,
+    sectionKey: normalizedKey,
+    title: raw.title?.trim() || CMS_SECTION_TITLES[normalizedKey] || normalizedKey,
+    content: normalizeCmsContent(raw.content),
+    updatedBy: raw.updatedBy ?? 'Article Admin',
+    updatedAt: raw.updatedAt ?? '',
+  }
+}
+
+export function usePublicCmsSections(keys?: string[]) {
+  return useQuery({
+    queryKey: publicKeys.cmsSections(keys),
+    queryFn: async (): Promise<CmsSection[]> => {
+      try {
+        const res = await apiClient.get('/public/cms', {
+          params: keys?.length ? { keys: keys.join(',') } : undefined,
+        })
+        const raw = unwrapEnvelope<
+          | RawCmsSection[]
+          | { sections?: RawCmsSection[] }
+          | Record<string, RawCmsSection | Record<string, unknown> | string | null | undefined>
+        >(res.data)
+
+        if (Array.isArray(raw)) {
+          return raw.filter(Boolean).map((item) => normalizeCmsSection(item))
+        }
+
+        if (raw && typeof raw === 'object') {
+          if ('sections' in raw && Array.isArray(raw.sections)) {
+            return raw.sections.filter(Boolean).map((item) => normalizeCmsSection(item))
+          }
+
+          const sections: CmsSection[] = []
+          for (const [key, value] of Object.entries(raw)) {
+            if (value == null) continue
+            if (typeof value === 'string') {
+              sections.push(
+                normalizeCmsSection({ sectionKey: key, content: { body: value } }, key),
+              )
+            } else if (typeof value === 'object' && !Array.isArray(value)) {
+              const obj = value as Record<string, unknown>
+              if ('content' in obj) {
+                sections.push(normalizeCmsSection(obj as RawCmsSection, key))
+              } else {
+                sections.push(
+                  normalizeCmsSection(
+                    {
+                      sectionKey: key,
+                      title: typeof obj.title === 'string' ? obj.title : undefined,
+                      content: obj,
+                    },
+                    key,
+                  ),
+                )
+              }
+            }
+          }
+          return sections
+        }
+
+        return []
+      } catch (err) {
+        throw new Error(extract_message(err, 'Failed to load page content'))
+      }
+    },
+  })
+}
+
+export function useCmsSection(sectionKey: string, options?: { enabled?: boolean }) {
   return useQuery({
     queryKey: publicKeys.cms(sectionKey),
+    enabled: (options?.enabled ?? true) && Boolean(sectionKey),
     queryFn: async (): Promise<CmsSection> => {
       try {
-        const apiKey = sectionKey === 'home_hero' ? 'hero' : sectionKey
+        const apiKey = sectionKey === 'home_hero' ? 'hero' : encodeURIComponent(sectionKey)
         const res = await apiClient.get(`/public/cms/${apiKey}`)
-        const raw = unwrapEnvelope<
-          Omit<CmsSection, 'sectionKey' | 'title'> & {
-            sectionKey: CmsSection['sectionKey'] | 'hero'
-            title?: string | null
-          }
-        >(res.data)
-        const normalizedKey: CmsSection['sectionKey'] =
-          raw.sectionKey === 'hero' ? 'home_hero' : raw.sectionKey
-        return {
-          ...raw,
-          sectionKey: normalizedKey,
-          title: raw.title?.trim() || CMS_SECTION_TITLES[normalizedKey] || normalizedKey,
-          content: raw.content ?? {},
-        }
+        const raw = unwrapEnvelope<RawCmsSection>(res.data)
+        return normalizeCmsSection(raw, sectionKey)
       } catch (err) {
         throw new Error(extract_message(err, 'Failed to load page content'))
       }

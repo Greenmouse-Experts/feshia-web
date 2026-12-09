@@ -20,6 +20,51 @@ export const studentKeys = {
   blogs: (userId: string) => ['student', 'blogs', userId] as const,
 }
 
+const STUDENT_STATUS_LABELS: Record<string, string> = {
+  NEW: 'Received — Pending Advisor Review',
+  CONTACTED: 'Advisor Contacted',
+  FOLLOW_UP: 'Follow-up Active',
+  QUALIFIED: 'Qualified for Application Support',
+  TRANSFERRED: 'In Application Review',
+  UNQUALIFIED: 'Not Proceeding',
+  CLOSED: 'Closed',
+}
+
+type RawStudentEnquiry = Partial<Enquiry> & {
+  university?: { name?: string | null } | null
+  updates?: LeadActivity[]
+  activities?: LeadActivity[]
+}
+
+function normalizeStudentEnquiry(raw: RawStudentEnquiry): Enquiry {
+  const leadStatus = (raw.leadStatus ?? 'NEW') as Enquiry['leadStatus']
+  return {
+    id: raw.id ?? '',
+    referenceNumber: raw.referenceNumber ?? '',
+    studentUserId: raw.studentUserId ?? null,
+    fullName: raw.fullName ?? '',
+    email: raw.email ?? '',
+    phone: raw.phone ?? '',
+    countryCode: raw.countryCode ?? '',
+    destinationCountry: raw.destinationCountry ?? '',
+    universityId: raw.universityId ?? null,
+    universityName: raw.universityName ?? raw.university?.name ?? null,
+    programmeInterest: raw.programmeInterest ?? '',
+    studyLevel: raw.studyLevel ?? '',
+    intake: raw.intake ?? null,
+    message: raw.message ?? '',
+    source: (raw.source ?? 'TALK_TO_CONSULTANT') as Enquiry['source'],
+    leadStatus,
+    studentFacingStatus:
+      raw.studentFacingStatus ?? STUDENT_STATUS_LABELS[leadStatus] ?? String(leadStatus),
+    registrationStatus: raw.registrationStatus ?? 'Registered',
+    assignedRepId: raw.assignedRepId ?? null,
+    assignedRepName: raw.assignedRepName ?? null,
+    consentGiven: raw.consentGiven ?? true,
+    createdAt: raw.createdAt ?? new Date().toISOString(),
+  }
+}
+
 export function useStudentDashboard(userId: string) {
   return useQuery({
     queryKey: studentKeys.dashboard(userId),
@@ -27,17 +72,61 @@ export function useStudentDashboard(userId: string) {
     queryFn: async () => {
       try {
         const res = await apiClient.get('/student/dashboard')
-        return unwrapEnvelope<{
-          enquiries: Enquiry[]
-          appointments: Appointment[]
-          blogs: BlogPost[]
-          notifications: NotificationItem[]
+        const raw = unwrapEnvelope<{
+          summary?: {
+            totalEnquiries?: number
+            upcomingAppointments?: number
+            submittedBlogs?: number
+            unreadNotifications?: number
+          }
+          enquiries?: RawStudentEnquiry[]
+          recentEnquiries?: RawStudentEnquiry[]
+          appointments?: Appointment[]
+          upcomingAppointments?: Appointment[]
+          blogs?: BlogPost[]
+          recentBlogs?: BlogPost[]
+          notifications?: NotificationItem[]
+          unreadNotifications?: NotificationItem[]
         }>(res.data)
+
+        const enquiries = (raw.enquiries ?? raw.recentEnquiries ?? []).map(normalizeStudentEnquiry)
+        const appointments = raw.appointments ?? raw.upcomingAppointments ?? []
+        const blogs = raw.blogs ?? raw.recentBlogs ?? []
+        const notifications = raw.notifications ?? raw.unreadNotifications ?? []
+        const summary = {
+          totalEnquiries: raw.summary?.totalEnquiries ?? enquiries.length,
+          upcomingAppointments:
+            raw.summary?.upcomingAppointments ??
+            appointments.filter((a) => a.status !== 'CANCELLED').length,
+          submittedBlogs: raw.summary?.submittedBlogs ?? blogs.length,
+          unreadNotifications: raw.summary?.unreadNotifications ?? notifications.length,
+        }
+
+        return { summary, enquiries, appointments, blogs, notifications }
       } catch (err) {
         throw new Error(extract_message(err, 'Failed to load student dashboard'))
       }
     },
   })
+}
+
+type RawStudentProfilePayload =
+  | { user?: User; profile?: StudentProfile }
+  | (User & { profile?: StudentProfile })
+
+function normalizeStudentProfilePayload(raw: RawStudentProfilePayload): {
+  user?: User
+  profile?: StudentProfile
+} {
+  if ('user' in raw && raw.user) {
+    return { user: raw.user, profile: raw.profile }
+  }
+  const userObj = raw as User & { profile?: StudentProfile }
+  if (userObj.id && userObj.email) {
+    const { profile, ...user } = userObj
+    return { user, profile }
+  }
+  return { user: undefined, profile: (raw as { profile?: StudentProfile }).profile }
 }
 
 export function useStudentProfile(userId: string) {
@@ -47,7 +136,7 @@ export function useStudentProfile(userId: string) {
     queryFn: async () => {
       try {
         const res = await apiClient.get('/student/profile')
-        return unwrapEnvelope<{ user?: User; profile?: StudentProfile }>(res.data)
+        return normalizeStudentProfilePayload(unwrapEnvelope<RawStudentProfilePayload>(res.data))
       } catch (err) {
         throw new Error(extract_message(err, 'Failed to load student profile'))
       }
@@ -68,7 +157,7 @@ export function useUpdateStudentProfile(userId: string) {
     ) => {
       try {
         const res = await apiClient.patch('/student/profile', payload)
-        return unwrapEnvelope<{ user?: User; profile?: StudentProfile }>(res.data)
+        return normalizeStudentProfilePayload(unwrapEnvelope<RawStudentProfilePayload>(res.data))
       } catch (err) {
         throw new Error(extract_message(err, 'Failed to update student profile'))
       }
@@ -87,7 +176,8 @@ export function useStudentEnquiries(userId: string) {
     queryFn: async () => {
       try {
         const res = await apiClient.get('/student/enquiries')
-        return unwrapEnvelope<Enquiry[]>(res.data)
+        const raw = unwrapEnvelope<RawStudentEnquiry[]>(res.data)
+        return Array.isArray(raw) ? raw.map(normalizeStudentEnquiry) : []
       } catch (err) {
         throw new Error(extract_message(err, 'Failed to load enquiries'))
       }
@@ -102,7 +192,20 @@ export function useStudentEnquiryDetail(userId: string, enquiryId: string) {
     queryFn: async () => {
       try {
         const res = await apiClient.get(`/student/enquiries/${enquiryId}`)
-        return unwrapEnvelope<{ enquiry: Enquiry; activities: LeadActivity[] }>(res.data)
+        const raw = unwrapEnvelope<
+          { enquiry: RawStudentEnquiry; activities?: LeadActivity[] } | RawStudentEnquiry
+        >(res.data)
+        if ('enquiry' in raw && raw.enquiry) {
+          return {
+            enquiry: normalizeStudentEnquiry(raw.enquiry),
+            activities: raw.activities ?? raw.enquiry.updates ?? [],
+          }
+        }
+        const flat = raw as RawStudentEnquiry
+        return {
+          enquiry: normalizeStudentEnquiry(flat),
+          activities: flat.activities ?? flat.updates ?? [],
+        }
       } catch (err) {
         throw new Error(extract_message(err, 'Failed to load enquiry details'))
       }
@@ -139,11 +242,12 @@ export function useAppointmentSlots(date?: string) {
         const res = await apiClient.get('/student/appointments/slots', {
           params: { date: targetDate },
         })
-        const raw = unwrapEnvelope<
-          Array<string | { iso?: string; startTime?: string; scheduledAt?: string; available?: boolean }>
-        >(res.data)
-        if (!Array.isArray(raw)) return []
-        return raw
+        type RawSlot =
+          | string
+          | { iso?: string; startTime?: string; scheduledAt?: string; available?: boolean }
+        const raw = unwrapEnvelope<RawSlot[] | { slots?: RawSlot[] }>(res.data)
+        const slotList = Array.isArray(raw) ? raw : Array.isArray(raw?.slots) ? raw.slots : []
+        return slotList
           .map((item) =>
             typeof item === 'string'
               ? { iso: item, available: true }
@@ -239,14 +343,20 @@ export function useCreateStudentBlog(userId: string, _authorName?: string) {
       category: string
       excerpt: string
       content: string
+      coverImage?: string
+      images?: string[]
       submitForReview?: boolean
     }) => {
       try {
+        const coverImage = payload.coverImage?.trim()
+        const images = (payload.images ?? []).map((u) => u.trim()).filter(Boolean)
         const res = await apiClient.post('/student/blogs', {
           title: payload.title,
           content: payload.content,
           excerpt: payload.excerpt,
           category: payload.category,
+          images,
+          ...(coverImage ? { coverImage } : {}),
         })
         return unwrapEnvelope<BlogPost>(res.data)
       } catch (err) {
@@ -273,9 +383,19 @@ export function useUpdateStudentBlog(userId: string) {
       excerpt?: string
       content?: string
       coverImage?: string
+      images?: string[]
     }) => {
       try {
-        const res = await apiClient.patch(`/student/blogs/${blogId}`, payload)
+        const coverImage = payload.coverImage?.trim()
+        const res = await apiClient.patch(`/student/blogs/${blogId}`, {
+          ...payload,
+          ...(payload.coverImage !== undefined
+            ? { coverImage: coverImage || undefined }
+            : {}),
+          ...(payload.images !== undefined
+            ? { images: payload.images.map((u) => u.trim()).filter(Boolean) }
+            : {}),
+        })
         return unwrapEnvelope<BlogPost>(res.data)
       } catch (err) {
         throw new Error(extract_message(err, 'Failed to update student blog'))

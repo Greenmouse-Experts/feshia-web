@@ -45,14 +45,18 @@ function StudentDashboardPage() {
       />
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <StatCard label="Linked Enquiries" value={data.enquiries.length} icon={MessageSquare} />
+        <StatCard
+          label="Linked Enquiries"
+          value={data.summary.totalEnquiries}
+          icon={MessageSquare}
+        />
         <StatCard
           label="Appointments"
-          value={data.appointments.filter((a) => a.status !== 'CANCELLED').length}
+          value={data.summary.upcomingAppointments}
           icon={Calendar}
         />
-        <StatCard label="Submitted Blogs" value={data.blogs.length} icon={FileText} />
-        <StatCard label="Notifications" value={data.notifications.length} icon={Bell} />
+        <StatCard label="Submitted Blogs" value={data.summary.submittedBlogs} icon={FileText} />
+        <StatCard label="Notifications" value={data.summary.unreadNotifications} icon={Bell} />
       </div>
 
       <div className="grid gap-6 lg:grid-cols-2">
@@ -64,28 +68,32 @@ function StudentDashboardPage() {
             </Link>
           </CardHeader>
           <CardContent className="space-y-3">
-            {data.enquiries.map((enq) => (
-              <div
-                key={enq.id}
-                className="flex items-center justify-between gap-3 rounded-lg border border-border p-3.5"
-              >
-                <div>
-                  <p className="text-xs font-mono text-muted-foreground">{enq.referenceNumber}</p>
-                  <p className="font-semibold text-sm">
-                    {enq.universityName ?? enq.destinationCountry}
-                  </p>
-                  <p className="text-xs text-muted-foreground">{enq.programmeInterest}</p>
+            {data.enquiries.length === 0 ? (
+              <p className="text-sm text-muted-foreground">No linked enquiries yet.</p>
+            ) : (
+              data.enquiries.map((enq) => (
+                <div
+                  key={enq.id}
+                  className="flex items-center justify-between gap-3 rounded-lg border border-border p-3.5"
+                >
+                  <div>
+                    <p className="text-xs font-mono text-muted-foreground">{enq.referenceNumber}</p>
+                    <p className="font-semibold text-sm">
+                      {enq.universityName ?? enq.destinationCountry}
+                    </p>
+                    <p className="text-xs text-muted-foreground">{enq.programmeInterest}</p>
+                  </div>
+                  <div className="flex flex-col items-end gap-2">
+                    <StatusBadge status={enq.studentFacingStatus} />
+                    <Button asChild size="sm" variant="outline">
+                      <Link to="/student/enquiries/$id" params={{ id: enq.id }}>
+                        Follow Up
+                      </Link>
+                    </Button>
+                  </div>
                 </div>
-                <div className="flex flex-col items-end gap-2">
-                  <StatusBadge status={enq.studentFacingStatus} />
-                  <Button asChild size="sm" variant="outline">
-                    <Link to="/student/enquiries/$id" params={{ id: enq.id }}>
-                      Follow Up
-                    </Link>
-                  </Button>
-                </div>
-              </div>
-            ))}
+              ))
+            )}
           </CardContent>
         </Card>
 
@@ -97,23 +105,27 @@ function StudentDashboardPage() {
             </Link>
           </CardHeader>
           <CardContent className="space-y-3">
-            {data.appointments.map((apt) => (
-              <div
-                key={apt.id}
-                className="flex items-center justify-between gap-3 rounded-lg border border-border p-3.5"
-              >
-                <div>
-                  <p className="font-semibold text-sm">{apt.type}</p>
-                  <p className="text-xs text-muted-foreground">
-                    {formatDateTime(apt.scheduledAt)}
-                  </p>
-                  <p className="text-xs text-muted-foreground">
-                    Advisor: {apt.adminName ?? 'Pending assignment'}
-                  </p>
+            {data.appointments.length === 0 ? (
+              <p className="text-sm text-muted-foreground">No upcoming appointments booked.</p>
+            ) : (
+              data.appointments.map((apt) => (
+                <div
+                  key={apt.id}
+                  className="flex items-center justify-between gap-3 rounded-lg border border-border p-3.5"
+                >
+                  <div>
+                    <p className="font-semibold text-sm">{apt.type}</p>
+                    <p className="text-xs text-muted-foreground">
+                      {formatDateTime(apt.scheduledAt)}
+                    </p>
+                    <p className="text-xs text-muted-foreground">
+                      Advisor: {apt.adminName ?? 'Pending assignment'}
+                    </p>
+                  </div>
+                  <StatusBadge status={apt.status} />
                 </div>
-                <StatusBadge status={apt.status} />
-              </div>
-            ))}
+              ))
+            )}
           </CardContent>
         </Card>
       </div>

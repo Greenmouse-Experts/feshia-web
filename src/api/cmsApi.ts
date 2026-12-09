@@ -8,31 +8,46 @@ export const cmsKeys = {
   events: ['cms', 'events'] as const,
   faqs: ['cms', 'faqs'] as const,
   sections: ['cms', 'sections'] as const,
-  section: (key: CmsSection['sectionKey']) => ['cms', 'sections', key] as const,
+  section: (key: string) => ['cms', 'sections', key] as const,
 }
 
-type RawCmsSection = Omit<CmsSection, 'sectionKey' | 'title'> & {
-  sectionKey: CmsSection['sectionKey'] | 'hero'
+type RawCmsSection = Omit<CmsSection, 'sectionKey' | 'title' | 'content'> & {
+  sectionKey: string
   title?: string | null
   content?: Record<string, unknown> | null
 }
 
-const SECTION_TITLE_MAP: Record<CmsSection['sectionKey'], string> = {
+export const SECTION_TITLE_MAP: Record<string, string> = {
   home_hero: 'Home Hero Banner',
   about_us: 'About Us Page',
   contact_info: 'Official Contact Information',
+  our_story: 'Our Story',
+  what_we_do: 'What We Do',
+  our_mission: 'Our Mission',
+  our_vision: 'Our Vision',
 }
 
-function toFrontendSectionKey(
-  key: CmsSection['sectionKey'] | 'hero',
-): CmsSection['sectionKey'] {
+export function toFrontendSectionKey(key: string): string {
   return key === 'hero' ? 'home_hero' : key
 }
 
-function toApiSectionKey(
-  key: CmsSection['sectionKey'] | 'hero',
-): 'hero' | 'about_us' | 'contact_info' {
-  return key === 'home_hero' || key === 'hero' ? 'hero' : key
+export function toApiSectionKey(key: string): string {
+  return key === 'home_hero' ? 'hero' : key
+}
+
+function applyMediaFields(
+  body: Record<string, unknown>,
+  primaryKey: 'coverImage' | 'imageUrl',
+  primaryValue?: string,
+  images?: string[],
+) {
+  const trimmedPrimary = primaryValue?.trim()
+  if (trimmedPrimary) {
+    body[primaryKey] = trimmedPrimary
+  }
+  if (Array.isArray(images)) {
+    body.images = images.map((url) => url.trim()).filter(Boolean)
+  }
 }
 
 function normalizeCmsSection(raw: RawCmsSection): CmsSection {
@@ -78,15 +93,19 @@ export function useSaveCmsBlog() {
       status: BlogPost['status']
       authorId: string
       authorName: string
+      coverImage?: string
+      images?: string[]
     }) => {
       try {
-        const res = await apiClient.post('/cms/blogs', {
+        const body: Record<string, unknown> = {
           title: payload.title,
           content: payload.content,
           excerpt: payload.excerpt,
           category: payload.category,
           status: payload.status,
-        })
+        }
+        applyMediaFields(body, 'coverImage', payload.coverImage, payload.images)
+        const res = await apiClient.post('/cms/blogs', body)
         return unwrapEnvelope<BlogPost>(res.data)
       } catch (err) {
         throw new Error(extract_message(err, 'Failed to publish blog'))
@@ -133,6 +152,8 @@ export function useUpdateCmsBlog() {
   return useMutation({
     mutationFn: async ({
       blogId,
+      coverImage,
+      images,
       ...payload
     }: {
       blogId: string
@@ -141,9 +162,13 @@ export function useUpdateCmsBlog() {
       excerpt?: string
       content?: string
       status?: BlogPost['status']
+      coverImage?: string
+      images?: string[]
     }) => {
       try {
-        const res = await apiClient.patch(`/cms/blogs/${blogId}`, payload)
+        const body: Record<string, unknown> = { ...payload }
+        applyMediaFields(body, 'coverImage', coverImage, images)
+        const res = await apiClient.patch(`/cms/blogs/${blogId}`, body)
         return unwrapEnvelope<BlogPost>(res.data)
       } catch (err) {
         throw new Error(extract_message(err, 'Failed to update blog'))
@@ -192,17 +217,22 @@ export function useCreateCmsEvent() {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: async (
-      payload: Omit<EventItem, 'id' | 'imageUrl'> & { imageUrl?: string },
+      payload: Omit<EventItem, 'id' | 'imageUrl'> & {
+        imageUrl?: string
+        images?: string[]
+      },
     ) => {
       try {
-        const res = await apiClient.post('/cms/events', {
+        const body: Record<string, unknown> = {
           title: payload.title,
           description: payload.description,
           eventDate: payload.eventDate,
           locationOrLink: payload.locationOrLink,
           isVirtual: payload.isVirtual,
           isPublished: payload.isPublished,
-        })
+        }
+        applyMediaFields(body, 'imageUrl', payload.imageUrl, payload.images)
+        const res = await apiClient.post('/cms/events', body)
         return unwrapEnvelope<EventItem>(res.data)
       } catch (err) {
         throw new Error(extract_message(err, 'Failed to create event'))
@@ -244,6 +274,8 @@ export function useUpdateCmsEvent() {
   return useMutation({
     mutationFn: async ({
       eventId,
+      imageUrl,
+      images,
       ...payload
     }: {
       eventId: string
@@ -253,9 +285,13 @@ export function useUpdateCmsEvent() {
       locationOrLink?: string
       isVirtual?: boolean
       isPublished?: boolean
+      imageUrl?: string
+      images?: string[]
     }) => {
       try {
-        const res = await apiClient.patch(`/cms/events/${eventId}`, payload)
+        const body: Record<string, unknown> = { ...payload }
+        applyMediaFields(body, 'imageUrl', imageUrl, images)
+        const res = await apiClient.patch(`/cms/events/${eventId}`, body)
         return unwrapEnvelope<EventItem>(res.data)
       } catch (err) {
         throw new Error(extract_message(err, 'Failed to update event'))
@@ -424,7 +460,7 @@ export function useCmsSections() {
   })
 }
 
-export function useCmsSectionDetail(sectionKey: CmsSection['sectionKey'] | 'hero') {
+export function useCmsSectionDetail(sectionKey: string) {
   const normalizedKey = toFrontendSectionKey(sectionKey)
   const apiKey = toApiSectionKey(sectionKey)
   return useQuery({
@@ -449,7 +485,7 @@ export function useUpdateCmsSection() {
       sectionKey,
       content,
     }: {
-      sectionKey: CmsSection['sectionKey']
+      sectionKey: string
       content: Record<string, string>
       updatedBy?: string
     }) => {
@@ -461,8 +497,38 @@ export function useUpdateCmsSection() {
         throw new Error(extract_message(err, 'Failed to update CMS section'))
       }
     },
-    onSuccess: () => {
+    onSuccess: (section) => {
       queryClient.invalidateQueries({ queryKey: cmsKeys.sections })
+      queryClient.invalidateQueries({ queryKey: cmsKeys.section(section.sectionKey) })
+      queryClient.invalidateQueries({ queryKey: ['public', 'cms'] })
+    },
+  })
+}
+
+export function useUpsertCmsSection() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async ({
+      sectionKey,
+      content,
+    }: {
+      sectionKey: string
+      content: Record<string, string>
+      updatedBy?: string
+    }) => {
+      try {
+        const res = await apiClient.post('/cms/sections', {
+          sectionKey: toApiSectionKey(sectionKey),
+          content,
+        })
+        return normalizeCmsSection(unwrapEnvelope<RawCmsSection>(res.data))
+      } catch (err) {
+        throw new Error(extract_message(err, 'Failed to save CMS section'))
+      }
+    },
+    onSuccess: (section) => {
+      queryClient.invalidateQueries({ queryKey: cmsKeys.sections })
+      queryClient.invalidateQueries({ queryKey: cmsKeys.section(section.sectionKey) })
       queryClient.invalidateQueries({ queryKey: ['public', 'cms'] })
     },
   })

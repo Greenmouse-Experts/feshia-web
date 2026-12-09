@@ -1,72 +1,96 @@
-import { useEffect, useState } from 'react'
-import { Link, useNavigate } from '@tanstack/react-router'
-import { ArrowRight, Globe2, Search, Sparkles } from 'lucide-react'
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
+import { useEffect, useState } from "react";
+import { Link, useNavigate } from "@tanstack/react-router";
+import { ArrowRight, Globe2, Search, Sparkles } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from '@/components/ui/select'
-import { useUiStore } from '@/store/uiStore'
+} from "@/components/ui/select";
+import { useCmsSection, usePublicCountries } from "@/api/publicApi";
+import { useUiStore } from "@/store/uiStore";
 
-interface HomeHeroProps {
-  headline: string
-  subheadline: string
-  primaryCta: string
-  secondaryCta: string
-}
+const DEFAULT_HERO_CONTENT = {
+  headline:
+    "Discover Global Universities. Navigate Admissions With Confidence.",
+  subheadline:
+    "Explore verified institutions across the UK, USA, Canada, Germany, China, and Russia — backed by AI research and dedicated FESHIA advisors.",
+  primaryCta: "Explore Universities",
+  secondaryCta: "Talk to a Consultant",
+};
+
+const DEFAULT_HERO_COUNTRIES = [
+  "United Kingdom",
+  "United States",
+  "Canada",
+  "Germany",
+  "China",
+  "Russia",
+];
 
 const HERO_SLIDES = [
   {
-    word: 'universities',
+    word: "universities",
     image:
-      'https://res.cloudinary.com/greenmouse-tech/image/upload/v1750798784/feshia%20Images/ee_xqsqvy.png',
+      "https://res.cloudinary.com/greenmouse-tech/image/upload/v1750798784/feshia%20Images/ee_xqsqvy.png",
   },
   {
-    word: 'countries',
+    word: "countries",
     image:
-      'https://res.cloudinary.com/greenmouse-tech/image/upload/v1750798784/feshia%20Images/e_phuaht.png',
+      "https://res.cloudinary.com/greenmouse-tech/image/upload/v1750798784/feshia%20Images/e_phuaht.png",
   },
   {
-    word: 'courses',
+    word: "courses",
     image:
-      'https://res.cloudinary.com/greenmouse-tech/image/upload/v1750798783/feshia%20Images/f485edaabae2d8781953e293e65c57b7_u0fjuq.png',
+      "https://res.cloudinary.com/greenmouse-tech/image/upload/v1750798783/feshia%20Images/f485edaabae2d8781953e293e65c57b7_u0fjuq.png",
   },
-] as const
+] as const;
 
-export function HomeHero({
-  subheadline,
-  primaryCta,
-  secondaryCta,
-}: HomeHeroProps) {
-  const navigate = useNavigate()
-  const openEnquiryModal = useUiStore((s) => s.openEnquiryModal)
-  const [slideIdx, setSlideIdx] = useState(0)
-  const [searchText, setSearchText] = useState('')
-  const [country, setCountry] = useState('ALL')
+export function HomeHero() {
+  const navigate = useNavigate();
+  const openEnquiryModal = useUiStore((s) => s.openEnquiryModal);
+  const heroQuery = useCmsSection("home_hero");
+  const countriesQuery = usePublicCountries();
+  const [slideIdx, setSlideIdx] = useState(0);
+  const [searchText, setSearchText] = useState("");
+  const [country, setCountry] = useState("ALL");
+
+  const heroContent = heroQuery.data?.content;
+  const subheadline =
+    heroContent?.subheadline || DEFAULT_HERO_CONTENT.subheadline;
+  const primaryCta =
+    heroContent?.primaryCta ||
+    heroContent?.ctaLabel ||
+    DEFAULT_HERO_CONTENT.primaryCta;
+  const secondaryCta =
+    heroContent?.secondaryCta || DEFAULT_HERO_CONTENT.secondaryCta;
+  const countryOptions =
+    countriesQuery.data && countriesQuery.data.length > 0
+      ? countriesQuery.data
+      : DEFAULT_HERO_COUNTRIES;
 
   useEffect(() => {
     const timer = setInterval(() => {
-      setSlideIdx((prev) => (prev + 1) % HERO_SLIDES.length)
-    }, 4500)
-    return () => clearInterval(timer)
-  }, [])
+      setSlideIdx((prev) => (prev + 1) % HERO_SLIDES.length);
+    }, 4500);
+    return () => clearInterval(timer);
+  }, []);
 
   const handleQuickSearch = (e: React.FormEvent) => {
-    e.preventDefault()
+    e.preventDefault();
     navigate({
-      to: '/universities',
+      to: "/universities",
       search: {
         search: searchText.trim() || undefined,
-        country: country === 'ALL' ? undefined : country,
+        country: country === "ALL" ? undefined : country,
       },
-    })
-  }
+    });
+  };
 
-  const activeSlide = HERO_SLIDES[slideIdx]
+  const activeSlide = HERO_SLIDES[slideIdx];
 
   return (
     <section className="relative overflow-hidden bg-[#111115] text-white">
@@ -77,7 +101,7 @@ export function HomeHero({
           src={slide.image}
           alt={`Study abroad ${slide.word}`}
           className={`absolute inset-0 h-full w-full object-cover object-center transition-opacity duration-700 ${
-            idx === slideIdx ? 'opacity-100' : 'opacity-0'
+            idx === slideIdx ? "opacity-100" : "opacity-0"
           }`}
         />
       ))}
@@ -93,8 +117,7 @@ export function HomeHero({
           </div>
 
           <h1 className="text-3xl font-extrabold tracking-tight sm:text-5xl lg:text-6xl leading-[1.1] drop-shadow-sm">
-            Explore{' '}
-            <span className="text-[#ED268F]">{activeSlide.word}</span>{' '}
+            Explore <span className="text-[#ED268F]">{activeSlide.word}</span>{" "}
             that match your global career aspirations.
           </h1>
 
@@ -123,12 +146,11 @@ export function HomeHero({
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="ALL">All Destinations</SelectItem>
-                  <SelectItem value="United Kingdom">United Kingdom</SelectItem>
-                  <SelectItem value="United States">USA</SelectItem>
-                  <SelectItem value="Canada">Canada</SelectItem>
-                  <SelectItem value="Germany">Germany</SelectItem>
-                  <SelectItem value="China">China</SelectItem>
-                  <SelectItem value="Russia">Russia</SelectItem>
+                  {countryOptions.map((c) => (
+                    <SelectItem key={c} value={c}>
+                      {c}
+                    </SelectItem>
+                  ))}
                 </SelectContent>
               </Select>
             </div>
@@ -148,7 +170,7 @@ export function HomeHero({
               size="lg"
               variant="outline"
               className="rounded-full border-white/40 bg-[#111115]/45 text-white hover:bg-[#ED268F] hover:border-[#ED268F] hover:text-white backdrop-blur-xs"
-              onClick={() => openEnquiryModal({ source: 'TALK_TO_CONSULTANT' })}
+              onClick={() => openEnquiryModal({ source: "TALK_TO_CONSULTANT" })}
             >
               {secondaryCta}
             </Button>
@@ -167,5 +189,5 @@ export function HomeHero({
         </div>
       </div>
     </section>
-  )
+  );
 }

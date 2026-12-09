@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react'
-import { useForm, Controller } from 'react-hook-form'
+import { useEffect, useMemo, useState } from 'react'
+import { Controller, useForm } from 'react-hook-form'
 import { z } from 'zod'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { AlertCircle, CheckCircle2, Sparkles } from 'lucide-react'
@@ -23,8 +23,13 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { FormField } from '@/components/forms/FormField'
+import { SearchableCombobox, type ComboboxOption } from '@/components/forms/SearchableCombobox'
 import { extract_message } from '@/api/client'
-import { useSubmitEnquiry } from '@/api/publicApi'
+import {
+  usePublicCountriesDirectory,
+  useSubmitEnquiry,
+  useUniversitiesPage,
+} from '@/api/publicApi'
 import { useUiStore } from '@/store/uiStore'
 
 const enquirySchema = z.object({
@@ -33,6 +38,7 @@ const enquirySchema = z.object({
   countryCode: z.string().min(2, 'Required'),
   phone: z.string().min(6, 'Enter a valid phone number'),
   destinationCountry: z.string().min(2, 'Select a study destination'),
+  universityId: z.string().optional(),
   universityName: z.string().optional(),
   programmeInterest: z.string().min(2, 'Enter programme or course of interest'),
   studyLevel: z.string().min(2, 'Select intended study level'),
@@ -48,9 +54,14 @@ type EnquiryFormValues = z.infer<typeof enquirySchema>
 export function EnquiryModal() {
   const { enquiryModalOpen, enquiryPrefill, closeEnquiryModal } = useUiStore()
   const submitMutation = useSubmitEnquiry()
+  const countriesQuery = usePublicCountriesDirectory()
+
   const [submittedRef, setSubmittedRef] = useState<string | null>(null)
   const [duplicateNote, setDuplicateNote] = useState(false)
   const [submitError, setSubmitError] = useState<string | null>(null)
+  const [countrySearch, setCountrySearch] = useState('')
+  const [universitySearch, setUniversitySearch] = useState('')
+  const [debouncedUniversitySearch, setDebouncedUniversitySearch] = useState('')
 
   const form = useForm<EnquiryFormValues>({
     resolver: zodResolver(enquirySchema),
@@ -59,7 +70,8 @@ export function EnquiryModal() {
       email: '',
       countryCode: '+234',
       phone: '',
-      destinationCountry: enquiryPrefill.destinationCountry || 'United Kingdom',
+      destinationCountry: enquiryPrefill.destinationCountry || '',
+      universityId: enquiryPrefill.universityId || '',
       universityName: enquiryPrefill.universityName || '',
       programmeInterest: enquiryPrefill.programmeInterest || '',
       studyLevel: 'Postgraduate',
@@ -69,17 +81,35 @@ export function EnquiryModal() {
     },
   })
 
+  const selectedCountry = form.watch('destinationCountry')
+  const selectedUniversityId = form.watch('universityId')
+  const selectedUniversityName = form.watch('universityName')
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setDebouncedUniversitySearch(universitySearch.trim())
+    }, 250)
+    return () => window.clearTimeout(timer)
+  }, [universitySearch])
+
   useEffect(() => {
     if (enquiryModalOpen) {
       setSubmittedRef(null)
       setDuplicateNote(false)
       setSubmitError(null)
+      setCountrySearch('')
+      setUniversitySearch('')
+      setDebouncedUniversitySearch('')
       form.reset({
         fullName: '',
         email: '',
         countryCode: '+234',
         phone: '',
-        destinationCountry: enquiryPrefill.destinationCountry || 'United Kingdom',
+        destinationCountry:
+          enquiryPrefill.destinationCountry ||
+          countriesQuery.data?.featuredCountries[0] ||
+          '',
+        universityId: enquiryPrefill.universityId || '',
         universityName: enquiryPrefill.universityName || '',
         programmeInterest: enquiryPrefill.programmeInterest || '',
         studyLevel: 'Postgraduate',
@@ -90,15 +120,113 @@ export function EnquiryModal() {
     }
   }, [enquiryModalOpen, enquiryPrefill, form])
 
+  useEffect(() => {
+    if (
+      enquiryModalOpen &&
+      !selectedCountry &&
+      !enquiryPrefill.destinationCountry &&
+      countriesQuery.data?.featuredCountries[0]
+    ) {
+      form.setValue('destinationCountry', countriesQuery.data.featuredCountries[0])
+    }
+  }, [
+    enquiryModalOpen,
+    selectedCountry,
+    enquiryPrefill.destinationCountry,
+    countriesQuery.data,
+    form,
+  ])
+
+  const universitiesQuery = useUniversitiesPage({
+    search: debouncedUniversitySearch || undefined,
+    country: selectedCountry || undefined,
+    page: 1,
+    limit: 25,
+  })
+
+  const countryOptions = useMemo<ComboboxOption[]>(() => {
+    const featured = countriesQuery.data?.featuredCountries ?? []
+    const allDir = countriesQuery.data?.allDirectoryCountries ?? []
+    const countMap = new Map(allDir.map((c) => [c.country.toLowerCase(), c.count]))
+    const featuredSet = new Set(featured.map((c) => c.toLowerCase()))
+
+    const allOptions: ComboboxOption[] = []
+
+    featured.forEach((country) => {
+      const count = countMap.get(country.toLowerCase())
+      allOptions.push({
+        value: country,
+        label: country,
+        meta: count !== undefined ? `${count.toLocaleString()} institutions` : undefined,
+        badge: 'Popular',
+        group: 'Popular Destinations',
+      })
+    })
+
+    allDir.forEach(({ country, count }) => {
+      if (featuredSet.has(country.toLowerCase())) return
+      allOptions.push({
+        value: country,
+        label: country,
+        meta: `${count.toLocaleString()} institutions`,
+        group: featured.length > 0 ? 'All Directory Countries' : undefined,
+      })
+    })
+
+    if (
+      selectedCountry &&
+      !allOptions.some((o) => o.value.toLowerCase() === selectedCountry.toLowerCase())
+    ) {
+      allOptions.unshift({
+        value: selectedCountry,
+        label: selectedCountry,
+        group: 'Selected',
+      })
+    }
+
+    const q = countrySearch.trim().toLowerCase()
+    if (!q) return allOptions
+    return allOptions.filter((opt) => opt.label.toLowerCase().includes(q))
+  }, [countriesQuery.data, countrySearch, selectedCountry])
+
+  const universityItems = universitiesQuery.data?.items ?? []
+  const universityMeta = universitiesQuery.data?.meta
+
+  const universityOptions = useMemo<ComboboxOption[]>(
+    () =>
+      universityItems.map((uni) => ({
+        value: uni.id,
+        label: uni.name,
+        meta: [uni.stateProvince, uni.country].filter(Boolean).join(' • '),
+        badge: uni.isFeatured ? 'Featured' : undefined,
+      })),
+    [universityItems],
+  )
+
+  const universityFooterHint = useMemo(() => {
+    if (!universityMeta || universityMeta.total <= universityItems.length) {
+      return undefined
+    }
+    return `Showing ${universityItems.length} of ${universityMeta.total.toLocaleString()} institutions — type to narrow search.`
+  }, [universityMeta, universityItems.length])
+
   const onSubmit = async (values: EnquiryFormValues) => {
     setSubmitError(null)
     try {
       const res = await submitMutation.mutateAsync({
-        ...values,
-        universityId: enquiryPrefill.universityId ?? null,
+        fullName: values.fullName,
+        email: values.email,
+        countryCode: values.countryCode,
+        phone: values.phone,
+        destinationCountry: values.destinationCountry,
+        universityId: values.universityId || null,
         universityName: values.universityName || null,
+        programmeInterest: values.programmeInterest,
+        studyLevel: values.studyLevel,
         intake: values.intake || null,
+        message: values.message,
         source: enquiryPrefill.source,
+        consentGiven: values.consentGiven,
       })
       setSubmittedRef(res.enquiry.referenceNumber)
       setDuplicateNote(res.duplicateDetected)
@@ -112,12 +240,12 @@ export function EnquiryModal() {
 
   return (
     <Dialog open={enquiryModalOpen} onOpenChange={(open) => !open && closeEnquiryModal()}>
-      <DialogContent className="max-w-xl">
+      <DialogContent className="max-w-2xl">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Sparkles className="h-5 w-5 text-accent" />
-            {enquiryPrefill.universityName
-              ? `Enquire About ${enquiryPrefill.universityName}`
+            {selectedUniversityName
+              ? `Enquire About ${selectedUniversityName}`
               : 'Submit a Study Abroad Enquiry'}
           </DialogTitle>
           <DialogDescription>
@@ -160,6 +288,7 @@ export function EnquiryModal() {
                 <span>{submitError}</span>
               </div>
             )}
+
             <div className="grid gap-4 sm:grid-cols-2">
               <FormField
                 label="Full Name"
@@ -207,19 +336,30 @@ export function EnquiryModal() {
                   control={form.control}
                   name="destinationCountry"
                   render={({ field }) => (
-                    <Select value={field.value} onValueChange={field.onChange}>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select country" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="United Kingdom">United Kingdom</SelectItem>
-                        <SelectItem value="United States of America">United States of America</SelectItem>
-                        <SelectItem value="Canada">Canada</SelectItem>
-                        <SelectItem value="Germany">Germany</SelectItem>
-                        <SelectItem value="China">China</SelectItem>
-                        <SelectItem value="Russia">Russia</SelectItem>
-                      </SelectContent>
-                    </Select>
+                    <SearchableCombobox
+                      value={field.value}
+                      selectedLabel={field.value}
+                      options={countryOptions}
+                      placeholder="Select destination country"
+                      searchPlaceholder="Search countries..."
+                      searchValue={countrySearch}
+                      onSearchChange={setCountrySearch}
+                      isLoading={countriesQuery.isLoading}
+                      isError={countriesQuery.isError}
+                      error={countriesQuery.error}
+                      onRetry={() => countriesQuery.refetch()}
+                      emptyMessage="No matching destination country."
+                      onSelect={(opt) => {
+                        const nextCountry = opt?.value ?? ''
+                        if (nextCountry !== field.value) {
+                          form.setValue('universityId', '')
+                          form.setValue('universityName', '')
+                          setUniversitySearch('')
+                          setDebouncedUniversitySearch('')
+                        }
+                        field.onChange(nextCountry)
+                      }}
+                    />
                   )}
                 />
               </FormField>
@@ -249,13 +389,55 @@ export function EnquiryModal() {
               </FormField>
             </div>
 
+            <FormField
+              label="Preferred University"
+              hint={
+                selectedCountry
+                  ? `Search verified institutions in ${selectedCountry} (optional)`
+                  : 'Optional — search verified institutions across the directory'
+              }
+            >
+              <SearchableCombobox
+                value={selectedUniversityId || selectedUniversityName || ''}
+                selectedLabel={selectedUniversityName || ''}
+                options={universityOptions}
+                placeholder={
+                  selectedCountry
+                    ? `Search universities in ${selectedCountry} (optional)`
+                    : 'Search universities (optional)'
+                }
+                searchPlaceholder="Type university name to search..."
+                searchValue={universitySearch}
+                onSearchChange={setUniversitySearch}
+                isLoading={universitiesQuery.isLoading}
+                isError={universitiesQuery.isError}
+                error={universitiesQuery.error}
+                onRetry={() => universitiesQuery.refetch()}
+                allowClear
+                clearLabel="Undecided / No specific university"
+                emptyMessage={
+                  debouncedUniversitySearch
+                    ? `No universities found matching "${debouncedUniversitySearch}".`
+                    : 'No universities available for this filter.'
+                }
+                footerHint={universityFooterHint}
+                onSelect={(opt) => {
+                  if (!opt) {
+                    form.setValue('universityId', '')
+                    form.setValue('universityName', '')
+                    return
+                  }
+                  const matched = universityItems.find((u) => u.id === opt.value)
+                  form.setValue('universityId', opt.value)
+                  form.setValue('universityName', opt.label)
+                  if (matched?.country && !selectedCountry) {
+                    form.setValue('destinationCountry', matched.country)
+                  }
+                }}
+              />
+            </FormField>
+
             <div className="grid gap-4 sm:grid-cols-2">
-              <FormField label="Preferred University" hint="Optional if undecided">
-                <Input
-                  placeholder="e.g. University College London"
-                  {...form.register('universityName')}
-                />
-              </FormField>
               <FormField
                 label="Programme of Interest"
                 required
@@ -265,6 +447,9 @@ export function EnquiryModal() {
                   placeholder="e.g. MSc Data Science"
                   {...form.register('programmeInterest')}
                 />
+              </FormField>
+              <FormField label="Target Intake" hint="Optional">
+                <Input placeholder="e.g. September 2027" {...form.register('intake')} />
               </FormField>
             </div>
 

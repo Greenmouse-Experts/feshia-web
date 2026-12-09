@@ -13,7 +13,12 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/layout/EmptyState'
 import { ErrorState } from '@/components/layout/ErrorState'
-import type { BlogPost, EventItem, StudyDestination, University } from '@/api/types'
+import {
+  useDestinations,
+  useFeaturedUniversities,
+  usePublicBlogs,
+  usePublicEvents,
+} from '@/api/publicApi'
 import { formatDate } from '@/lib/utils'
 import { useUiStore } from '@/store/uiStore'
 
@@ -90,17 +95,15 @@ export function HowItWorksSection() {
   )
 }
 
-export function FeaturedUniversitiesSection({
-  universities,
-  isError,
-  error,
-  onRetry,
-}: {
-  universities: University[]
-  isError?: boolean
-  error?: unknown
-  onRetry?: () => void
-}) {
+export function FeaturedUniversitiesSection() {
+  const {
+    data: universities = [],
+    isLoading,
+    isError,
+    error,
+    refetch,
+  } = useFeaturedUniversities(20)
+
   return (
     <section className="border-y border-border bg-white py-16">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
@@ -119,11 +122,36 @@ export function FeaturedUniversitiesSection({
           </Button>
         </div>
 
-        {isError ? (
+        {isLoading ? (
+          <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+            {Array.from({ length: 6 }).map((_, idx) => (
+              <Card key={idx} className="animate-pulse">
+                <CardHeader className="space-y-3">
+                  <div className="flex items-center justify-between">
+                    <div className="h-10 w-10 rounded-lg bg-muted" />
+                    <div className="h-5 w-20 rounded-full bg-muted" />
+                  </div>
+                  <div className="h-5 w-3/4 rounded bg-muted" />
+                  <div className="h-3.5 w-1/2 rounded bg-muted" />
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <div className="space-y-2">
+                    <div className="h-3.5 w-full rounded bg-muted" />
+                    <div className="h-3.5 w-4/5 rounded bg-muted" />
+                  </div>
+                  <div className="flex items-center justify-between pt-2">
+                    <div className="h-3.5 w-20 rounded bg-muted" />
+                    <div className="h-8 w-24 rounded-full bg-muted" />
+                  </div>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        ) : isError ? (
           <ErrorState
             title="Unable to load featured universities"
             error={error}
-            onRetry={onRetry}
+            onRetry={() => refetch()}
           />
         ) : universities.length === 0 ? (
           <EmptyState
@@ -174,17 +202,15 @@ export function FeaturedUniversitiesSection({
   )
 }
 
-export function StudyDestinationsSection({
-  destinations,
-  isError,
-  error,
-  onRetry,
-}: {
-  destinations: StudyDestination[]
-  isError?: boolean
-  error?: unknown
-  onRetry?: () => void
-}) {
+export function StudyDestinationsSection() {
+  const {
+    data: destinations = [],
+    isLoading,
+    isError,
+    error,
+    refetch,
+  } = useDestinations()
+
   return (
     <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
       <div className="mb-8 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
@@ -203,11 +229,27 @@ export function StudyDestinationsSection({
         </Link>
       </div>
 
-      {isError ? (
+      {isLoading ? (
+        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          {Array.from({ length: 3 }).map((_, idx) => (
+            <div
+              key={idx}
+              className="animate-pulse overflow-hidden rounded-2xl border border-border bg-white"
+            >
+              <div className="aspect-[16/9] bg-muted" />
+              <div className="space-y-2 p-5">
+                <div className="h-5 w-1/2 rounded bg-muted" />
+                <div className="h-3.5 w-full rounded bg-muted" />
+                <div className="h-3.5 w-3/4 rounded bg-muted" />
+              </div>
+            </div>
+          ))}
+        </div>
+      ) : isError ? (
         <ErrorState
           title="Unable to load study destinations"
           error={error}
-          onRetry={onRetry}
+          onRetry={() => refetch()}
         />
       ) : destinations.length === 0 ? (
         <EmptyState
@@ -246,22 +288,12 @@ export function StudyDestinationsSection({
   )
 }
 
-export function LatestUpdatesSection({
-  blogs,
-  blogsError,
-  onRetryBlogs,
-  events,
-  eventsError,
-  onRetryEvents,
-}: {
-  blogs: BlogPost[]
-  blogsError?: unknown
-  onRetryBlogs?: () => void
-  events: EventItem[]
-  eventsError?: unknown
-  onRetryEvents?: () => void
-}) {
+export function LatestUpdatesSection() {
   const openEnquiryModal = useUiStore((s) => s.openEnquiryModal)
+  const blogsQuery = usePublicBlogs()
+  const eventsQuery = usePublicEvents()
+  const blogs = blogsQuery.data ?? []
+  const events = eventsQuery.data ?? []
 
   return (
     <section className="border-t border-border bg-white py-16">
@@ -274,11 +306,24 @@ export function LatestUpdatesSection({
                 All Blogs →
               </Link>
             </div>
-            {blogsError ? (
+            {blogsQuery.isLoading ? (
+              <div className="space-y-4">
+                {Array.from({ length: 2 }).map((_, idx) => (
+                  <div
+                    key={idx}
+                    className="animate-pulse space-y-2.5 rounded-xl border border-border p-4"
+                  >
+                    <div className="h-4 w-32 rounded bg-muted" />
+                    <div className="h-5 w-3/4 rounded bg-muted" />
+                    <div className="h-3.5 w-full rounded bg-muted" />
+                  </div>
+                ))}
+              </div>
+            ) : blogsQuery.isError ? (
               <ErrorState
                 title="Unable to load articles"
-                error={blogsError}
-                onRetry={onRetryBlogs}
+                error={blogsQuery.error}
+                onRetry={() => blogsQuery.refetch()}
               />
             ) : blogs.length === 0 ? (
               <EmptyState
@@ -314,11 +359,24 @@ export function LatestUpdatesSection({
                 All Events →
               </Link>
             </div>
-            {eventsError ? (
+            {eventsQuery.isLoading ? (
+              <div className="space-y-4">
+                {Array.from({ length: 2 }).map((_, idx) => (
+                  <div
+                    key={idx}
+                    className="animate-pulse space-y-2.5 rounded-xl border border-border p-4"
+                  >
+                    <div className="h-4 w-28 rounded bg-muted" />
+                    <div className="h-5 w-3/4 rounded bg-muted" />
+                    <div className="h-3.5 w-full rounded bg-muted" />
+                  </div>
+                ))}
+              </div>
+            ) : eventsQuery.isError ? (
               <ErrorState
                 title="Unable to load events"
-                error={eventsError}
-                onRetry={onRetryEvents}
+                error={eventsQuery.error}
+                onRetry={() => eventsQuery.refetch()}
               />
             ) : events.length === 0 ? (
               <EmptyState

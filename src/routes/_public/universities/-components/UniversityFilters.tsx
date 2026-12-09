@@ -1,4 +1,6 @@
+import { useMemo } from 'react'
 import { Search } from 'lucide-react'
+import { usePublicCountries } from '@/api/publicApi'
 import { Input } from '@/components/ui/input'
 import {
   Select,
@@ -15,8 +17,7 @@ interface UniversityFiltersProps {
   onCountryChange: (val: string) => void
 }
 
-const COUNTRIES = [
-  'ALL',
+const DEFAULT_COUNTRIES = [
   'United Kingdom',
   'United States of America',
   'Canada',
@@ -31,6 +32,18 @@ export function UniversityFilters({
   onSearchChange,
   onCountryChange,
 }: UniversityFiltersProps) {
+  const { data: fetchedCountries } = usePublicCountries()
+
+  const countryOptions = useMemo(() => {
+    const base =
+      fetchedCountries && fetchedCountries.length > 0 ? fetchedCountries : DEFAULT_COUNTRIES
+    const list =
+      country && country !== 'ALL' && !base.includes(country)
+        ? [...base, country].sort((a, b) => a.localeCompare(b))
+        : base
+    return ['ALL', ...list]
+  }, [fetchedCountries, country])
+
   return (
     <div className="mb-8 flex flex-col gap-3 rounded-xl border border-border bg-card p-4 sm:flex-row">
       <div className="relative flex-1">
@@ -48,7 +61,7 @@ export function UniversityFilters({
             <SelectValue placeholder="Filter by country" />
           </SelectTrigger>
           <SelectContent>
-            {COUNTRIES.map((c) => (
+            {countryOptions.map((c) => (
               <SelectItem key={c} value={c}>
                 {c === 'ALL' ? 'All Countries' : c}
               </SelectItem>

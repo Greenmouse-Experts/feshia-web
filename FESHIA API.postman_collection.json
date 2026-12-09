@@ -787,6 +787,85 @@
             }
           },
           "response": []
+        },
+        {
+          "name": "List Countries",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/public/countries",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "public",
+                "countries"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "List Featured Universities",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/public/universities?featured=true&limit=20",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "public",
+                "universities"
+              ],
+              "query": [
+                {
+                  "key": "featured",
+                  "value": "true"
+                },
+                {
+                  "key": "limit",
+                  "value": "20"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "List CMS Sections (About Keys)",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/public/cms?keys=our_story,what_we_do,our_mission,our_vision",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "public",
+                "cms"
+              ],
+              "query": [
+                {
+                  "key": "keys",
+                  "value": "our_story,what_we_do,our_mission,our_vision"
+                }
+              ]
+            }
+          },
+          "response": []
         }
       ]
     },
@@ -1135,7 +1214,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"title\": \"My Journey Preparing for Study Abroad in the UK\",\n  \"content\": \"Preparing for a postgraduate degree in the United Kingdom involves early planning...\",\n  \"excerpt\": \"Tips on choosing universities and preparing documents early.\",\n  \"category\": \"Student Stories\"\n}",
+              "raw": "{\n  \"title\": \"My Journey Preparing for Study Abroad in the UK\",\n  \"content\": \"Preparing for a postgraduate degree in the United Kingdom involves early planning...\",\n  \"excerpt\": \"Tips on choosing universities and preparing documents early.\",\n  \"images\": [],\n  \"category\": \"Student Stories\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1733,7 +1812,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"title\": \"2027 Guide to Studying in the United Kingdom\",\n  \"content\": \"Everything international students need to know about UK admissions, CAS letters, and Student Route visas.\",\n  \"excerpt\": \"Complete checklist for UK university applications.\",\n  \"category\": \"Study Guides\",\n  \"status\": \"APPROVED\"\n}",
+              "raw": "{\n  \"title\": \"2027 Guide to Studying in the United Kingdom\",\n  \"content\": \"Everything international students need to know about UK admissions, CAS letters, and Student Route visas.\",\n  \"excerpt\": \"Complete checklist for UK university applications.\",\n  \"coverImage\": \"https://images.unsplash.com/photo-1513635269975-59663e0ac1ad?auto=format&fit=crop&w=1200&q=80\",\n  \"images\": [\n    \"https://images.unsplash.com/photo-1513635269975-59663e0ac1ad?auto=format&fit=crop&w=1200&q=80\"\n  ],\n  \"category\": \"Study Guides\",\n  \"status\": \"APPROVED\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1814,7 +1893,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"title\": \"FESHIA UK & Canada Admissions Fair 2027\",\n  \"description\": \"Meet admissions officers and FESHIA consultants live online.\",\n  \"eventDate\": \"2027-03-15T14:00:00.000Z\",\n  \"locationOrLink\": \"https://meet.feshia.com/admissions-fair-2027\",\n  \"isPublished\": true\n}",
+              "raw": "{\n  \"title\": \"FESHIA UK & Canada Admissions Fair 2027\",\n  \"description\": \"Meet admissions officers and FESHIA consultants live online.\",\n  \"imageUrl\": \"https://images.unsplash.com/photo-1523050854058-8df90110c9f1?auto=format&fit=crop&w=1200&q=80\",\n  \"images\": [\n    \"https://images.unsplash.com/photo-1523050854058-8df90110c9f1?auto=format&fit=crop&w=1200&q=80\"\n  ],\n  \"eventDate\": \"2027-03-15T14:00:00.000Z\",\n  \"locationOrLink\": \"https://meet.feshia.com/admissions-fair-2027\",\n  \"isVirtual\": true,\n  \"isPublished\": true\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1946,6 +2025,38 @@
                 "cms",
                 "sections",
                 "hero"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Upsert CMS Section (Our Story)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sectionKey\": \"our_story\",\n  \"content\": {\n    \"title\": \"Our Story\",\n    \"body\": \"FESHIA was founded by Edufacts Consulting to simplify global university admissions.\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/cms/sections",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "cms",
+                "sections"
               ]
             }
           },
@@ -2198,6 +2309,40 @@
                 "admin",
                 "search",
                 "reindex-embeddings"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Toggle University Featured",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"isFeatured\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/admin/universities/{{universityId}}/featured",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "universities",
+                "{{universityId}}",
+                "featured"
               ]
             }
           },

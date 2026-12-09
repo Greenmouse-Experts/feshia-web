@@ -37,6 +37,11 @@ const STATUS_VARIANTS: Record<string, BadgeProps['variant']> = {
   'Admission Completed': 'success',
   'Offer Received': 'success',
   'Not Proceeding': 'destructive',
+  'Received — Pending Advisor Review': 'info',
+  'Advisor Contacted': 'accent',
+  'Follow-up Active': 'warning',
+  'Qualified for Application Support': 'success',
+  'In Application Review': 'info',
 }
 
 export function StatusBadge({ status, className }: { status: string; className?: string }) {

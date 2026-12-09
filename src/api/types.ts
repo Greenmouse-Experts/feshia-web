@@ -257,6 +257,7 @@ export interface BlogPost {
   content: string
   excerpt: string
   coverImage: string
+  images?: string[]
   authorId: string
   authorName: string
   authorType: 'ADMIN' | 'STUDENT'
@@ -280,6 +281,7 @@ export interface EventItem {
   title: string
   description: string
   imageUrl: string
+  images?: string[]
   eventDate: string
   locationOrLink: string
   isVirtual: boolean
@@ -288,7 +290,7 @@ export interface EventItem {
 
 export interface CmsSection {
   id: string
-  sectionKey: 'about_us' | 'home_hero' | 'contact_info'
+  sectionKey: string
   title: string
   content: Record<string, string>
   updatedBy: string

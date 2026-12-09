@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { createFileRoute } from '@tanstack/react-router'
-import { Pencil, Plus, Trash2 } from 'lucide-react'
+import { ImageOff, Pencil, Plus, Trash2, X } from 'lucide-react'
 import { toast } from 'sonner'
 import {
   useCmsBlogs,
@@ -40,6 +40,56 @@ export const Route = createFileRoute('/cms/')({
   component: CmsBlogsPage,
 })
 
+function parseImageUrls(raw: string): string[] {
+  return Array.from(
+    new Set(
+      raw
+        .split(/\r?\n/)
+        .map((url) => url.trim())
+        .filter(Boolean),
+    ),
+  )
+}
+
+function ImagePreviewThumb({
+  url,
+  alt,
+  onRemove,
+}: {
+  url: string
+  alt: string
+  onRemove?: () => void
+}) {
+  const [failed, setFailed] = useState(false)
+  return (
+    <div className="group relative aspect-video overflow-hidden rounded-md border border-border bg-muted">
+      {failed ? (
+        <div className="flex h-full w-full flex-col items-center justify-center gap-1 p-1 text-center text-[10px] text-muted-foreground">
+          <ImageOff className="h-3.5 w-3.5" />
+          <span className="w-full truncate px-1">Preview unavailable</span>
+        </div>
+      ) : (
+        <img
+          src={url}
+          alt={alt}
+          onError={() => setFailed(true)}
+          className="h-full w-full object-cover"
+        />
+      )}
+      {onRemove && (
+        <button
+          type="button"
+          onClick={onRemove}
+          aria-label={`Remove ${alt}`}
+          className="absolute top-1 right-1 rounded-full bg-slate-950/75 p-0.5 text-white opacity-90 transition-opacity hover:bg-slate-950 focus:opacity-100 sm:opacity-0 sm:group-hover:opacity-100"
+        >
+          <X className="h-3 w-3" />
+        </button>
+      )}
+    </div>
+  )
+}
+
 function CmsBlogsPage() {
   const { user } = useAuth()
   const { data: blogs, isLoading, isError, error, refetch } = useCmsBlogs()
@@ -53,6 +103,8 @@ function CmsBlogsPage() {
   const [category, setCategory] = useState('Admissions Guide')
   const [excerpt, setExcerpt] = useState('')
   const [content, setContent] = useState('')
+  const [coverImage, setCoverImage] = useState('')
+  const [imagesText, setImagesText] = useState('')
 
   if (isLoading) return <PageLoader label="Loading blogs..." />
   if (isError) {
@@ -77,6 +129,8 @@ function CmsBlogsPage() {
     setCategory('Admissions Guide')
     setExcerpt('')
     setContent('')
+    setCoverImage('')
+    setImagesText('')
     setOpen(true)
   }
 
@@ -86,12 +140,21 @@ function CmsBlogsPage() {
     setCategory(post.category)
     setExcerpt(post.excerpt)
     setContent(post.content)
+    setCoverImage(post.coverImage ?? '')
+    setImagesText((post.images ?? []).filter(Boolean).join('\n'))
     setOpen(true)
+  }
+
+  const parsedImages = parseImageUrls(imagesText)
+
+  const handleRemoveGalleryImage = (targetUrl: string) => {
+    setImagesText(parsedImages.filter((url) => url !== targetUrl).join('\n'))
   }
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!title.trim() || !content.trim()) return
+    const trimmedCover = coverImage.trim()
     try {
       if (editing) {
         await updateMutation.mutateAsync({
@@ -100,6 +163,8 @@ function CmsBlogsPage() {
           category,
           excerpt,
           content,
+          coverImage: trimmedCover || undefined,
+          images: parsedImages,
         })
         toast.success('Article updated!')
       } else {
@@ -108,6 +173,8 @@ function CmsBlogsPage() {
           category,
           excerpt,
           content,
+          coverImage: trimmedCover || undefined,
+          images: parsedImages.length > 0 ? parsedImages : undefined,
           status: 'APPROVED',
           authorId: user?.id ?? 'usr-art-1',
           authorName: user?.name ?? 'Article Admin',
@@ -118,6 +185,8 @@ function CmsBlogsPage() {
       setTitle('')
       setExcerpt('')
       setContent('')
+      setCoverImage('')
+      setImagesText('')
       setOpen(false)
     } catch (err) {
       toast.error(extract_message(err, 'Failed to save article'))
@@ -211,6 +280,55 @@ function CmsBlogsPage() {
             </FormField>
             <FormField label="Content" required>
               <Textarea rows={5} value={content} onChange={(e) => setContent(e.target.value)} required />
+            </FormField>
+            <FormField
+              label="Cover Image URL"
+              htmlFor="cms-blog-cover-image"
+              hint="Optional. Paste a direct image URL for the article banner."
+            >
+              <Input
+                id="cms-blog-cover-image"
+                type="text"
+                inputMode="url"
+                placeholder="https://example.com/cover.jpg"
+                value={coverImage}
+                onChange={(e) => setCoverImage(e.target.value)}
+              />
+              {coverImage.trim() && (
+                <div className="mt-2 max-w-[180px]">
+                  <ImagePreviewThumb
+                    key={coverImage.trim()}
+                    url={coverImage.trim()}
+                    alt="Cover image preview"
+                    onRemove={() => setCoverImage('')}
+                  />
+                </div>
+              )}
+            </FormField>
+            <FormField
+              label="Gallery Image URLs"
+              htmlFor="cms-blog-gallery-images"
+              hint="Optional. Enter one image URL per line."
+            >
+              <Textarea
+                id="cms-blog-gallery-images"
+                rows={3}
+                placeholder={'https://example.com/photo-1.jpg\nhttps://example.com/photo-2.jpg'}
+                value={imagesText}
+                onChange={(e) => setImagesText(e.target.value)}
+              />
+              {parsedImages.length > 0 && (
+                <div className="mt-2 grid grid-cols-3 gap-2 sm:grid-cols-4">
+                  {parsedImages.map((url, idx) => (
+                    <ImagePreviewThumb
+                      key={url}
+                      url={url}
+                      alt={`Gallery image ${idx + 1}`}
+                      onRemove={() => handleRemoveGalleryImage(url)}
+                    />
+                  ))}
+                </div>
+              )}
             </FormField>
             <div className="flex justify-end gap-2">
               <Button type="button" variant="outline" onClick={() => setOpen(false)}>
