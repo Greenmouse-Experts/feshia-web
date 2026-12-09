@@ -18,6 +18,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Switch } from '@/components/ui/switch'
 import { FormField } from '@/components/forms/FormField'
+import { CountryMultiSelect } from '@/components/forms/CountryMultiSelect'
 import { formatDateTime } from '@/lib/utils'
 
 export const Route = createFileRoute('/admin/settings')({
@@ -31,15 +32,20 @@ function AdminSettingsPage() {
   const reindexMutation = useReindexEmbeddings()
 
   const [expiryHours, setExpiryHours] = useState(72)
-  const [countriesText, setCountriesText] = useState(
-    'United Kingdom, United States, Canada, Germany, China, Russia',
-  )
+  const [selectedCountries, setSelectedCountries] = useState<string[]>([
+    'United Kingdom',
+    'United States',
+    'Canada',
+    'Germany',
+    'China',
+    'Russia',
+  ])
   const [forceReindex, setForceReindex] = useState(false)
 
   useEffect(() => {
     if (settings) {
       setExpiryHours(settings.invitation_token_expiry_hours)
-      setCountriesText(settings.university_sync_countries.join(', '))
+      setSelectedCountries(settings.university_sync_countries)
     }
   }, [settings])
 
@@ -60,17 +66,12 @@ function AdminSettingsPage() {
     )
   }
 
-  const parsedCountries = countriesText
-    .split(',')
-    .map((c) => c.trim())
-    .filter(Boolean)
-
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault()
     try {
       await updateMutation.mutateAsync({
         invitation_token_expiry_hours: expiryHours,
-        university_sync_countries: parsedCountries,
+        university_sync_countries: selectedCountries,
       })
       toast.success('System settings saved!')
     } catch (err) {
@@ -103,11 +104,14 @@ function AdminSettingsPage() {
                 </FormField>
                 <FormField
                   label="University Sync Countries"
-                  hint="Comma-separated country names synced from public university APIs"
+                  htmlFor="university-sync-countries"
+                  hint="Select countries synced from public university APIs"
                 >
-                  <Input
-                    value={countriesText}
-                    onChange={(e) => setCountriesText(e.target.value)}
+                  <CountryMultiSelect
+                    id="university-sync-countries"
+                    value={selectedCountries}
+                    onChange={setSelectedCountries}
+                    disabled={updateMutation.isPending}
                   />
                 </FormField>
                 <Button type="submit" variant="accent" disabled={updateMutation.isPending}>
@@ -165,7 +169,7 @@ function AdminSettingsPage() {
               disabled={syncMutation.isPending}
               onClick={async () => {
                 try {
-                  await syncMutation.mutateAsync({ countries: parsedCountries })
+                  await syncMutation.mutateAsync({ countries: selectedCountries })
                   toast.success('University directory sync triggered!')
                 } catch (err) {
                   toast.error(extract_message(err, 'Sync failed'))
