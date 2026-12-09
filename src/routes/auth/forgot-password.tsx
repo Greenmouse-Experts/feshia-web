@@ -84,7 +84,7 @@ function ForgotPasswordPage() {
   const backToSignIn = (
     <Link
       to="/auth/login"
-      className="font-medium text-foreground underline underline-offset-4 decoration-border transition-colors hover:text-[#be185d] hover:decoration-[#be185d]"
+      className="font-medium text-white underline underline-offset-4 decoration-white/30 transition-colors hover:text-[#f472b6] hover:decoration-[#f472b6]"
     >
       Back to sign in
     </Link>
@@ -122,11 +122,11 @@ function ForgotPasswordPage() {
                 setResetError('')
                 setMode('request')
               }}
-              className="font-medium text-foreground underline underline-offset-4 decoration-border transition-colors hover:text-[#be185d] hover:decoration-[#be185d] cursor-pointer"
+              className="font-medium text-white underline underline-offset-4 decoration-white/30 transition-colors hover:text-[#f472b6] hover:decoration-[#f472b6] cursor-pointer"
             >
               Request new link
             </button>
-            <span className="text-border" aria-hidden="true">
+            <span className="text-white/25" aria-hidden="true">
               ·
             </span>
             {backToSignIn}
@@ -219,11 +219,11 @@ function ForgotPasswordPage() {
               setEmailError('')
               setMode('reset')
             }}
-            className="font-medium text-foreground underline underline-offset-4 decoration-border transition-colors hover:text-[#be185d] hover:decoration-[#be185d] cursor-pointer"
+            className="font-medium text-white underline underline-offset-4 decoration-white/30 transition-colors hover:text-[#f472b6] hover:decoration-[#f472b6] cursor-pointer"
           >
             I have a token
           </button>
-          <span className="text-border" aria-hidden="true">
+          <span className="text-white/25" aria-hidden="true">
             ·
           </span>
           {backToSignIn}

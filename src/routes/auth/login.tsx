@@ -65,7 +65,7 @@ function LoginPage() {
   return (
     <div className="flex w-full max-w-[400px] flex-col items-center">
       {isAuthenticated && currentUser && (
-        <div className="mb-4 flex w-full items-center justify-between gap-3 rounded-xl border border-border bg-card px-4 py-3">
+        <div className="mb-4 flex w-full items-center justify-between gap-3 rounded-xl border border-white/15 bg-card px-4 py-3 shadow-lg shadow-black/30">
           <div className="min-w-0">
             <p className="truncate text-sm font-medium text-foreground">
               {currentUser.name}
@@ -97,15 +97,15 @@ function LoginPage() {
             <Link
               to="/auth/register"
               search={{ token: '' }}
-              className="font-medium text-foreground underline underline-offset-4 decoration-border transition-colors hover:text-[#be185d] hover:decoration-[#be185d]"
+              className="font-medium text-white underline underline-offset-4 decoration-white/30 transition-colors hover:text-[#f472b6] hover:decoration-[#f472b6]"
             >
               Activate account
             </Link>
           </>
         }
         extra={
-          <div className="mt-7 border-t border-border/80 pt-5">
-            <p className="mb-2.5 text-center text-xs font-medium text-muted-foreground">
+          <div className="mt-7 border-t border-white/10 pt-5">
+            <p className="mb-2.5 text-center text-xs font-medium text-zinc-400">
               Quick demo
             </p>
             <div className="flex flex-wrap items-center justify-center gap-1.5">
@@ -116,7 +116,7 @@ function LoginPage() {
                   title={acc.email}
                   disabled={loginMutation.isPending}
                   onClick={() => quickLogin(acc.email, acc.password)}
-                  className="rounded-full border border-border bg-card px-3 py-1 text-xs font-medium text-muted-foreground transition-colors hover:border-foreground/30 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50 cursor-pointer"
+                  className="rounded-full border border-white/15 bg-white/[0.06] px-3 py-1 text-xs font-medium text-zinc-200 transition-colors hover:border-white/30 hover:bg-white/12 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50 cursor-pointer"
                 >
                   {acc.label}
                 </button>

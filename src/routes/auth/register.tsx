@@ -73,7 +73,7 @@ function RegisterInvitedPage() {
       Already have an account?{' '}
       <Link
         to="/auth/login"
-        className="font-medium text-foreground underline underline-offset-4 decoration-border transition-colors hover:text-[#be185d] hover:decoration-[#be185d]"
+        className="font-medium text-white underline underline-offset-4 decoration-white/30 transition-colors hover:text-[#f472b6] hover:decoration-[#f472b6]"
       >
         Sign in
       </Link>

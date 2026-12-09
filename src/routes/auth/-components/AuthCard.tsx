@@ -20,7 +20,7 @@ export function AuthCard({
 }: AuthCardProps) {
   return (
     <div className={cn('w-full max-w-[400px]', className)}>
-      <div className="rounded-2xl border border-border bg-card p-6 sm:p-8">
+      <div className="rounded-2xl border border-white/15 bg-card p-6 shadow-2xl shadow-black/45 sm:p-8">
         <div className="mb-6">
           <h1 className="text-[1.375rem] font-semibold tracking-tight text-foreground">
             {title}
@@ -35,7 +35,7 @@ export function AuthCard({
       </div>
 
       {footer && (
-        <div className="mt-5 text-center text-sm text-muted-foreground">
+        <div className="mt-5 text-center text-sm text-zinc-300">
           {footer}
         </div>
       )}

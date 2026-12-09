@@ -1,8 +1,6 @@
-import { Link, Outlet, createFileRoute } from '@tanstack/react-router'
-import { ArrowLeft } from 'lucide-react'
-
-const FESHIA_LOGO =
-  'https://res.cloudinary.com/greenmouse-tech/image/upload/v1750848536/feshia%20Images/Frame_1_puzgs4.png'
+import { Outlet, createFileRoute } from '@tanstack/react-router'
+import { PublicNavbar } from '@/components/layout/PublicNavbar'
+import { PublicFooter } from '@/components/layout/PublicFooter'
 
 export const Route = createFileRoute('/auth')({
   component: AuthLayout,
@@ -10,42 +8,28 @@ export const Route = createFileRoute('/auth')({
 
 function AuthLayout() {
   return (
-    <div className="flex min-h-screen flex-col bg-background text-foreground">
-      <header className="mx-auto flex h-16 w-full max-w-5xl items-center justify-between px-4 sm:px-6">
-        <Link
-          to="/"
-          className="inline-flex items-center rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          aria-label="FESHIA Home"
-        >
-          <img
-            src={FESHIA_LOGO}
-            alt="FESHIA"
-            className="h-8 w-auto object-contain"
-            draggable={false}
-          />
-        </Link>
-        <Link
-          to="/"
-          className="inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
-        >
-          <ArrowLeft className="h-3.5 w-3.5" />
-          Back to site
-        </Link>
-      </header>
+    <div className="flex min-h-screen flex-col bg-[#121117] text-foreground">
+      <PublicNavbar />
 
-      <main className="flex flex-1 flex-col items-center justify-center px-4 pt-6 pb-16 sm:py-12">
-        <Outlet />
+      <main className="relative flex flex-1 flex-col items-center justify-center overflow-hidden bg-gradient-to-b from-[#121117] via-[#1a121b] to-[#121117] px-4 pt-28 pb-16 sm:pt-32 sm:pb-20">
+        {/* Ambient rose/plum radial glow */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-[radial-gradient(60%_50%_at_78%_14%,rgba(237,38,143,0.18),transparent_70%),radial-gradient(50%_45%_at_18%_86%,rgba(131,24,67,0.22),transparent_70%)]"
+        />
+
+        {/* Subtle radial-faded dot texture */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-[radial-gradient(rgba(255,255,255,0.085)_1px,transparent_1px)] [background-size:24px_24px] [mask-image:radial-gradient(ellipse_75%_65%_at_50%_50%,#000_35%,transparent_100%)]"
+        />
+
+        <div className="relative z-10 flex w-full justify-center">
+          <Outlet />
+        </div>
       </main>
 
-      <footer className="pb-16 pt-2 text-center text-xs text-muted-foreground sm:py-5">
-        <span>FESHIA</span>
-        <span className="mx-2 text-muted-foreground/50" aria-hidden="true">
-          ·
-        </span>
-        <Link to="/contact" className="transition-colors hover:text-foreground">
-          Need help?
-        </Link>
-      </footer>
+      <PublicFooter />
     </div>
   )
 }
