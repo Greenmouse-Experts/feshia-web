@@ -73,11 +73,23 @@ function toApiLeadStatus(status: string): string | undefined {
   return LEAD_STATUS_TO_API[status] ?? status
 }
 
-function normalizeLead(lead: Enquiry): Enquiry {
+function normalizeLead(
+  lead: Enquiry & { university?: { name?: string | null } | null },
+): Enquiry {
   return {
     ...lead,
+    universityName: lead.universityName ?? lead.university?.name ?? null,
     leadStatus: LEAD_STATUS_FROM_API[lead.leadStatus] ?? lead.leadStatus,
   }
+}
+
+function pickLatestByCreatedAt<T extends { createdAt?: string }>(items?: T[]): T | null {
+  if (!Array.isArray(items) || items.length === 0) return null
+  if (items.length === 1) return items[0]
+  return [...items].sort(
+    (a, b) =>
+      new Date(b.createdAt ?? 0).getTime() - new Date(a.createdAt ?? 0).getTime(),
+  )[0]
 }
 
 export function useCrmStats() {
@@ -157,6 +169,24 @@ export function useCrmLeads(filters?: {
   })
 }
 
+type RawLeadActivity = LeadActivity & { admin?: { name?: string | null } | null }
+type RawEmailRecord = EmailRecord & { sender?: { name?: string | null } | null }
+type RawProspectTransfer = ProspectTransfer & {
+  fromRep?: { name?: string | null } | null
+  toAppAdmin?: { name?: string | null } | null
+}
+type RawLead = Enquiry & { university?: { name?: string | null } | null }
+
+interface LeadDetailEnvelope {
+  lead?: RawLead
+  activities?: RawLeadActivity[]
+  emails?: RawEmailRecord[]
+  invitation?: RegistrationInvitation | null
+  invitations?: RegistrationInvitation[]
+  transfer?: RawProspectTransfer | null
+  transfers?: RawProspectTransfer[]
+}
+
 export function useCrmLeadDetail(id: string) {
   return useQuery({
     queryKey: crmKeys.lead(id),
@@ -164,16 +194,55 @@ export function useCrmLeadDetail(id: string) {
     queryFn: async () => {
       try {
         const res = await apiClient.get(`/crm/leads/${id}`)
-        const payload = unwrapEnvelope<{
-          lead: Enquiry
-          activities: LeadActivity[]
-          emails: EmailRecord[]
-          invitation: RegistrationInvitation | null
-          transfer: ProspectTransfer | null
-        }>(res.data)
+        const payload = unwrapEnvelope<LeadDetailEnvelope | (RawLead & LeadDetailEnvelope)>(
+          res.data,
+        )
+        const rawLead =
+          payload && typeof payload === 'object' && 'lead' in payload && payload.lead
+            ? payload.lead
+            : (payload as RawLead)
+
+        if (!rawLead || !rawLead.id) {
+          throw new Error('Prospect record not found')
+        }
+
+        const activities: LeadActivity[] = Array.isArray(payload.activities)
+          ? payload.activities.map((act) => ({
+              ...act,
+              adminName: act.adminName ?? act.admin?.name ?? null,
+            }))
+          : []
+
+        const emails: EmailRecord[] = Array.isArray(payload.emails)
+          ? payload.emails.map((em) => ({
+              ...em,
+              senderName: em.senderName ?? em.sender?.name ?? 'Advisor',
+            }))
+          : []
+
+        const invitation =
+          payload.invitation ?? pickLatestByCreatedAt(payload.invitations)
+
+        const rawTransfer =
+          payload.transfer ?? pickLatestByCreatedAt(payload.transfers)
+        const transfer: ProspectTransfer | null = rawTransfer
+          ? {
+              ...rawTransfer,
+              fromRepName:
+                rawTransfer.fromRepName ?? rawTransfer.fromRep?.name ?? 'Customer Rep',
+              toAppAdminName:
+                rawTransfer.toAppAdminName ??
+                rawTransfer.toAppAdmin?.name ??
+                'Application Admin',
+            }
+          : null
+
         return {
-          ...payload,
-          lead: normalizeLead(payload.lead),
+          lead: normalizeLead(rawLead),
+          activities,
+          emails,
+          invitation,
+          transfer,
         }
       } catch (err) {
         throw new Error(extract_message(err, 'Failed to load lead details'))
