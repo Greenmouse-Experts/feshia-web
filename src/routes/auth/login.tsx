@@ -2,16 +2,17 @@ import { Link, createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useForm } from 'react-hook-form'
 import { z } from 'zod'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { ArrowRight, GraduationCap, KeyRound } from 'lucide-react'
+import { ArrowRight } from 'lucide-react'
 import { toast } from 'sonner'
 import { getDashboardRouteForRole, useLogin } from '@/api/authApi'
 import { extract_message } from '@/api/client'
 import { useAuth } from '@/store/authStore'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
-import { Badge } from '@/components/ui/badge'
+import { Label } from '@/components/ui/label'
 import { FormField } from '@/components/forms/FormField'
+import { AuthCard } from './-components/AuthCard'
+import { PasswordInput } from './-components/PasswordInput'
 import { admin, editor, rep, super_auth } from '../../../test_auths_'
 
 const loginSchema = z.object({
@@ -22,10 +23,10 @@ const loginSchema = z.object({
 type LoginValues = z.infer<typeof loginSchema>
 
 const TEST_ACCOUNTS = [
-  { label: 'Super Admin', role: 'SUPER_ADMIN', ...super_auth },
-  { label: 'Customer Representative', role: 'CUSTOMER_REP', ...rep },
-  { label: 'Application Admin', role: 'APPLICATION_ADMIN', ...admin },
-  { label: 'Article Admin', role: 'ARTICLE_ADMIN', ...editor },
+  { label: 'Super Admin', ...super_auth },
+  { label: 'Customer Rep', ...rep },
+  { label: 'Admissions', ...admin },
+  { label: 'Editorial', ...editor },
 ] as const
 
 export const Route = createFileRoute('/auth/login')({
@@ -59,100 +60,126 @@ function LoginPage() {
     await handleLogin({ email, password })
   }
 
+  const passwordError = form.formState.errors.password?.message
+
   return (
-    <div className="relative z-10 flex flex-1 flex-col items-center justify-center gap-6 px-4 py-12">
+    <div className="flex w-full max-w-[400px] flex-col items-center">
       {isAuthenticated && currentUser && (
-        <div className="flex w-full max-w-4xl flex-col gap-3 rounded-xl border border-[#ED268F]/40 bg-white/95 p-4 shadow-lg sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <p className="text-sm font-semibold text-foreground">
-              Signed in as {currentUser.name} ({currentUser.role})
+        <div className="mb-4 flex w-full items-center justify-between gap-3 rounded-xl border border-border bg-card px-4 py-3">
+          <div className="min-w-0">
+            <p className="truncate text-sm font-medium text-foreground">
+              {currentUser.name}
             </p>
-            <p className="text-xs text-muted-foreground">{currentUser.email}</p>
+            <p className="truncate text-xs text-muted-foreground">
+              {currentUser.email}
+            </p>
           </div>
-          <div className="flex gap-2">
+          <div className="flex shrink-0 items-center gap-1.5">
             <Button asChild size="sm" variant="accent">
               <Link to={getDashboardRouteForRole(currentUser.role)}>
-                Open Dashboard
-                <ArrowRight className="h-4 w-4" />
+                Dashboard
+                <ArrowRight className="h-3.5 w-3.5" />
               </Link>
             </Button>
-            <Button size="sm" variant="outline" onClick={logout}>
-              Sign Out
+            <Button size="sm" variant="ghost" onClick={logout}>
+              Sign out
             </Button>
           </div>
         </div>
       )}
 
-      <div className="w-full max-w-4xl grid gap-6 lg:grid-cols-2">
-        <Card>
-          <CardHeader>
-            <Link to="/" className="mb-2 inline-flex items-center gap-2 text-primary font-bold">
-              <GraduationCap className="h-5 w-5 text-accent" />
-              <span>FESHIA</span>
+      <AuthCard
+        title="Sign in"
+        description="Student and staff portal"
+        footer={
+          <>
+            Have an invite?{' '}
+            <Link
+              to="/auth/register"
+              search={{ token: '' }}
+              className="font-medium text-foreground underline underline-offset-4 decoration-border transition-colors hover:text-[#be185d] hover:decoration-[#be185d]"
+            >
+              Activate account
             </Link>
-            <CardTitle className="text-xl">Sign in to your account</CardTitle>
-            <CardDescription>
-              Access your Student Portal or FESHIA Administrative Workspace.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <form onSubmit={form.handleSubmit(handleLogin)} className="space-y-4">
-              <FormField label="Email Address" required error={form.formState.errors.email?.message}>
-                <Input type="email" placeholder="you@feshia.com" {...form.register('email')} />
-              </FormField>
-              <FormField label="Password" required error={form.formState.errors.password?.message}>
-                <Input type="password" placeholder="••••••••" {...form.register('password')} />
-              </FormField>
-              <div className="flex items-center justify-between text-xs">
-                <Link to="/auth/forgot-password" className="text-accent hover:underline">
-                  Forgot password?
-                </Link>
-                <Link
-                  to="/auth/register"
-                  search={{ token: '' }}
-                  className="text-muted-foreground hover:text-foreground"
+          </>
+        }
+        extra={
+          <div className="mt-7 border-t border-border/80 pt-5">
+            <p className="mb-2.5 text-center text-xs font-medium text-muted-foreground">
+              Quick demo
+            </p>
+            <div className="flex flex-wrap items-center justify-center gap-1.5">
+              {TEST_ACCOUNTS.map((acc) => (
+                <button
+                  key={acc.email}
+                  type="button"
+                  title={acc.email}
+                  disabled={loginMutation.isPending}
+                  onClick={() => quickLogin(acc.email, acc.password)}
+                  className="rounded-full border border-border bg-card px-3 py-1 text-xs font-medium text-muted-foreground transition-colors hover:border-foreground/30 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50 cursor-pointer"
                 >
-                  Have an invitation link?
-                </Link>
-              </div>
-              <Button type="submit" variant="accent" className="w-full" disabled={loginMutation.isPending}>
-                {loginMutation.isPending ? 'Signing in...' : 'Sign In'}
-              </Button>
-            </form>
-          </CardContent>
-        </Card>
+                  {acc.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        }
+      >
+        <form onSubmit={form.handleSubmit(handleLogin)} className="space-y-4">
+          <FormField
+            label="Email"
+            htmlFor="login-email"
+            required
+            error={form.formState.errors.email?.message}
+          >
+            <Input
+              id="login-email"
+              type="email"
+              autoComplete="email"
+              placeholder="name@feshia.com"
+              {...form.register('email')}
+            />
+          </FormField>
 
-        <Card className="bg-primary text-primary-foreground">
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-lg text-white">
-              <KeyRound className="h-5 w-5 text-pink-400" />
-              Test Role Accounts (1-Click API Login)
-            </CardTitle>
-            <CardDescription className="text-slate-300">
-              Sign in via <code className="text-pink-200">POST /auth/login</code> with seeded test credentials.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-2.5">
-            {TEST_ACCOUNTS.map((acc) => (
-              <button
-                key={acc.email}
-                type="button"
-                disabled={loginMutation.isPending}
-                onClick={() => quickLogin(acc.email, acc.password)}
-                className="flex w-full items-center justify-between rounded-lg border border-white/10 bg-white/5 px-3.5 py-2.5 text-left transition-colors hover:bg-white/10 cursor-pointer disabled:opacity-60"
+          <div className="space-y-1.5">
+            <div className="flex items-center justify-between">
+              <Label
+                htmlFor="login-password"
+                className="flex items-center gap-1 text-sm font-medium"
               >
-                <div>
-                  <p className="text-sm font-semibold text-white">{acc.label}</p>
-                  <p className="text-xs text-slate-300">{acc.email}</p>
-                </div>
-                <Badge variant="accent" className="bg-pink-500/20 text-pink-200 border-transparent">
-                  {acc.role}
-                </Badge>
-              </button>
-            ))}
-          </CardContent>
-        </Card>
-      </div>
+                <span>Password</span>
+                <span className="text-destructive">*</span>
+              </Label>
+              <Link
+                to="/auth/forgot-password"
+                className="text-xs font-medium text-[#be185d] underline-offset-4 hover:underline"
+              >
+                Forgot?
+              </Link>
+            </div>
+            <PasswordInput
+              id="login-password"
+              autoComplete="current-password"
+              placeholder="Enter password"
+              {...form.register('password')}
+            />
+            {passwordError && (
+              <p className="text-xs font-medium text-destructive">
+                {passwordError}
+              </p>
+            )}
+          </div>
+
+          <Button
+            type="submit"
+            variant="accent"
+            className="mt-2 w-full"
+            disabled={loginMutation.isPending}
+          >
+            {loginMutation.isPending ? 'Signing in…' : 'Sign in'}
+          </Button>
+        </form>
+      </AuthCard>
     </div>
   )
 }

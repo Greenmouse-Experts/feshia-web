@@ -31,10 +31,18 @@
   * {
     border-color: var(--color-border);
   }
+  ::selection {
+    background-color: rgb(237 38 143 / 0.16);
+    color: var(--color-foreground);
+  }
   body {
     background-color: var(--color-background);
     color: var(--color-foreground);
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
+  }
+  input,
+  textarea {
+    caret-color: var(--color-accent);
   }
 }

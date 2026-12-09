@@ -3,18 +3,18 @@ import { Link, createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useForm } from 'react-hook-form'
 import { z } from 'zod'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { CheckCircle2, GraduationCap, ShieldAlert } from 'lucide-react'
+import { CheckCircle2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { useRegisterInvited, useValidateInvitation } from '@/api/authApi'
 import { extract_message } from '@/api/client'
 import { useAuth } from '@/store/authStore'
 import { ErrorState } from '@/components/layout/ErrorState'
 import { PageLoader } from '@/components/layout/PageLoader'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
-import { Badge } from '@/components/ui/badge'
 import { FormField } from '@/components/forms/FormField'
+import { AuthCard } from './-components/AuthCard'
+import { PasswordInput } from './-components/PasswordInput'
 
 const searchSchema = z.object({
   token: z.string().optional().default(''),
@@ -61,91 +61,161 @@ function RegisterInvitedPage() {
     try {
       const user = await registerMutation.mutateAsync({ token, ...values })
       login(user)
-      toast.success('Account created and linked to your enquiry!')
+      toast.success('Account created')
       navigate({ to: '/student' })
     } catch (err) {
       toast.error(extract_message(err, 'Registration failed'))
     }
   }
 
-  return (
-    <div className="relative z-10 flex flex-1 items-center justify-center px-4 py-12">
-      <Card className="w-full max-w-lg">
-        <CardHeader>
-          <Link to="/" className="mb-2 inline-flex items-center gap-2 text-primary font-bold">
-            <GraduationCap className="h-5 w-5 text-accent" />
-            <span>FESHIA Student Registration</span>
-          </Link>
-          <CardTitle>Complete Your Invited Registration</CardTitle>
-          <CardDescription>
-            Registering via your Customer Representative’s link automatically links your account to your existing enquiry.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          {!token ? (
-            <div className="space-y-4 text-center py-6">
-              <ShieldAlert className="mx-auto h-10 w-10 text-amber-600" />
-              <p className="text-sm text-muted-foreground">
-                A personalized registration invitation token is required to register and link an enquiry.
-              </p>
-              <Button asChild variant="outline">
-                <Link to="/auth/login">Return to Sign In</Link>
-              </Button>
-            </div>
-          ) : validationQuery.isLoading ? (
-            <PageLoader label="Validating single-use invitation token..." />
-          ) : validationQuery.isError ? (
-            <ErrorState
-              title="Unable to validate invitation"
-              error={validationQuery.error}
-              onRetry={() => validationQuery.refetch()}
-              backTo="/auth/login"
-              backLabel="Return to Sign In"
-            />
-          ) : !validationQuery.data?.valid ? (
-            <div className="space-y-4 rounded-xl border border-red-200 bg-red-50 p-5 text-center">
-              <ShieldAlert className="mx-auto h-8 w-8 text-destructive" />
-              <p className="text-sm font-medium text-destructive">
-                {validationQuery.data?.reason ?? 'Invalid invitation'}
-              </p>
-              <Button asChild variant="outline" size="sm">
-                <Link to="/auth/login">Return to Sign In</Link>
-              </Button>
-            </div>
-          ) : (
-            <div className="space-y-5">
-              <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-4 text-xs space-y-1">
-                <div className="flex items-center gap-1.5 font-semibold text-emerald-800">
-                  <CheckCircle2 className="h-4 w-4" />
-                  Verified Enquiry Linked
-                </div>
-                <p className="text-emerald-900">
-                  Reference: <Badge variant="outline">{validationQuery.data.enquiry.referenceNumber}</Badge> •{' '}
-                  {validationQuery.data.enquiry.universityName ?? validationQuery.data.enquiry.destinationCountry}
-                </p>
-              </div>
+  const signInFooter = (
+    <>
+      Already have an account?{' '}
+      <Link
+        to="/auth/login"
+        className="font-medium text-foreground underline underline-offset-4 decoration-border transition-colors hover:text-[#be185d] hover:decoration-[#be185d]"
+      >
+        Sign in
+      </Link>
+    </>
+  )
 
-              <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-                <FormField label="Full Name" required error={form.formState.errors.fullName?.message}>
-                  <Input {...form.register('fullName')} />
-                </FormField>
-                <FormField label="Email Address" required error={form.formState.errors.email?.message}>
-                  <Input type="email" readOnly className="bg-secondary/50" {...form.register('email')} />
-                </FormField>
-                <FormField label="Phone Number" required error={form.formState.errors.phone?.message}>
-                  <Input placeholder="+233 244 551 902" {...form.register('phone')} />
-                </FormField>
-                <FormField label="Create Password" required error={form.formState.errors.password?.message}>
-                  <Input type="password" placeholder="Minimum 6 characters" {...form.register('password')} />
-                </FormField>
-                <Button type="submit" variant="accent" className="w-full" disabled={registerMutation.isPending}>
-                  {registerMutation.isPending ? 'Creating Account...' : 'Create Account & Link Enquiry'}
-                </Button>
-              </form>
-            </div>
-          )}
-        </CardContent>
-      </Card>
-    </div>
+  if (!token) {
+    return (
+      <AuthCard
+        title="Invitation required"
+        description="Use the link from your FESHIA advisor to create a student account."
+      >
+        <Button asChild variant="outline" className="w-full">
+          <Link to="/auth/login">Back to sign in</Link>
+        </Button>
+      </AuthCard>
+    )
+  }
+
+  if (validationQuery.isLoading) {
+    return (
+      <AuthCard title="Checking invitation">
+        <PageLoader label="Verifying link…" />
+      </AuthCard>
+    )
+  }
+
+  if (validationQuery.isError) {
+    return (
+      <AuthCard title="Invitation unavailable">
+        <ErrorState
+          title="Unable to verify invitation"
+          error={validationQuery.error}
+          onRetry={() => validationQuery.refetch()}
+          backTo="/auth/login"
+          backLabel="Back to sign in"
+        />
+      </AuthCard>
+    )
+  }
+
+  if (!validationQuery.data?.valid) {
+    return (
+      <AuthCard
+        title="Invitation unavailable"
+        description={
+          validationQuery.data?.reason ??
+          'This invitation link is invalid or has expired.'
+        }
+      >
+        <Button asChild variant="outline" className="w-full">
+          <Link to="/auth/login">Back to sign in</Link>
+        </Button>
+      </AuthCard>
+    )
+  }
+
+  const enquiry = validationQuery.data.enquiry
+
+  return (
+    <AuthCard
+      title="Create your account"
+      description={
+        <span className="inline-flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+          <span className="inline-flex items-center gap-1 font-medium text-emerald-700">
+            <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
+            {enquiry.referenceNumber}
+          </span>
+          <span aria-hidden="true">·</span>
+          <span>{enquiry.universityName ?? enquiry.destinationCountry}</span>
+        </span>
+      }
+      footer={signInFooter}
+    >
+      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+        <FormField
+          label="Full name"
+          htmlFor="register-name"
+          required
+          error={form.formState.errors.fullName?.message}
+        >
+          <Input
+            id="register-name"
+            autoComplete="name"
+            {...form.register('fullName')}
+          />
+        </FormField>
+
+        <FormField
+          label="Email"
+          htmlFor="register-email"
+          required
+          error={form.formState.errors.email?.message}
+        >
+          <Input
+            id="register-email"
+            type="email"
+            readOnly
+            autoComplete="email"
+            className="bg-muted/60 text-muted-foreground cursor-default"
+            {...form.register('email')}
+          />
+        </FormField>
+
+        <FormField
+          label="Phone"
+          htmlFor="register-phone"
+          required
+          error={form.formState.errors.phone?.message}
+        >
+          <Input
+            id="register-phone"
+            type="tel"
+            autoComplete="tel"
+            placeholder="+233 244 551 902"
+            {...form.register('phone')}
+          />
+        </FormField>
+
+        <FormField
+          label="Password"
+          htmlFor="register-password"
+          required
+          error={form.formState.errors.password?.message}
+        >
+          <PasswordInput
+            id="register-password"
+            autoComplete="new-password"
+            placeholder="At least 6 characters"
+            {...form.register('password')}
+          />
+        </FormField>
+
+        <Button
+          type="submit"
+          variant="accent"
+          className="mt-2 w-full"
+          disabled={registerMutation.isPending}
+        >
+          {registerMutation.isPending ? 'Creating account…' : 'Create account'}
+        </Button>
+      </form>
+    </AuthCard>
   )
 }

@@ -1,14 +1,15 @@
 import { useEffect, useState } from 'react'
 import { Link, createFileRoute } from '@tanstack/react-router'
-import { CheckCircle2, GraduationCap, KeyRound } from 'lucide-react'
+import { CheckCircle2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { z } from 'zod'
 import { useForgotPassword, useResetPassword } from '@/api/authApi'
 import { extract_message } from '@/api/client'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
 import { FormField } from '@/components/forms/FormField'
+import { AuthCard } from './-components/AuthCard'
+import { PasswordInput } from './-components/PasswordInput'
 
 const forgotSearchSchema = z.object({
   token: z.string().optional(),
@@ -21,10 +22,14 @@ export const Route = createFileRoute('/auth/forgot-password')({
 
 function ForgotPasswordPage() {
   const { token: initialToken = '' } = Route.useSearch()
-  const [mode, setMode] = useState<'request' | 'reset'>(initialToken ? 'reset' : 'request')
+  const [mode, setMode] = useState<'request' | 'reset'>(
+    initialToken ? 'reset' : 'request',
+  )
   const [email, setEmail] = useState('')
   const [token, setToken] = useState(initialToken)
   const [newPassword, setNewPassword] = useState('')
+  const [emailError, setEmailError] = useState('')
+  const [resetError, setResetError] = useState('')
   const [sent, setSent] = useState(false)
   const [resetDone, setResetDone] = useState(false)
   const forgotMutation = useForgotPassword()
@@ -39,9 +44,14 @@ function ForgotPasswordPage() {
 
   const handleRequestSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (!email.trim()) return
+    const trimmed = email.trim()
+    if (!trimmed || !trimmed.includes('@')) {
+      setEmailError('Enter a valid email')
+      return
+    }
+    setEmailError('')
     try {
-      await forgotMutation.mutateAsync(email.trim())
+      await forgotMutation.mutateAsync(trimmed)
       setSent(true)
     } catch (err) {
       toast.error(extract_message(err, 'Unable to send reset email'))
@@ -50,136 +60,206 @@ function ForgotPasswordPage() {
 
   const handleResetSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (!token.trim() || newPassword.length < 8) return
+    if (!token.trim()) {
+      setResetError('Reset token is required')
+      return
+    }
+    if (newPassword.length < 8) {
+      setResetError('Password must be at least 8 characters')
+      return
+    }
+    setResetError('')
     try {
       await resetMutation.mutateAsync({
         token: token.trim(),
         newPassword,
       })
       setResetDone(true)
-      toast.success('Password updated. You can now sign in.')
+      toast.success('Password updated')
     } catch (err) {
       toast.error(extract_message(err, 'Unable to reset password'))
     }
   }
 
+  const backToSignIn = (
+    <Link
+      to="/auth/login"
+      className="font-medium text-foreground underline underline-offset-4 decoration-border transition-colors hover:text-[#be185d] hover:decoration-[#be185d]"
+    >
+      Back to sign in
+    </Link>
+  )
+
+  if (resetDone) {
+    return (
+      <AuthCard
+        title="Password updated"
+        description="Sign in with your new password."
+      >
+        <div className="space-y-5">
+          <div className="flex items-center gap-2 text-sm font-medium text-emerald-700">
+            <CheckCircle2 className="h-4 w-4 shrink-0" />
+            <span>Your password has been changed.</span>
+          </div>
+          <Button asChild variant="accent" className="w-full">
+            <Link to="/auth/login">Sign in</Link>
+          </Button>
+        </div>
+      </AuthCard>
+    )
+  }
+
+  if (mode === 'reset') {
+    return (
+      <AuthCard
+        title="New password"
+        description="Enter your reset token and choose a password."
+        footer={
+          <div className="flex items-center justify-center gap-3">
+            <button
+              type="button"
+              onClick={() => {
+                setResetError('')
+                setMode('request')
+              }}
+              className="font-medium text-foreground underline underline-offset-4 decoration-border transition-colors hover:text-[#be185d] hover:decoration-[#be185d] cursor-pointer"
+            >
+              Request new link
+            </button>
+            <span className="text-border" aria-hidden="true">
+              ·
+            </span>
+            {backToSignIn}
+          </div>
+        }
+      >
+        <form onSubmit={handleResetSubmit} className="space-y-4">
+          <FormField label="Reset token" htmlFor="reset-token" required>
+            <Input
+              id="reset-token"
+              value={token}
+              onChange={(e) => {
+                setToken(e.target.value)
+                if (resetError) setResetError('')
+              }}
+              placeholder="Paste token from email"
+              required
+            />
+          </FormField>
+
+          <FormField
+            label="New password"
+            htmlFor="reset-password"
+            required
+            error={resetError}
+          >
+            <PasswordInput
+              id="reset-password"
+              minLength={8}
+              autoComplete="new-password"
+              value={newPassword}
+              onChange={(e) => {
+                setNewPassword(e.target.value)
+                if (resetError) setResetError('')
+              }}
+              placeholder="At least 8 characters"
+              required
+            />
+          </FormField>
+
+          <Button
+            type="submit"
+            variant="accent"
+            className="mt-2 w-full"
+            disabled={resetMutation.isPending}
+          >
+            {resetMutation.isPending ? 'Updating…' : 'Update password'}
+          </Button>
+        </form>
+      </AuthCard>
+    )
+  }
+
+  if (sent) {
+    return (
+      <AuthCard
+        title="Check your email"
+        description={
+          <>
+            If an account exists for{' '}
+            <span className="font-medium text-foreground">{email}</span>, a
+            reset link is on the way.
+          </>
+        }
+        footer={backToSignIn}
+      >
+        <Button
+          variant="accent"
+          className="w-full"
+          onClick={() => {
+            setSent(false)
+            setMode('reset')
+          }}
+        >
+          Enter reset token
+        </Button>
+      </AuthCard>
+    )
+  }
+
   return (
-    <div className="relative z-10 flex flex-1 items-center justify-center px-4 py-12">
-      <Card className="w-full max-w-md">
-        <CardHeader>
-          <Link to="/auth/login" className="mb-2 inline-flex items-center gap-2 text-primary font-bold">
-            <GraduationCap className="h-5 w-5 text-accent" />
-            <span>FESHIA</span>
-          </Link>
-          <CardTitle>{mode === 'reset' ? 'Set New Password' : 'Reset Password'}</CardTitle>
-          <CardDescription>
-            {mode === 'reset'
-              ? 'Paste your recovery token and choose a new password.'
-              : 'Enter your registered email address to receive password recovery instructions.'}
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          {resetDone ? (
-            <div className="space-y-4 py-4 text-center">
-              <CheckCircle2 className="mx-auto h-9 w-9 text-emerald-600" />
-              <p className="text-sm text-muted-foreground">
-                Your password has been reset successfully.
-              </p>
-              <Button asChild variant="accent" className="w-full">
-                <Link to="/auth/login">Continue to Sign In</Link>
-              </Button>
-            </div>
-          ) : mode === 'reset' ? (
-            <form onSubmit={handleResetSubmit} className="space-y-4">
-              <FormField label="Reset Token" required>
-                <Input
-                  value={token}
-                  onChange={(e) => setToken(e.target.value)}
-                  placeholder="Paste token from recovery email"
-                  required
-                />
-              </FormField>
-              <FormField label="New Password" required>
-                <Input
-                  type="password"
-                  minLength={8}
-                  value={newPassword}
-                  onChange={(e) => setNewPassword(e.target.value)}
-                  placeholder="Minimum 8 characters"
-                  required
-                />
-              </FormField>
-              <Button
-                type="submit"
-                variant="accent"
-                className="w-full"
-                disabled={resetMutation.isPending}
-              >
-                <KeyRound className="h-4 w-4" />
-                {resetMutation.isPending ? 'Updating Password...' : 'Confirm Password Reset'}
-              </Button>
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                className="w-full"
-                onClick={() => setMode('request')}
-              >
-                Request a new reset link instead
-              </Button>
-            </form>
-          ) : sent ? (
-            <div className="space-y-4 py-4 text-center">
-              <CheckCircle2 className="mx-auto h-9 w-9 text-emerald-600" />
-              <p className="text-sm text-muted-foreground">
-                If an account exists for <strong>{email}</strong>, a password reset link has been sent.
-              </p>
-              <Button
-                variant="accent"
-                className="w-full"
-                onClick={() => {
-                  setSent(false)
-                  setMode('reset')
-                }}
-              >
-                I Have My Reset Token
-              </Button>
-              <Button asChild variant="outline" className="w-full">
-                <Link to="/auth/login">Back to Sign In</Link>
-              </Button>
-            </div>
-          ) : (
-            <form onSubmit={handleRequestSubmit} className="space-y-4">
-              <FormField label="Email Address" required>
-                <Input
-                  type="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="you@example.com"
-                  required
-                />
-              </FormField>
-              <Button
-                type="submit"
-                variant="accent"
-                className="w-full"
-                disabled={forgotMutation.isPending}
-              >
-                {forgotMutation.isPending ? 'Sending...' : 'Send Reset Link'}
-              </Button>
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                className="w-full"
-                onClick={() => setMode('reset')}
-              >
-                Already have a reset token?
-              </Button>
-            </form>
-          )}
-        </CardContent>
-      </Card>
-    </div>
+    <AuthCard
+      title="Reset password"
+      description="We’ll send a reset link to your email."
+      footer={
+        <div className="flex items-center justify-center gap-3">
+          <button
+            type="button"
+            onClick={() => {
+              setEmailError('')
+              setMode('reset')
+            }}
+            className="font-medium text-foreground underline underline-offset-4 decoration-border transition-colors hover:text-[#be185d] hover:decoration-[#be185d] cursor-pointer"
+          >
+            I have a token
+          </button>
+          <span className="text-border" aria-hidden="true">
+            ·
+          </span>
+          {backToSignIn}
+        </div>
+      }
+    >
+      <form onSubmit={handleRequestSubmit} className="space-y-4">
+        <FormField
+          label="Email"
+          htmlFor="forgot-email"
+          required
+          error={emailError}
+        >
+          <Input
+            id="forgot-email"
+            type="email"
+            autoComplete="email"
+            value={email}
+            onChange={(e) => {
+              setEmail(e.target.value)
+              if (emailError) setEmailError('')
+            }}
+            placeholder="name@feshia.com"
+            required
+          />
+        </FormField>
+
+        <Button
+          type="submit"
+          variant="accent"
+          className="mt-2 w-full"
+          disabled={forgotMutation.isPending}
+        >
+          {forgotMutation.isPending ? 'Sending…' : 'Send reset link'}
+        </Button>
+      </form>
+    </AuthCard>
   )
 }
