@@ -69,9 +69,18 @@ function StudentEnquiriesPage() {
                   </TableCell>
                   <TableCell>
                     <p className="font-medium">{enq.universityName ?? enq.destinationCountry}</p>
-                    <p className="text-xs text-muted-foreground">{enq.destinationCountry}</p>
+                    <p className="text-xs text-muted-foreground">
+                      {enq.universityName ? enq.destinationCountry : 'General Destination Enquiry'}
+                    </p>
                   </TableCell>
-                  <TableCell className="text-sm">{enq.programmeInterest}</TableCell>
+                  <TableCell className="text-sm">
+                    <p className="font-medium text-foreground">{enq.programmeInterest}</p>
+                    {(enq.studyLevel || enq.intake) && (
+                      <p className="text-xs text-muted-foreground">
+                        {[enq.studyLevel, enq.intake].filter(Boolean).join(' • ')}
+                      </p>
+                    )}
+                  </TableCell>
                   <TableCell>
                     <StatusBadge status={enq.studentFacingStatus} />
                   </TableCell>

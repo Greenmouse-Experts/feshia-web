@@ -62,11 +62,14 @@ export function HomeHero() {
   const subheadline =
     heroContent?.subheadline || DEFAULT_HERO_CONTENT.subheadline;
   const primaryCta =
+    heroContent?.ctaPrimary ||
     heroContent?.primaryCta ||
     heroContent?.ctaLabel ||
     DEFAULT_HERO_CONTENT.primaryCta;
   const secondaryCta =
-    heroContent?.secondaryCta || DEFAULT_HERO_CONTENT.secondaryCta;
+    heroContent?.ctaSecondary ||
+    heroContent?.secondaryCta ||
+    DEFAULT_HERO_CONTENT.secondaryCta;
   const countryOptions =
     countriesQuery.data && countriesQuery.data.length > 0
       ? countriesQuery.data

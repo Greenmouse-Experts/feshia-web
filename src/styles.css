@@ -2,7 +2,7 @@
 
 @theme {
   --font-sans: "Plus Jakarta Sans", "Inter", ui-sans-serif, system-ui, sans-serif;
-  --color-background: #faf9fb;
+  --color-background: #f1f2f5;
   --color-foreground: #141419;
   --color-card: #ffffff;
   --color-card-foreground: #141419;
@@ -12,14 +12,14 @@
   --color-primary-foreground: #ffffff;
   --color-secondary: #fdf2f8;
   --color-secondary-foreground: #831843;
-  --color-muted: #f4f1f5;
-  --color-muted-foreground: #64616d;
+  --color-muted: #e7e8ee;
+  --color-muted-foreground: #5f626e;
   --color-accent: #ed268f;
   --color-accent-foreground: #ffffff;
   --color-destructive: #dc2626;
   --color-destructive-foreground: #ffffff;
-  --color-border: #ece7ee;
-  --color-input: #dcd4e0;
+  --color-border: #e1e3ea;
+  --color-input: #d1d5df;
   --color-ring: #ed268f;
   --radius-sm: 0.375rem;
   --radius-md: 0.5rem;

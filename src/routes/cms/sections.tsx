@@ -85,11 +85,11 @@ const SECTION_PRESETS: SectionPreset[] = [
     label: 'Home Hero Banner',
     description: 'Landing page hero banner',
     defaultContent: {
-      headline: 'Discover Global Universities. Navigate Admissions With Confidence.',
+      headline: 'Your Global University Journey Starts with FESHIA',
       subheadline:
-        'Explore verified institutions across the UK, USA, Canada, Germany, China, and Russia — backed by AI research and dedicated FESHIA advisors.',
-      primaryCta: 'Explore Universities',
-      secondaryCta: 'Talk to a Consultant',
+        'Explore verified study destinations, search global universities, and get personalized admissions guidance from Edufacts Consulting.',
+      ctaPrimary: 'Explore Universities',
+      ctaSecondary: 'Talk to a Consultant',
     },
   },
   {

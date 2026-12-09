@@ -1,31 +1,257 @@
-import { useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, createFileRoute } from '@tanstack/react-router'
-import { ArrowLeft, Send } from 'lucide-react'
+import {
+  ArrowLeft,
+  Calendar,
+  Compass,
+  FileText,
+  GitCommitHorizontal,
+  Loader2,
+  Mail,
+  MessageSquare,
+  Phone,
+  Send,
+  type LucideIcon,
+} from 'lucide-react'
 import { toast } from 'sonner'
 import { useAuth } from '@/store/authStore'
 import { extract_message } from '@/api/client'
 import { usePostStudentFollowUp, useStudentEnquiryDetail } from '@/api/studentApi'
+import type { ActivityType, LeadActivity } from '@/api/types'
 import { PageLoader } from '@/components/layout/PageLoader'
 import { ErrorState } from '@/components/layout/ErrorState'
 import { StatusBadge } from '@/components/data-display/StatusBadge'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
-import { Textarea } from '@/components/ui/textarea'
-import { formatDateTime } from '@/lib/utils'
+import { formatDate, formatDateTime } from '@/lib/utils'
 
 export const Route = createFileRoute('/student/enquiries/$id')({
   component: StudentEnquiryDetailPage,
 })
+
+const ADVISOR_TYPE_META: Record<
+  Exclude<ActivityType, 'STATUS_CHANGE' | 'STUDENT_FOLLOWUP'>,
+  { label: string; icon: LucideIcon }
+> = {
+  CALL: { label: 'Call', icon: Phone },
+  EMAIL: { label: 'Email', icon: Mail },
+  MEETING: { label: 'Meeting', icon: Calendar },
+  NOTE: { label: 'Note', icon: FileText },
+}
+
+interface ThreadEntry {
+  id: string
+  type: ActivityType
+  notes: string
+  createdAt: string
+  adminName: string | null
+  isInitialEnquiry?: boolean
+}
+
+function formatMessageTime(dateStr: string): string {
+  const date = new Date(dateStr)
+  if (Number.isNaN(date.getTime())) return dateStr
+  return new Intl.DateTimeFormat('en-GB', {
+    hour: '2-digit',
+    minute: '2-digit',
+  }).format(date)
+}
+
+function getDateKey(dateStr: string): string {
+  const date = new Date(dateStr)
+  if (Number.isNaN(date.getTime())) return dateStr
+  return `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`
+}
+
+function getInitials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean)
+  if (parts.length === 0) return 'FA'
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase()
+  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase()
+}
+
+function SystemStatusPill({ entry }: { entry: ThreadEntry }) {
+  return (
+    <div className="flex justify-center py-1">
+      <div className="inline-flex max-w-[92%] items-center gap-2 rounded-full border border-border bg-card px-3.5 py-1 text-xs text-muted-foreground shadow-2xs">
+        <GitCommitHorizontal className="h-3.5 w-3.5 shrink-0 text-accent" />
+        <span className="text-foreground/90">{entry.notes}</span>
+        <span className="shrink-0 tabular-nums text-[11px] text-muted-foreground">
+          {formatMessageTime(entry.createdAt)}
+        </span>
+      </div>
+    </div>
+  )
+}
+
+function StudentMessageBubble({ entry }: { entry: ThreadEntry }) {
+  return (
+    <div className="flex flex-col items-end">
+      <div className="mb-1 flex items-center gap-2 px-1 text-[11px] text-muted-foreground">
+        {entry.isInitialEnquiry && (
+          <span className="rounded bg-secondary px-1.5 py-0.5 text-[10px] font-medium text-secondary-foreground">
+            Initial enquiry
+          </span>
+        )}
+        <span className="font-semibold text-secondary-foreground">You</span>
+        <span className="tabular-nums">{formatMessageTime(entry.createdAt)}</span>
+      </div>
+      <div className="max-w-[85%] rounded-2xl rounded-br-sm border border-pink-200/90 bg-secondary px-4 py-2.5 text-sm leading-relaxed text-foreground shadow-2xs sm:max-w-[75%]">
+        <p className="whitespace-pre-wrap break-words">{entry.notes}</p>
+      </div>
+    </div>
+  )
+}
+
+function AdvisorMessageBubble({
+  entry,
+  fallbackAdvisorName,
+}: {
+  entry: ThreadEntry
+  fallbackAdvisorName: string
+}) {
+  const advisorName = entry.adminName ?? fallbackAdvisorName
+  const meta =
+    ADVISOR_TYPE_META[entry.type as keyof typeof ADVISOR_TYPE_META] ?? ADVISOR_TYPE_META.NOTE
+  const TypeIcon = meta.icon
+
+  return (
+    <div className="flex max-w-[88%] items-start gap-2.5 sm:max-w-[78%]">
+      <div
+        className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary text-[11px] font-semibold text-primary-foreground"
+        aria-hidden="true"
+      >
+        {getInitials(advisorName)}
+      </div>
+      <div className="min-w-0 flex-1">
+        <div className="mb-1 flex flex-wrap items-center gap-1.5 px-0.5 text-[11px] text-muted-foreground">
+          <span className="font-semibold text-foreground">{advisorName}</span>
+          <span className="inline-flex items-center gap-1 rounded-full border border-border bg-muted/80 px-2 py-0.5 text-[10px] font-medium text-foreground">
+            <TypeIcon className="h-3 w-3 text-muted-foreground" />
+            {meta.label}
+          </span>
+          <span className="tabular-nums">{formatMessageTime(entry.createdAt)}</span>
+        </div>
+        <div className="rounded-2xl rounded-tl-sm border border-border bg-card px-4 py-2.5 text-sm leading-relaxed text-foreground shadow-2xs">
+          <p className="whitespace-pre-wrap break-words">{entry.notes}</p>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function buildThreadEntries(
+  enquiryMessage: string,
+  enquiryCreatedAt: string,
+  activities: LeadActivity[],
+): ThreadEntry[] {
+  const trimmedInitial = enquiryMessage.trim()
+  const hasInitialActivity =
+    trimmedInitial.length > 0 &&
+    activities.some(
+      (act) => act.type === 'STUDENT_FOLLOWUP' && act.notes.trim() === trimmedInitial,
+    )
+
+  const entries: ThreadEntry[] = []
+  if (trimmedInitial && !hasInitialActivity) {
+    entries.push({
+      id: 'initial-enquiry',
+      type: 'STUDENT_FOLLOWUP',
+      notes: trimmedInitial,
+      createdAt: enquiryCreatedAt,
+      adminName: null,
+      isInitialEnquiry: true,
+    })
+  }
+
+  for (const act of activities) {
+    entries.push({
+      id: act.id,
+      type: act.type,
+      notes: act.notes,
+      createdAt: act.createdAt,
+      adminName: act.adminName,
+    })
+  }
+
+  return entries
+}
 
 function StudentEnquiryDetailPage() {
   const { id } = Route.useParams()
   const { user } = useAuth()
   const enquiryQuery = useStudentEnquiryDetail(user?.id ?? '', id)
   const followUpMutation = usePostStudentFollowUp(user?.id ?? '', id)
-  const [message, setMessage] = useState('')
 
-  if (enquiryQuery.isLoading) return <PageLoader label="Loading enquiry details..." />
-  if (enquiryQuery.isError || !enquiryQuery.data) {
+  const [message, setMessage] = useState('')
+  const textareaRef = useRef<HTMLTextAreaElement>(null)
+  const bottomAnchorRef = useRef<HTMLDivElement>(null)
+  const hasInitializedScrollRef = useRef(false)
+  const prevEntryCountRef = useRef(0)
+
+  const enquiry = enquiryQuery.data?.enquiry
+  const activities = enquiryQuery.data?.activities ?? []
+  const applicationProgress = enquiryQuery.data?.applicationProgress ?? null
+
+  const threadEntries = useMemo(() => {
+    if (!enquiry) return []
+    return buildThreadEntries(enquiry.message, enquiry.createdAt, activities)
+  }, [enquiry, activities])
+
+  useEffect(() => {
+    hasInitializedScrollRef.current = false
+    prevEntryCountRef.current = 0
+  }, [id])
+
+  useEffect(() => {
+    if (threadEntries.length === 0) return
+    if (!hasInitializedScrollRef.current) {
+      bottomAnchorRef.current?.scrollIntoView({ behavior: 'auto', block: 'end' })
+      hasInitializedScrollRef.current = true
+      prevEntryCountRef.current = threadEntries.length
+      return
+    }
+    if (threadEntries.length > prevEntryCountRef.current) {
+      bottomAnchorRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' })
+      prevEntryCountRef.current = threadEntries.length
+    }
+  }, [threadEntries.length])
+
+  const resizeTextarea = (el: HTMLTextAreaElement | null) => {
+    if (!el) return
+    el.style.height = 'auto'
+    el.style.height = `${Math.min(el.scrollHeight, 144)}px`
+  }
+
+  const sendFollowUp = async () => {
+    const trimmed = message.trim()
+    if (!trimmed || followUpMutation.isPending) return
+    try {
+      await followUpMutation.mutateAsync(trimmed)
+      setMessage('')
+      if (textareaRef.current) {
+        textareaRef.current.style.height = 'auto'
+      }
+      toast.success('Follow-up message sent to your advisor')
+    } catch (err) {
+      toast.error(extract_message(err, 'Failed to send follow-up'))
+    }
+  }
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault()
+    void sendFollowUp()
+  }
+
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
+      e.preventDefault()
+      void sendFollowUp()
+    }
+  }
+
+  if (enquiryQuery.isLoading) return <PageLoader label="Loading enquiry conversation..." />
+  if (enquiryQuery.isError || !enquiry) {
     return (
       <ErrorState
         title="Unable to load enquiry"
@@ -37,93 +263,237 @@ function StudentEnquiryDetailPage() {
     )
   }
 
-  const { enquiry, activities } = enquiryQuery.data
-
-  const handleFollowUp = async (e: React.FormEvent) => {
-    e.preventDefault()
-    if (!message.trim()) return
-    try {
-      await followUpMutation.mutateAsync(message.trim())
-      setMessage('')
-      toast.success('Follow-up message sent to your advisor')
-    } catch (err) {
-      toast.error(extract_message(err, 'Failed to send follow-up'))
-    }
-  }
+  const fallbackAdvisorName = enquiry.assignedRepName ?? 'FESHIA Advisor'
+  const overviewItems = [
+    { label: 'Reference #', value: enquiry.referenceNumber, mono: true },
+    { label: 'Destination', value: enquiry.destinationCountry },
+    { label: 'Institution', value: enquiry.universityName ?? 'Advisor to recommend' },
+    { label: 'Programme', value: enquiry.programmeInterest },
+    { label: 'Study Level', value: enquiry.studyLevel || 'Not specified' },
+    { label: 'Target Intake', value: enquiry.intake ?? 'Flexible' },
+    { label: 'Submitted', value: formatDateTime(enquiry.createdAt) },
+    ...(enquiry.assignedRepName
+      ? [{ label: 'Assigned Advisor', value: enquiry.assignedRepName }]
+      : []),
+  ]
 
   return (
-    <div className="space-y-6 max-w-4xl">
+    <div className="space-y-5">
       <Link
         to="/student/enquiries"
-        className="inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-foreground"
+        className="inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
       >
         <ArrowLeft className="h-4 w-4" />
         Back to My Enquiries
       </Link>
 
-      <Card>
-        <CardHeader className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <p className="text-xs font-mono text-muted-foreground">{enquiry.referenceNumber}</p>
-            <CardTitle className="mt-1 text-xl">
-              {enquiry.universityName ?? enquiry.destinationCountry}
-            </CardTitle>
-            <p className="text-sm text-muted-foreground">
-              {enquiry.programmeInterest} • {enquiry.studyLevel}
-            </p>
-          </div>
-          <StatusBadge status={enquiry.studentFacingStatus} />
-        </CardHeader>
-        <CardContent className="border-t border-border pt-4 text-sm text-muted-foreground">
-          <p className="font-medium text-foreground mb-1">Your Original Message</p>
-          <p>{enquiry.message}</p>
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader>
-          <CardTitle>Updates & Follow-Up Messages</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="space-y-3">
-            {activities.map((act) => (
-              <div
-                key={act.id}
-                className={`rounded-lg border p-3.5 text-sm ${
-                  act.type === 'STUDENT_FOLLOWUP'
-                    ? 'border-pink-200 bg-pink-50/50 ml-6'
-                    : 'border-border bg-secondary/40 mr-6'
-                }`}
-              >
-                <div className="flex items-center justify-between text-xs text-muted-foreground mb-1">
-                  <span className="font-semibold text-foreground">
-                    {act.type === 'STUDENT_FOLLOWUP'
-                      ? 'You'
-                      : act.adminName ?? 'FESHIA Advisor'}
-                  </span>
-                  <span>{formatDateTime(act.createdAt)}</span>
-                </div>
-                <p>{act.notes}</p>
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start xl:grid-cols-[minmax(0,1fr)_360px]">
+        {/* Advisor Chat Thread */}
+        <Card className="flex h-[620px] flex-col overflow-hidden lg:h-[calc(100vh-11.5rem)] lg:min-h-[560px] lg:max-h-[820px]">
+          <header className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-border bg-card px-5 py-3.5">
+            <div className="flex min-w-0 items-center gap-3">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground">
+                <MessageSquare className="h-4 w-4" />
               </div>
-            ))}
+              <div className="min-w-0">
+                <p className="truncate font-mono text-xs text-muted-foreground">
+                  {enquiry.referenceNumber}
+                  {enquiry.assignedRepName ? ` • Advisor: ${enquiry.assignedRepName}` : ''}
+                </p>
+                <h1 className="truncate text-base font-semibold tracking-tight text-foreground sm:text-lg">
+                  {enquiry.universityName ?? enquiry.destinationCountry}
+                </h1>
+                <p className="truncate text-xs text-muted-foreground sm:text-sm">
+                  {[enquiry.programmeInterest, enquiry.studyLevel, enquiry.intake]
+                    .filter(Boolean)
+                    .join(' • ')}
+                </p>
+              </div>
+            </div>
+            <StatusBadge status={enquiry.studentFacingStatus} className="shrink-0" />
+          </header>
+
+          <div
+            className="flex-1 space-y-4 overflow-y-auto bg-background/60 px-4 py-5 sm:px-6"
+            role="log"
+            aria-label="Advisor conversation"
+          >
+            {threadEntries.length === 0 ? (
+              <div className="flex h-full flex-col items-center justify-center text-center">
+                <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-full bg-secondary text-accent">
+                  <MessageSquare className="h-5 w-5" />
+                </div>
+                <p className="text-sm font-medium text-foreground">No updates yet</p>
+                <p className="mt-1 max-w-xs text-xs text-muted-foreground">
+                  Send a follow-up message below to connect directly with your FESHIA advisor.
+                </p>
+              </div>
+            ) : (
+              threadEntries.map((entry, idx) => {
+                const currentDay = getDateKey(entry.createdAt)
+                const prevDay = idx > 0 ? getDateKey(threadEntries[idx - 1].createdAt) : null
+                const showDateDivider = currentDay !== prevDay
+
+                return (
+                  <div key={entry.id} className="space-y-3">
+                    {showDateDivider && (
+                      <div className="flex justify-center py-1">
+                        <span className="rounded-full bg-muted px-3 py-0.5 text-[11px] font-medium text-muted-foreground">
+                          {formatDate(entry.createdAt)}
+                        </span>
+                      </div>
+                    )}
+                    {entry.type === 'STATUS_CHANGE' ? (
+                      <SystemStatusPill entry={entry} />
+                    ) : entry.type === 'STUDENT_FOLLOWUP' ? (
+                      <StudentMessageBubble entry={entry} />
+                    ) : (
+                      <AdvisorMessageBubble
+                        entry={entry}
+                        fallbackAdvisorName={fallbackAdvisorName}
+                      />
+                    )}
+                  </div>
+                )
+              })
+            )}
+            <div ref={bottomAnchorRef} />
           </div>
 
-          <form onSubmit={handleFollowUp} className="space-y-3 border-t border-border pt-4">
-            <Textarea
-              rows={3}
-              value={message}
-              onChange={(e) => setMessage(e.target.value)}
-              placeholder="Write a follow-up message or upload note for your FESHIA advisor..."
-            />
-            <div className="flex justify-end">
-              <Button type="submit" variant="accent" disabled={followUpMutation.isPending}>
-                <Send className="h-4 w-4" />
-                {followUpMutation.isPending ? 'Sending...' : 'Send Follow-Up'}
+          <form
+            onSubmit={handleSubmit}
+            className="shrink-0 border-t border-border bg-card p-3 sm:p-4"
+          >
+            <div className="flex items-end gap-2 rounded-xl border border-input bg-background px-3 py-2 transition-shadow focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/20">
+              <textarea
+                ref={textareaRef}
+                rows={1}
+                value={message}
+                onChange={(e) => {
+                  setMessage(e.target.value)
+                  resizeTextarea(e.target)
+                }}
+                onKeyDown={handleKeyDown}
+                disabled={followUpMutation.isPending}
+                aria-label="Follow-up message"
+                placeholder="Write a follow-up message to your FESHIA advisor..."
+                className="max-h-36 min-h-[24px] flex-1 resize-none bg-transparent py-1.5 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none disabled:cursor-not-allowed disabled:opacity-60"
+              />
+              <Button
+                type="submit"
+                variant="accent"
+                size="sm"
+                disabled={!message.trim() || followUpMutation.isPending}
+                aria-label="Send follow-up message"
+                className="h-9 shrink-0 rounded-lg px-3.5"
+              >
+                {followUpMutation.isPending ? (
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                    <span>Sending</span>
+                  </>
+                ) : (
+                  <>
+                    <Send className="h-4 w-4" />
+                    <span>Send</span>
+                  </>
+                )}
               </Button>
             </div>
+            <p className="mt-1.5 px-1 text-[11px] text-muted-foreground">
+              Press Enter to send, Shift+Enter for a new line
+            </p>
           </form>
-        </CardContent>
-      </Card>
+        </Card>
+
+        {/* Side Summary Column */}
+        <aside className="space-y-5">
+          <Card>
+            <CardHeader className="pb-3">
+              <CardTitle>Enquiry Overview</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <dl className="divide-y divide-border text-sm">
+                {overviewItems.map((item) => (
+                  <div key={item.label} className="flex items-start justify-between gap-4 py-2.5 first:pt-0 last:pb-0">
+                    <dt className="shrink-0 text-xs font-medium text-muted-foreground">
+                      {item.label}
+                    </dt>
+                    <dd
+                      className={`text-right font-medium text-foreground ${
+                        item.mono ? 'font-mono text-xs' : 'text-xs sm:text-sm'
+                      }`}
+                    >
+                      {item.value}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            </CardContent>
+          </Card>
+
+          {applicationProgress && (
+            <Card>
+              <CardHeader className="pb-3">
+                <CardTitle className="flex items-center justify-between gap-2">
+                  <span>Application Progress</span>
+                  <Compass className="h-4 w-4 text-accent" />
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4 text-sm">
+                <div className="space-y-1.5">
+                  <p className="text-xs font-medium text-muted-foreground">Current Stage</p>
+                  <StatusBadge status={applicationProgress.processingStatus} />
+                </div>
+
+                <div className="flex items-center justify-between gap-3 border-t border-border pt-3 text-xs">
+                  <span className="font-medium text-muted-foreground">Last Updated</span>
+                  <span className="font-medium text-foreground">
+                    {formatDateTime(applicationProgress.updatedAt)}
+                  </span>
+                </div>
+
+                {applicationProgress.ownerAdminName && (
+                  <div className="flex items-center justify-between gap-3 border-t border-border pt-3 text-xs">
+                    <span className="font-medium text-muted-foreground">Application Officer</span>
+                    <span className="font-medium text-foreground">
+                      {applicationProgress.ownerAdminName}
+                    </span>
+                  </div>
+                )}
+
+                {applicationProgress.notes && (
+                  <div className="space-y-1 border-t border-border pt-3">
+                    <p className="text-xs font-medium text-muted-foreground">Notes</p>
+                    <p className="text-xs leading-relaxed text-foreground">
+                      {applicationProgress.notes}
+                    </p>
+                  </div>
+                )}
+
+                {applicationProgress.importantDates.length > 0 && (
+                  <div className="space-y-2 border-t border-border pt-3">
+                    <p className="text-xs font-medium text-muted-foreground">Important Dates</p>
+                    <ul className="space-y-1.5">
+                      {applicationProgress.importantDates.map((item) => (
+                        <li
+                          key={`${item.label}-${item.date}`}
+                          className="flex items-center justify-between gap-2 text-xs"
+                        >
+                          <span className="text-muted-foreground">{item.label}</span>
+                          <span className="font-medium text-foreground">
+                            {formatDate(item.date)}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          )}
+        </aside>
+      </div>
     </div>
   )
 }

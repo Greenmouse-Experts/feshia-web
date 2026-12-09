@@ -30,10 +30,105 @@ const STUDENT_STATUS_LABELS: Record<string, string> = {
   CLOSED: 'Closed',
 }
 
+type RawStudentActivity = Partial<LeadActivity> & {
+  admin?: { name?: string | null } | null
+}
+
+type RawStudentApplicationProgress = {
+  processingStatus?: string | null
+  updatedAt?: string | null
+  ownerAdminName?: string | null
+  ownerAdmin?: { name?: string | null } | null
+  studentVisibleNote?: string | null
+  notes?: string | null
+  importantDates?: unknown
+}
+
+export interface StudentApplicationProgress {
+  processingStatus: string
+  updatedAt: string
+  ownerAdminName: string | null
+  notes: string | null
+  importantDates: { label: string; date: string }[]
+}
+
+const APP_STATUS_FROM_API: Record<string, string> = {
+  HANDOVER_ACCEPTED: 'Handover Accepted',
+  INITIAL_CONSULTATION: 'Initial Consultation',
+  DOCUMENTS_REQUESTED: 'Documents Requested',
+  DOCUMENTS_RECEIVED: 'Documents Received',
+  APPLICATION_PREPARATION: 'Application Preparation',
+  APPLICATION_SUBMITTED: 'Application Submitted',
+  AWAITING_UNIVERSITY_DECISION: 'Awaiting University Decision',
+  OFFER_RECEIVED: 'Offer Received',
+  ADDITIONAL_REQUIREMENTS_PENDING: 'Additional Requirements Pending',
+  VISA_GUIDANCE: 'Visa Guidance',
+  ADMISSION_COMPLETED: 'Admission Completed',
+  NOT_PROCEEDING: 'Not Proceeding',
+  CLOSED: 'Closed',
+}
+
+function normalizeImportantDates(raw: unknown): { label: string; date: string }[] {
+  if (Array.isArray(raw)) {
+    return raw.filter(
+      (item): item is { label: string; date: string } =>
+        Boolean(item) && typeof item.label === 'string' && typeof item.date === 'string',
+    )
+  }
+  if (raw && typeof raw === 'object') {
+    return Object.entries(raw as Record<string, unknown>)
+      .filter(([, val]) => typeof val === 'string' && val.trim().length > 0)
+      .map(([label, date]) => ({ label, date: String(date) }))
+  }
+  return []
+}
+
+function normalizeStudentApplicationProgress(
+  raw?: RawStudentApplicationProgress | null,
+): StudentApplicationProgress | null {
+  if (!raw || !raw.processingStatus) return null
+  const rawStatus = raw.processingStatus
+  return {
+    processingStatus: APP_STATUS_FROM_API[rawStatus] ?? rawStatus,
+    updatedAt: raw.updatedAt ?? new Date().toISOString(),
+    ownerAdminName: raw.ownerAdminName ?? raw.ownerAdmin?.name ?? null,
+    notes: raw.studentVisibleNote ?? raw.notes ?? null,
+    importantDates: normalizeImportantDates(raw.importantDates),
+  }
+}
+
+function normalizeStudentActivity(
+  raw: RawStudentActivity,
+  fallbackEnquiryId: string,
+): LeadActivity {
+  return {
+    id: raw.id ?? '',
+    enquiryId: raw.enquiryId ?? fallbackEnquiryId,
+    adminId: raw.adminId ?? null,
+    adminName: raw.adminName ?? raw.admin?.name ?? null,
+    studentId: raw.studentId ?? null,
+    type: (raw.type ?? 'NOTE') as LeadActivity['type'],
+    notes: raw.notes ?? '',
+    isInternal: raw.isInternal ?? false,
+    followUpAt: raw.followUpAt ?? null,
+    createdAt: raw.createdAt ?? new Date().toISOString(),
+  }
+}
+
+function sortActivitiesChronological(activities: LeadActivity[]): LeadActivity[] {
+  return [...activities].sort((a, b) => {
+    const timeA = new Date(a.createdAt).getTime()
+    const timeB = new Date(b.createdAt).getTime()
+    if (Number.isNaN(timeA) || Number.isNaN(timeB)) return 0
+    return timeA - timeB
+  })
+}
+
 type RawStudentEnquiry = Partial<Enquiry> & {
   university?: { name?: string | null } | null
-  updates?: LeadActivity[]
-  activities?: LeadActivity[]
+  updates?: RawStudentActivity[]
+  activities?: RawStudentActivity[]
+  applicationProgress?: RawStudentApplicationProgress | null
 }
 
 function normalizeStudentEnquiry(raw: RawStudentEnquiry): Enquiry {
@@ -193,18 +288,35 @@ export function useStudentEnquiryDetail(userId: string, enquiryId: string) {
       try {
         const res = await apiClient.get(`/student/enquiries/${enquiryId}`)
         const raw = unwrapEnvelope<
-          { enquiry: RawStudentEnquiry; activities?: LeadActivity[] } | RawStudentEnquiry
+          | {
+              enquiry: RawStudentEnquiry
+              activities?: RawStudentActivity[]
+              applicationProgress?: RawStudentApplicationProgress | null
+            }
+          | RawStudentEnquiry
         >(res.data)
-        if ('enquiry' in raw && raw.enquiry) {
-          return {
-            enquiry: normalizeStudentEnquiry(raw.enquiry),
-            activities: raw.activities ?? raw.enquiry.updates ?? [],
-          }
-        }
-        const flat = raw as RawStudentEnquiry
+        const isWrapped = 'enquiry' in raw && Boolean(raw.enquiry)
+        const enquirySource = isWrapped
+          ? (raw as { enquiry: RawStudentEnquiry }).enquiry
+          : (raw as RawStudentEnquiry)
+        const enquiry = normalizeStudentEnquiry(enquirySource)
+        const rawActivities = isWrapped
+          ? ((raw as { activities?: RawStudentActivity[] }).activities ??
+            enquirySource.updates ??
+            enquirySource.activities ??
+            [])
+          : (enquirySource.activities ?? enquirySource.updates ?? [])
+        const rawProgress = isWrapped
+          ? ((raw as { applicationProgress?: RawStudentApplicationProgress | null })
+              .applicationProgress ?? enquirySource.applicationProgress)
+          : enquirySource.applicationProgress
+
         return {
-          enquiry: normalizeStudentEnquiry(flat),
-          activities: flat.activities ?? flat.updates ?? [],
+          enquiry,
+          activities: sortActivitiesChronological(
+            rawActivities.map((act) => normalizeStudentActivity(act, enquiry.id)),
+          ),
+          applicationProgress: normalizeStudentApplicationProgress(rawProgress),
         }
       } catch (err) {
         throw new Error(extract_message(err, 'Failed to load enquiry details'))
