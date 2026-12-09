@@ -1,11 +1,12 @@
 import { useState } from 'react'
 import { createFileRoute } from '@tanstack/react-router'
-import { Pencil, Search, Trash2, UserPlus } from 'lucide-react'
+import { KeyRound, MailCheck, Pencil, Search, Trash2, UserPlus } from 'lucide-react'
 import { toast } from 'sonner'
 import {
   useAdminUsers,
   useCreateAdminUser,
   useDeleteAdminUser,
+  useResendUserVerification,
   useToggleUserStatus,
   useUpdateAdminUser,
 } from '@/api/adminApi'
@@ -30,6 +31,7 @@ import {
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
@@ -54,6 +56,8 @@ function AdminUsersPage() {
   const updateMutation = useUpdateAdminUser()
   const deleteMutation = useDeleteAdminUser()
   const toggleMutation = useToggleUserStatus()
+  const resendMutation = useResendUserVerification()
+  const [resendingUserId, setResendingUserId] = useState<string | null>(null)
 
   const [search, setSearch] = useState('')
   const [roleFilter, setRoleFilter] = useState('ALL')
@@ -134,7 +138,7 @@ function AdminUsersPage() {
           actorId: actor?.id ?? '',
           actorName: actor?.name ?? 'Super Admin',
         })
-        toast.success('Admin account created!')
+        toast.success('Admin account created. Verification email sent; user starts INACTIVE until verified.')
       }
       setEditing(null)
       setName('')
@@ -212,6 +216,7 @@ function AdminUsersPage() {
               <TableHead>Phone</TableHead>
               <TableHead>Role</TableHead>
               <TableHead>Status</TableHead>
+              <TableHead>Verification</TableHead>
               <TableHead className="text-right">Action</TableHead>
             </TableRow>
           </TableHeader>
@@ -235,8 +240,52 @@ function AdminUsersPage() {
                   <TableCell>
                     <StatusBadge status={currentStatus} />
                   </TableCell>
+                  <TableCell>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {u.emailVerifiedAt ? (
+                        <Badge
+                          variant="success"
+                          title={`Verified on ${new Date(u.emailVerifiedAt).toLocaleString()}`}
+                        >
+                          Verified
+                        </Badge>
+                      ) : (
+                        <Badge variant="warning">Unverified</Badge>
+                      )}
+                      {u.mustChangePassword && (
+                        <Badge variant="secondary" className="gap-1">
+                          <KeyRound className="h-3 w-3" />
+                          Temp password
+                        </Badge>
+                      )}
+                    </div>
+                  </TableCell>
                   <TableCell className="text-right">
                     <div className="inline-flex items-center gap-1.5">
+                      {!u.emailVerifiedAt && (
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          title="Resend verification email"
+                          disabled={resendingUserId === u.id && resendMutation.isPending}
+                          onClick={async () => {
+                            setResendingUserId(u.id)
+                            try {
+                              const res = await resendMutation.mutateAsync(u.id)
+                              toast.success(res?.message ?? 'Verification email resent')
+                            } catch (err) {
+                              toast.error(extract_message(err, 'Failed to resend verification email'))
+                            } finally {
+                              setResendingUserId(null)
+                            }
+                          }}
+                        >
+                          <MailCheck className="mr-1 h-3.5 w-3.5" />
+                          {resendingUserId === u.id && resendMutation.isPending
+                            ? 'Sending...'
+                            : 'Resend'}
+                        </Button>
+                      )}
                       <Select
                         value={currentStatus}
                         disabled={isSelf || toggleMutation.isPending}
@@ -296,6 +345,11 @@ function AdminUsersPage() {
             <DialogTitle>
               {editing ? 'Update User Account' : 'Create Administrative Account'}
             </DialogTitle>
+            {!editing && (
+              <DialogDescription>
+                New admin accounts start as INACTIVE until the user verifies their email via the onboarding link and updates their temporary password.
+              </DialogDescription>
+            )}
           </DialogHeader>
           <form onSubmit={handleSave} className="space-y-4">
             <FormField label="Full Name" required>

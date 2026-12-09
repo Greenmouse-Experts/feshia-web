@@ -26,6 +26,8 @@ export interface User {
   phone?: string
   role: UserRole
   status?: UserStatus
+  emailVerifiedAt?: string | null
+  mustChangePassword?: boolean
   createdAt?: string
 }
 

@@ -33,7 +33,9 @@ export function useAuth() {
         prev.email === nextUser.email &&
         prev.phone === nextUser.phone &&
         prev.role === nextUser.role &&
-        prev.status === nextUser.status
+        prev.status === nextUser.status &&
+        prev.emailVerifiedAt === nextUser.emailVerifiedAt &&
+        prev.mustChangePassword === nextUser.mustChangePassword
       ) {
         return prev
       }

@@ -47,7 +47,11 @@ function LoginPage() {
     try {
       const user = await loginMutation.mutateAsync(values)
       login(user)
-      toast.success(`Welcome back, ${user.name}`)
+      if (user.mustChangePassword) {
+        toast.warning('Signed in with a temporary password. Please update your password in Profile Settings.')
+      } else {
+        toast.success(`Welcome back, ${user.name}`)
+      }
       navigate({ to: getDashboardRouteForRole(user.role) })
     } catch (err) {
       toast.error(extract_message(err, 'Login failed'))
@@ -92,16 +96,28 @@ function LoginPage() {
         title="Sign in"
         description="Student and staff portal"
         footer={
-          <>
-            Have an invite?{' '}
-            <Link
-              to="/auth/register"
-              search={{ token: '' }}
-              className="font-medium text-white underline underline-offset-4 decoration-white/30 transition-colors hover:text-[#f472b6] hover:decoration-[#f472b6]"
-            >
-              Activate account
-            </Link>
-          </>
+          <div className="flex flex-col items-center gap-1.5">
+            <div>
+              Have an invite?{' '}
+              <Link
+                to="/auth/register"
+                search={{ token: '' }}
+                className="font-medium text-white underline underline-offset-4 decoration-white/30 transition-colors hover:text-[#f472b6] hover:decoration-[#f472b6]"
+              >
+                Activate account
+              </Link>
+            </div>
+            <div>
+              Have a staff verification token?{' '}
+              <Link
+                to="/auth/verify-email"
+                search={{ token: '' }}
+                className="font-medium text-white underline underline-offset-4 decoration-white/30 transition-colors hover:text-[#f472b6] hover:decoration-[#f472b6]"
+              >
+                Verify email
+              </Link>
+            </div>
+          </div>
         }
         extra={
           <div className="mt-7 border-t border-white/10 pt-5">

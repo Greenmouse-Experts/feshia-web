@@ -138,6 +138,56 @@ export function useResetPassword() {
   })
 }
 
+export interface VerifyEmailResult {
+  message?: string
+  user?: User
+}
+
+export function useVerifyEmail() {
+  return useMutation({
+    mutationFn: async (token: string): Promise<VerifyEmailResult> => {
+      try {
+        const res = await apiClient.post('/auth/verify-email', { token })
+        return unwrapEnvelope<VerifyEmailResult>(res.data)
+      } catch (err) {
+        throw new Error(extract_message(err, 'Unable to verify email'))
+      }
+    },
+  })
+}
+
+export function useChangePassword() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (payload: {
+      currentPassword: string
+      newPassword: string
+    }): Promise<{ message?: string; user?: User }> => {
+      try {
+        const res = await apiClient.post('/auth/change-password', payload)
+        return unwrapEnvelope<{ message?: string; user?: User }>(res.data)
+      } catch (err) {
+        throw new Error(extract_message(err, 'Failed to update password'))
+      }
+    },
+    onSuccess: (result) => {
+      const existing = queryClient.getQueryData<User | null>(authKeys.me)
+      const nextUser = result?.user
+        ? result.user
+        : existing
+          ? { ...existing, mustChangePassword: false }
+          : null
+      if (nextUser) {
+        queryClient.setQueryData(authKeys.me, nextUser)
+        if (typeof window !== 'undefined') {
+          localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(nextUser))
+        }
+      }
+      queryClient.invalidateQueries({ queryKey: authKeys.me })
+    },
+  })
+}
+
 export type InvitationValidationResult =
   | {
       valid: true

@@ -6,6 +6,7 @@ import { AlertCircle, KeyRound, ShieldCheck, UserCheck } from 'lucide-react'
 import { toast } from 'sonner'
 import { useAuth } from '@/store/authStore'
 import { extract_message } from '@/api/client'
+import { useChangePassword } from '@/api/authApi'
 import { useUpdateAccountProfile } from '@/api/notificationsApi'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -40,7 +41,7 @@ type PasswordValues = z.infer<typeof passwordSchema>
 export function AccountProfileSettings() {
   const { user, login } = useAuth()
   const profileMutation = useUpdateAccountProfile()
-  const passwordMutation = useUpdateAccountProfile()
+  const passwordMutation = useChangePassword()
 
   const [profileError, setProfileError] = useState<string | null>(null)
   const [passwordError, setPasswordError] = useState<string | null>(null)
@@ -96,14 +97,13 @@ export function AccountProfileSettings() {
     if (!user || !values.newPassword) return
     setPasswordError(null)
     try {
-      const updated = await passwordMutation.mutateAsync({
-        userId: user.id,
+      const result = await passwordMutation.mutateAsync({
         currentPassword: values.currentPassword,
         newPassword: values.newPassword,
       })
-      login(updated)
+      login(result?.user ?? { ...user, mustChangePassword: false })
       passwordForm.reset()
-      toast.success('Password updated successfully!')
+      toast.success(result?.message ?? 'Password updated successfully!')
     } catch (err) {
       const msg = extract_message(err, 'Failed to update password')
       setPasswordError(msg)
@@ -112,7 +112,7 @@ export function AccountProfileSettings() {
   }
 
   return (
-    <div className="space-y-6 max-w-4xl">
+    <div className="space-y-6">
       <PageHeader
         title="Profile & Account Settings"
         description="Manage your personal contact information, security credentials, and notification preferences."
@@ -178,6 +178,17 @@ export function AccountProfileSettings() {
           </CardHeader>
           <CardContent>
             <form onSubmit={passwordForm.handleSubmit(handlePasswordSave)} className="space-y-4">
+              {user?.mustChangePassword && (
+                <div
+                  role="status"
+                  className="flex items-start gap-2 rounded-lg border border-amber-300 bg-amber-50 p-3 text-xs text-amber-900"
+                >
+                  <KeyRound className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
+                  <span>
+                    Temporary password active. Set a new password below to clear this requirement.
+                  </span>
+                </div>
+              )}
               {passwordError && (
                 <div
                   role="alert"

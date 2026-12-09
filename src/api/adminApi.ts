@@ -159,6 +159,24 @@ export function useDeleteAdminUser() {
   })
 }
 
+export function useResendUserVerification() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (userId: string) => {
+      try {
+        const res = await apiClient.post(`/admin/users/${userId}/resend-verification`)
+        return unwrapEnvelope<{ message?: string }>(res.data)
+      } catch (err) {
+        throw new Error(extract_message(err, 'Failed to resend verification email'))
+      }
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: adminKeys.users })
+      queryClient.invalidateQueries({ queryKey: ['admin', 'audit-logs'] })
+    },
+  })
+}
+
 export interface AuditLogsPageResult {
   items: AuditLog[]
   meta: {

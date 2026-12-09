@@ -65,7 +65,7 @@ export function NotificationsView() {
   }
 
   return (
-    <div className="space-y-6 max-w-4xl">
+    <div className="space-y-6">
       <PageHeader
         title="Notifications"
         description="Role-scoped updates for enquiries, handovers, appointments, and platform activity."

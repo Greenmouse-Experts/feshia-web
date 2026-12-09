@@ -36,6 +36,7 @@ import { Route as ApplicationsProfileRouteImport } from './routes/applications/p
 import { Route as AuthForgotPasswordRouteImport } from './routes/auth/forgot-password'
 import { Route as AuthLoginRouteImport } from './routes/auth/login'
 import { Route as AuthRegisterRouteImport } from './routes/auth/register'
+import { Route as AuthVerifyEmailRouteImport } from './routes/auth/verify-email'
 import { Route as CmsIndexRouteImport } from './routes/cms/index'
 import { Route as CmsEventsRouteImport } from './routes/cms/events'
 import { Route as CmsFaqsRouteImport } from './routes/cms/faqs'
@@ -199,6 +200,11 @@ const AuthRegisterRoute = AuthRegisterRouteImport.update({
   path: '/register',
   getParentRoute: () => AuthRouteRoute,
 } as any)
+const AuthVerifyEmailRoute = AuthVerifyEmailRouteImport.update({
+  id: '/verify-email',
+  path: '/verify-email',
+  getParentRoute: () => AuthRouteRoute,
+} as any)
 const CmsIndexRoute = CmsIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -360,6 +366,7 @@ export interface FileRoutesByFullPath {
   '/auth/forgot-password': typeof AuthForgotPasswordRoute
   '/auth/login': typeof AuthLoginRoute
   '/auth/register': typeof AuthRegisterRoute
+  '/auth/verify-email': typeof AuthVerifyEmailRoute
   '/cms/events': typeof CmsEventsRoute
   '/cms/faqs': typeof CmsFaqsRoute
   '/cms/moderation': typeof CmsModerationRoute
@@ -409,6 +416,7 @@ export interface FileRoutesByTo {
   '/auth/forgot-password': typeof AuthForgotPasswordRoute
   '/auth/login': typeof AuthLoginRoute
   '/auth/register': typeof AuthRegisterRoute
+  '/auth/verify-email': typeof AuthVerifyEmailRoute
   '/cms/events': typeof CmsEventsRoute
   '/cms/faqs': typeof CmsFaqsRoute
   '/cms/moderation': typeof CmsModerationRoute
@@ -466,6 +474,7 @@ export interface FileRoutesById {
   '/auth/forgot-password': typeof AuthForgotPasswordRoute
   '/auth/login': typeof AuthLoginRoute
   '/auth/register': typeof AuthRegisterRoute
+  '/auth/verify-email': typeof AuthVerifyEmailRoute
   '/cms/events': typeof CmsEventsRoute
   '/cms/faqs': typeof CmsFaqsRoute
   '/cms/moderation': typeof CmsModerationRoute
@@ -524,6 +533,7 @@ export interface FileRouteTypes {
     | '/auth/forgot-password'
     | '/auth/login'
     | '/auth/register'
+    | '/auth/verify-email'
     | '/cms/events'
     | '/cms/faqs'
     | '/cms/moderation'
@@ -573,6 +583,7 @@ export interface FileRouteTypes {
     | '/auth/forgot-password'
     | '/auth/login'
     | '/auth/register'
+    | '/auth/verify-email'
     | '/cms/events'
     | '/cms/faqs'
     | '/cms/moderation'
@@ -629,6 +640,7 @@ export interface FileRouteTypes {
     | '/auth/forgot-password'
     | '/auth/login'
     | '/auth/register'
+    | '/auth/verify-email'
     | '/cms/events'
     | '/cms/faqs'
     | '/cms/moderation'
@@ -860,6 +872,13 @@ declare module '@tanstack/react-router' {
       path: '/register'
       fullPath: '/auth/register'
       preLoaderRoute: typeof AuthRegisterRouteImport
+      parentRoute: typeof AuthRouteRoute
+    }
+    '/auth/verify-email': {
+      id: '/auth/verify-email'
+      path: '/verify-email'
+      fullPath: '/auth/verify-email'
+      preLoaderRoute: typeof AuthVerifyEmailRouteImport
       parentRoute: typeof AuthRouteRoute
     }
     '/cms/': {
@@ -1099,12 +1118,14 @@ interface AuthRouteRouteChildren {
   AuthForgotPasswordRoute: typeof AuthForgotPasswordRoute
   AuthLoginRoute: typeof AuthLoginRoute
   AuthRegisterRoute: typeof AuthRegisterRoute
+  AuthVerifyEmailRoute: typeof AuthVerifyEmailRoute
 }
 
 const AuthRouteRouteChildren: AuthRouteRouteChildren = {
   AuthForgotPasswordRoute: AuthForgotPasswordRoute,
   AuthLoginRoute: AuthLoginRoute,
   AuthRegisterRoute: AuthRegisterRoute,
+  AuthVerifyEmailRoute: AuthVerifyEmailRoute,
 }
 
 const AuthRouteRouteWithChildren = AuthRouteRoute._addFileChildren(

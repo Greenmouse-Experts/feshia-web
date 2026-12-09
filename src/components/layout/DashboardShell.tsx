@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import { Link, useNavigate } from '@tanstack/react-router'
 import {
+  AlertTriangle,
   ExternalLink,
   GraduationCap,
   LogOut,
@@ -196,7 +197,35 @@ export function DashboardShell({
           </div>
         </header>
 
-        <main className="flex-1 p-4 sm:p-6 lg:p-8">{children}</main>
+        <main className="flex-1 p-4 sm:p-6 lg:p-8">
+          {user?.mustChangePassword && (
+            <div
+              role="alert"
+              className="mb-6 flex flex-col gap-3 rounded-xl border border-amber-300 bg-amber-50 p-4 text-amber-900 shadow-sm sm:flex-row sm:items-center sm:justify-between"
+            >
+              <div className="flex items-start gap-3">
+                <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-amber-600" />
+                <div>
+                  <p className="text-sm font-semibold">Password change required</p>
+                  <p className="text-xs text-amber-800">
+                    You signed in with an initial temporary password. Update it in Account Settings to secure your workspace.
+                  </p>
+                </div>
+              </div>
+              {profileTo && (
+                <Button
+                  asChild
+                  size="sm"
+                  variant="outline"
+                  className="shrink-0 border-amber-300 bg-white text-amber-900 hover:bg-amber-100"
+                >
+                  <Link to={profileTo}>Update Password</Link>
+                </Button>
+              )}
+            </div>
+          )}
+          {children}
+        </main>
       </div>
     </div>
   )

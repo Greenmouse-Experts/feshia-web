@@ -89,7 +89,7 @@ function StudentProfilePage() {
   }
 
   return (
-    <div className="space-y-6 max-w-2xl">
+    <div className="space-y-6">
       <PageHeader
         title="My Student Profile"
         description="Keep your contact details, academic background, and preferred study destinations up to date."
@@ -100,35 +100,37 @@ function StudentProfilePage() {
         </CardHeader>
         <CardContent>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-            <FormField label="Full Name" required error={form.formState.errors.name?.message}>
-              <Input {...form.register('name')} />
-            </FormField>
-            <FormField label="Email (Verified)" hint="Email cannot be changed directly">
-              <Input value={data?.user?.email ?? ''} readOnly className="bg-secondary/50" />
-            </FormField>
-            <FormField label="Phone Number" required error={form.formState.errors.phone?.message}>
-              <Input {...form.register('phone')} />
-            </FormField>
-            <FormField
-              label="Current Education Level"
-              required
-              error={form.formState.errors.educationLevel?.message}
-            >
-              <Input {...form.register('educationLevel')} />
-            </FormField>
-            <FormField
-              label="Study Interest / Target Course"
-              required
-              error={form.formState.errors.studyInterest?.message}
-            >
-              <Input {...form.register('studyInterest')} />
-            </FormField>
-            <FormField
-              label="Preferred Destinations"
-              hint="Comma-separated (e.g. United Kingdom, Canada)"
-            >
-              <Input {...form.register('preferredDestinationsText')} />
-            </FormField>
+            <div className="grid gap-4 md:grid-cols-2">
+              <FormField label="Full Name" required error={form.formState.errors.name?.message}>
+                <Input {...form.register('name')} />
+              </FormField>
+              <FormField label="Email (Verified)" hint="Email cannot be changed directly">
+                <Input value={data?.user?.email ?? ''} readOnly className="bg-secondary/50" />
+              </FormField>
+              <FormField label="Phone Number" required error={form.formState.errors.phone?.message}>
+                <Input {...form.register('phone')} />
+              </FormField>
+              <FormField
+                label="Current Education Level"
+                required
+                error={form.formState.errors.educationLevel?.message}
+              >
+                <Input {...form.register('educationLevel')} />
+              </FormField>
+              <FormField
+                label="Study Interest / Target Course"
+                required
+                error={form.formState.errors.studyInterest?.message}
+              >
+                <Input {...form.register('studyInterest')} />
+              </FormField>
+              <FormField
+                label="Preferred Destinations"
+                hint="Comma-separated (e.g. United Kingdom, Canada)"
+              >
+                <Input {...form.register('preferredDestinationsText')} />
+              </FormField>
+            </div>
             <Button type="submit" variant="accent" disabled={updateMutation.isPending}>
               {updateMutation.isPending ? 'Saving...' : 'Save Changes'}
             </Button>
