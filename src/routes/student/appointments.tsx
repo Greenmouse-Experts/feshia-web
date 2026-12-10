@@ -37,7 +37,7 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { FormField } from '@/components/forms/FormField'
-import { formatDateTime } from '@/lib/utils'
+import { formatAppointmentDateTime } from '@/lib/utils'
 
 export const Route = createFileRoute('/student/appointments')({
   component: StudentAppointmentsPage,
@@ -183,7 +183,7 @@ function StudentAppointmentsPage() {
                 />
               </FormField>
 
-              <FormField label="Available Slots" required>
+              <FormField label="Available Slots (UTC)" hint="All consultation slot times are shown in UTC." required>
                 {slotsQuery.isError ? (
                   <ErrorState
                     title="Unable to load slots"
@@ -213,7 +213,7 @@ function StudentAppointmentsPage() {
                                 : 'border-border hover:bg-secondary cursor-pointer'
                           }`}
                         >
-                          {formatDateTime(slot.iso)}
+                          {formatAppointmentDateTime(slot.iso)}
                         </button>
                       ))
                     )}
@@ -287,7 +287,7 @@ function StudentAppointmentsPage() {
                     </div>
 
                     <p className="text-xs text-muted-foreground">
-                      {formatDateTime(apt.scheduledAt)} • Advisor: {apt.adminName ?? 'Unassigned'}
+                      {formatAppointmentDateTime(apt.scheduledAt)} • Advisor: {apt.adminName ?? 'Unassigned'}
                     </p>
 
                     {apt.locationDetails && (
@@ -322,7 +322,7 @@ function StudentAppointmentsPage() {
                     {isRescheduled && (
                       <div className="rounded-lg border border-sky-200 bg-sky-50/70 p-3 space-y-2.5">
                         <p className="text-xs font-medium text-sky-950">
-                          Your advisor proposed a new time ({formatDateTime(apt.scheduledAt)}).
+                          Your advisor proposed a new time ({formatAppointmentDateTime(apt.scheduledAt)}).
                           Please accept, reject, or cancel this appointment.
                         </p>
 

@@ -45,7 +45,11 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { FormField } from '@/components/forms/FormField'
-import { formatDateTime } from '@/lib/utils'
+import {
+  formatAppointmentDateTime,
+  fromUtcDatetimeLocalValue,
+  toUtcDatetimeLocalValue,
+} from '@/lib/utils'
 import { AvailabilityManager } from './-components/AvailabilityManager'
 
 const APPOINTMENT_STATUSES: Array<'ALL' | AppointmentStatus> = [
@@ -66,14 +70,6 @@ export const Route = createFileRoute('/crm/appointments')({
   validateSearch: (search) => searchSchema.parse(search),
   component: CrmAppointmentsPage,
 })
-
-function toDatetimeLocalValue(iso?: string | null): string {
-  if (!iso) return ''
-  const date = new Date(iso)
-  if (Number.isNaN(date.getTime())) return ''
-  const pad = (n: number) => String(n).padStart(2, '0')
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`
-}
 
 function CrmAppointmentsPage() {
   const { search = '', status: statusFilter = 'ALL', page = 1 } = Route.useSearch()
@@ -108,7 +104,7 @@ function CrmAppointmentsPage() {
   const openModal = (apt: Appointment, mode: 'confirm' | 'reschedule') => {
     setActiveApt(apt)
     setModalMode(mode)
-    setScheduledLocal(toDatetimeLocalValue(apt.scheduledAt))
+    setScheduledLocal(toUtcDatetimeLocalValue(apt.scheduledAt))
     setAssignedAdminId(apt.adminId ?? 'UNASSIGNED')
     setLocationDetails(apt.locationDetails ?? '')
     setNotes(apt.notes ?? '')
@@ -136,8 +132,8 @@ function CrmAppointmentsPage() {
     if (!activeApt || !modalMode) return
 
     if (modalMode === 'reschedule') {
-      const parsedDate = new Date(scheduledLocal)
-      if (!scheduledLocal || Number.isNaN(parsedDate.getTime())) {
+      const scheduledIso = fromUtcDatetimeLocalValue(scheduledLocal)
+      if (!scheduledIso) {
         toast.error('Please enter a valid date and time.')
         return
       }
@@ -145,7 +141,7 @@ function CrmAppointmentsPage() {
         await updateMutation.mutateAsync({
           appointmentId: activeApt.id,
           status: 'RESCHEDULED',
-          scheduledAt: parsedDate.toISOString(),
+          scheduledAt: scheduledIso,
           adminId: assignedAdminId && assignedAdminId !== 'UNASSIGNED' ? assignedAdminId : undefined,
           locationDetails: locationDetails.trim() || undefined,
           notes: notes.trim(),
@@ -312,7 +308,7 @@ function CrmAppointmentsPage() {
                             ))}
                         </TableCell>
                         <TableCell className="text-xs text-muted-foreground whitespace-nowrap">
-                          {formatDateTime(apt.scheduledAt)}
+                          {formatAppointmentDateTime(apt.scheduledAt)}
                         </TableCell>
                         <TableCell className="text-sm text-muted-foreground">
                           {apt.adminName ?? 'Unassigned'}
@@ -419,7 +415,7 @@ function CrmAppointmentsPage() {
             )}
 
             {modalMode === 'reschedule' && (
-              <FormField label="New Date & Time" required>
+              <FormField label="New Date & Time (UTC)" hint="All consultation slots use UTC." required>
                 <Input
                   type="datetime-local"
                   value={scheduledLocal}

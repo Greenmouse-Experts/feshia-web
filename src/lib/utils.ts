@@ -29,6 +29,47 @@ export function formatDateTime(dateStr?: string | null): string {
   }).format(date)
 }
 
+/**
+ * Formats appointment timestamps consistently in UTC so rep availability slots
+ * and student bookings display identical wall-clock times across timezones.
+ */
+export function formatAppointmentDateTime(dateStr?: string | null): string {
+  if (!dateStr) return 'Unavailable'
+  const date = new Date(dateStr)
+  if (Number.isNaN(date.getTime())) return dateStr
+  return `${new Intl.DateTimeFormat('en-GB', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: true,
+    timeZone: 'UTC',
+  }).format(date)} UTC`
+}
+
+export function toUtcDatetimeLocalValue(iso?: string | null): string {
+  if (!iso) return ''
+  const date = new Date(iso)
+  if (Number.isNaN(date.getTime())) return ''
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return `${date.getUTCFullYear()}-${pad(date.getUTCMonth() + 1)}-${pad(date.getUTCDate())}T${pad(date.getUTCHours())}:${pad(date.getUTCMinutes())}`
+}
+
+export function fromUtcDatetimeLocalValue(localValue: string): string | null {
+  const trimmed = localValue.trim()
+  if (!trimmed) return null
+  const normalized =
+    /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(trimmed)
+      ? `${trimmed}:00.000Z`
+      : /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}$/.test(trimmed)
+        ? `${trimmed}.000Z`
+        : trimmed
+  const parsed = new Date(normalized)
+  if (Number.isNaN(parsed.getTime())) return null
+  return parsed.toISOString()
+}
+
 export function generateReferenceNumber(): string {
   const num = Math.floor(1000 + Math.random() * 9000)
   return `FSH-2026-${num}`

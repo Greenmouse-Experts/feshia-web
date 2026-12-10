@@ -9,7 +9,7 @@ import { StatCard } from '@/components/data-display/StatCard'
 import { StatusBadge } from '@/components/data-display/StatusBadge'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
-import { formatDateTime } from '@/lib/utils'
+import { formatAppointmentDateTime } from '@/lib/utils'
 
 export const Route = createFileRoute('/student/')({
   component: StudentDashboardPage,
@@ -116,7 +116,7 @@ function StudentDashboardPage() {
                   <div>
                     <p className="font-semibold text-sm">{apt.type}</p>
                     <p className="text-xs text-muted-foreground">
-                      {formatDateTime(apt.scheduledAt)}
+                      {formatAppointmentDateTime(apt.scheduledAt)}
                     </p>
                     <p className="text-xs text-muted-foreground">
                       Advisor: {apt.adminName ?? 'Pending assignment'}

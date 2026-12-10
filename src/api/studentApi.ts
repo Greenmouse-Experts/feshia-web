@@ -359,8 +359,17 @@ export function useAppointmentSlots(date?: string) {
         type RawSlot =
           | string
           | { iso?: string; startTime?: string; scheduledAt?: string; available?: boolean }
-        const raw = unwrapEnvelope<RawSlot[] | { slots?: RawSlot[] }>(res.data)
-        const slotList = Array.isArray(raw) ? raw : Array.isArray(raw?.slots) ? raw.slots : []
+        const raw = unwrapEnvelope<
+          | RawSlot[]
+          | { slots?: RawSlot[]; slotsByDate?: Record<string, RawSlot[]> }
+        >(res.data)
+        const slotList = Array.isArray(raw)
+          ? raw
+          : raw?.slotsByDate && typeof raw.slotsByDate === 'object'
+            ? (raw.slotsByDate[targetDate] ?? [])
+            : Array.isArray(raw?.slots)
+              ? raw.slots
+              : []
         return slotList
           .map((item) =>
             typeof item === 'string'

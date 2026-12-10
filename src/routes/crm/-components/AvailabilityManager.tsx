@@ -226,7 +226,7 @@ export function AvailabilityManager() {
               Weekly Consultation Hours
             </CardTitle>
             <CardDescription className="mt-1">
-              Configure recurring weekly slots students can book across your calendar.
+              Configure recurring weekly slots in UTC that students can book across your calendar.
             </CardDescription>
           </div>
           <Button
