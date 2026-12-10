@@ -2434,6 +2434,242 @@
             }
           },
           "response": []
+        },
+        {
+          "name": "Get University Providers",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/universities/providers",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "universities",
+                "providers"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Update University Providers",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"collegeScorecardApiKey\": \"\",\n  \"univsApiUrl\": \"https://api.univs.com/v1/institutions\",\n  \"univsApiKey\": \"\",\n  \"edlinkApiUrl\": \"https://ed.link/api/v2/graph/schools\",\n  \"edlinkApiKey\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/admin/universities/providers",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "universities",
+                "providers"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Update University Profile",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"city\": \"Oxford\",\n  \"institutionType\": \"Public Research University\",\n  \"logoUrl\": \"https://www.ox.ac.uk/sites/files/oxford/media_wysiwyg/oxford_logo.png\",\n  \"verificationStatus\": \"VERIFIED\",\n  \"markVerified\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/admin/universities/{{universityId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "universities",
+                "{{universityId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Add Programme",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = { status: pm.response.code, body: (() => { try { return pm.response.json(); } catch { return {}; } })() };",
+                  "const bru = { setEnvVar: (k, v) => pm.collectionVariables.set(k, v) };",
+                  "if (res.status >= 200 && res.status < 300 && res.body?.data?.id) {",
+                  "  bru.setEnvVar(\"programmeId\", res.body.data.id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"courseName\": \"MSc Computer Science\",\n  \"subjectArea\": \"Computer Science\",\n  \"level\": \"Postgraduate\",\n  \"duration\": \"1 year full-time\",\n  \"studyMode\": \"On-campus\",\n  \"intakes\": \"October\",\n  \"source\": \"OFFICIAL_WEBSITE\",\n  \"markVerified\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/admin/universities/{{universityId}}/programmes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "universities",
+                "{{universityId}}",
+                "programmes"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Add Tuition Fee",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"academicYear\": \"2026/2027\",\n  \"studentCategory\": \"INTERNATIONAL\",\n  \"amount\": \"36250.00\",\n  \"currency\": \"GBP\",\n  \"feePeriod\": \"ANNUAL\",\n  \"sourceUrl\": \"https://www.ox.ac.uk/admissions/graduate/fees-and-funding\",\n  \"markVerified\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/admin/programmes/{{programmeId}}/tuition-fees",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "programmes",
+                "{{programmeId}}",
+                "tuition-fees"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Add Admission Requirement",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"requirementType\": \"ENGLISH_LANGUAGE\",\n  \"description\": \"IELTS Academic 7.5 overall with at least 7.0 in each component.\",\n  \"sourceUrl\": \"https://www.ox.ac.uk/admissions/graduate/applying-to-oxford/application-guide\",\n  \"markVerified\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/admin/universities/{{universityId}}/admissions",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "universities",
+                "{{universityId}}",
+                "admissions"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Add Scholarship",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Clarendon Fund Scholarship\",\n  \"eligibility\": \"Open to academically outstanding graduate applicants of all nationalities.\",\n  \"value\": \"Full tuition + living grant\",\n  \"currency\": \"GBP\",\n  \"deadline\": \"2027-01-15T23:59:59.000Z\",\n  \"sourceUrl\": \"https://www.ox.ac.uk/clarendon\",\n  \"markVerified\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/admin/universities/{{universityId}}/scholarships",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "universities",
+                "{{universityId}}",
+                "scholarships"
+              ]
+            }
+          },
+          "response": []
         }
       ]
     },
@@ -2499,6 +2735,43 @@
                 "notifications",
                 "{{notificationId}}",
                 "read"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "11-Uploads",
+      "item": [
+        {
+          "name": "Get Upload Signature",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"folder\": \"events\",\n  \"resourceType\": \"image\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/uploads/signature",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "uploads",
+                "signature"
               ]
             }
           },
