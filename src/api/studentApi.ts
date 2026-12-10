@@ -6,6 +6,8 @@ import type {
   Enquiry,
   LeadActivity,
   NotificationItem,
+  PaymentConfig,
+  StudentPayment,
   StudentProfile,
   User,
 } from './types'
@@ -18,6 +20,8 @@ export const studentKeys = {
   appointments: (userId: string) => ['student', 'appointments', userId] as const,
   slots: (date?: string) => ['student', 'appointment-slots', date ?? 'default'] as const,
   blogs: (userId: string) => ['student', 'blogs', userId] as const,
+  payments: (userId: string) => ['student', 'payments', userId] as const,
+  paymentConfig: ['payments', 'config'] as const,
 }
 
 const STUDENT_STATUS_LABELS: Record<string, string> = {
@@ -325,13 +329,14 @@ export function useStudentEnquiryDetail(userId: string, enquiryId: string) {
               applicationProgress?: RawStudentApplicationProgress | null
               application?: RawStudentApplicationProgress | null
               applicationRecord?: RawStudentApplicationProgress | null
+              payment?: RawStudentPayment | null
             }
-          | RawStudentEnquiry
+          | (RawStudentEnquiry & { payment?: RawStudentPayment | null })
         >(res.data)
         const isWrapped = 'enquiry' in raw && Boolean(raw.enquiry)
         const enquirySource = isWrapped
-          ? (raw as { enquiry: RawStudentEnquiry }).enquiry
-          : (raw as RawStudentEnquiry)
+          ? (raw as { enquiry: RawStudentEnquiry & { payment?: RawStudentPayment | null } }).enquiry
+          : (raw as RawStudentEnquiry & { payment?: RawStudentPayment | null })
         const rawProgress = isWrapped
           ? ((raw as {
               applicationProgress?: RawStudentApplicationProgress | null
@@ -355,12 +360,17 @@ export function useStudentEnquiryDetail(userId: string, enquiryId: string) {
             [])
           : (enquirySource.activities ?? enquirySource.updates ?? [])
 
+        const rawPayment = isWrapped
+          ? ((raw as { payment?: RawStudentPayment | null }).payment ?? enquirySource.payment ?? null)
+          : (enquirySource.payment ?? null)
+
         return {
           enquiry,
           activities: sortActivitiesChronological(
             rawActivities.map((act) => normalizeStudentActivity(act, enquiry.id)),
           ),
           applicationProgress,
+          payment: rawPayment ? normalizeStudentPayment(rawPayment) : null,
         }
       } catch (err) {
         throw new Error(extract_message(err, 'Failed to load enquiry details'))
@@ -634,4 +644,158 @@ export function useUpdateStudentBlog(userId: string) {
       queryClient.invalidateQueries({ queryKey: ['cms', 'blogs'] })
     },
   })
+}
+
+type RawStudentPayment = Partial<StudentPayment> & {
+  enquiry?: { id?: string | null } | null
+  authorization_url?: string | null
+  access_code?: string | null
+}
+
+function normalizeStudentPayment(raw: RawStudentPayment): StudentPayment {
+  return {
+    id: raw.id ?? '',
+    enquiryId: raw.enquiryId ?? raw.enquiry?.id ?? null,
+    studentId: raw.studentId ?? null,
+    amount: typeof raw.amount === 'number' ? raw.amount : Number(raw.amount ?? 0),
+    currency: raw.currency ?? 'NGN',
+    status: raw.status ?? 'PENDING',
+    reference: raw.reference ?? '',
+    description: raw.description ?? null,
+    customMessage: raw.customMessage ?? null,
+    authorizationUrl: raw.authorizationUrl ?? raw.authorization_url ?? null,
+    accessCode: raw.accessCode ?? raw.access_code ?? null,
+    paidAt: raw.paidAt ?? null,
+    createdAt: raw.createdAt ?? new Date().toISOString(),
+    updatedAt: raw.updatedAt,
+  }
+}
+
+export function usePaymentConfig(enabled = true) {
+  return useQuery({
+    queryKey: studentKeys.paymentConfig,
+    enabled,
+    queryFn: async (): Promise<PaymentConfig> => {
+      try {
+        const res = await apiClient.get('/payments/config')
+        const raw = unwrapEnvelope<Partial<PaymentConfig>>(res.data)
+        return {
+          enabled: Boolean(raw?.enabled),
+          amount: typeof raw?.amount === 'number' ? raw.amount : Number(raw?.amount ?? 0),
+          currency: raw?.currency ?? 'NGN',
+          description: raw?.description ?? 'FESHIA Application Processing Fee',
+          publicKeyConfigured: Boolean(raw?.publicKeyConfigured ?? raw?.publicKey),
+          publicKey: raw?.publicKey ?? null,
+        }
+      } catch (err) {
+        throw new Error(extract_message(err, 'Failed to load payment configuration'))
+      }
+    },
+  })
+}
+
+export function useStudentPayments(userId: string) {
+  return useQuery({
+    queryKey: studentKeys.payments(userId),
+    enabled: Boolean(userId),
+    queryFn: async (): Promise<StudentPayment[]> => {
+      try {
+        const res = await apiClient.get('/student/payments')
+        const raw = unwrapEnvelope<RawStudentPayment[] | { items?: RawStudentPayment[]; payments?: RawStudentPayment[] }>(
+          res.data,
+        )
+        const list = Array.isArray(raw)
+          ? raw
+          : Array.isArray(raw?.items)
+            ? raw.items
+            : Array.isArray(raw?.payments)
+              ? raw.payments
+              : []
+        return list.map(normalizeStudentPayment)
+      } catch (err) {
+        throw new Error(extract_message(err, 'Failed to load payments'))
+      }
+    },
+  })
+}
+
+export function useInitializeStudentPayment(userId: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (paymentId: string) => {
+      try {
+        const res = await apiClient.post(`/student/payments/${paymentId}/initialize`, {})
+        const raw = unwrapEnvelope<{
+          reference?: string
+          authorizationUrl?: string
+          authorization_url?: string
+          accessCode?: string
+          access_code?: string
+          publicKey?: string
+          payment?: RawStudentPayment
+        }>(res.data)
+        return {
+          reference: raw?.reference ?? raw?.payment?.reference ?? '',
+          authorizationUrl:
+            raw?.authorizationUrl ??
+            raw?.authorization_url ??
+            raw?.payment?.authorizationUrl ??
+            raw?.payment?.authorization_url ??
+            null,
+          accessCode:
+            raw?.accessCode ??
+            raw?.access_code ??
+            raw?.payment?.accessCode ??
+            raw?.payment?.access_code ??
+            null,
+          publicKey: raw?.publicKey ?? null,
+        }
+      } catch (err) {
+        throw new Error(extract_message(err, 'Failed to initialize Paystack checkout'))
+      }
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: studentKeys.payments(userId) })
+    },
+  })
+}
+
+export function useVerifyStudentPayment(userId: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (reference: string) => {
+      try {
+        const res = await apiClient.get(
+          `/student/payments/verify/${encodeURIComponent(reference)}`,
+        )
+        return normalizeStudentPayment(unwrapEnvelope<RawStudentPayment>(res.data))
+      } catch (err) {
+        throw new Error(extract_message(err, 'Failed to verify payment'))
+      }
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: studentKeys.payments(userId) })
+      queryClient.invalidateQueries({ queryKey: studentKeys.enquiries(userId) })
+      queryClient.invalidateQueries({ queryKey: ['student', 'enquiry', userId] })
+      queryClient.invalidateQueries({ queryKey: studentKeys.dashboard(userId) })
+      queryClient.invalidateQueries({ queryKey: ['crm'] })
+    },
+  })
+}
+
+export async function downloadStudentPaymentReceipt(paymentId: string, reference?: string) {
+  const res = await apiClient.get(`/student/payments/${paymentId}/receipt`, {
+    responseType: 'blob',
+  })
+  const contentType = String(res.headers?.['content-type'] ?? '')
+  const ext = contentType.includes('html') ? 'html' : 'pdf'
+  const blob = new Blob([res.data], { type: contentType || 'application/pdf' })
+  const url = URL.createObjectURL(blob)
+  const link = document.createElement('a')
+  link.href = url
+  link.download = `feshia-receipt-${reference || paymentId}.${ext}`
+  document.body.appendChild(link)
+  link.click()
+  link.remove()
+  URL.revokeObjectURL(url)
 }

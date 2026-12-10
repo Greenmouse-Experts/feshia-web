@@ -35,7 +35,7 @@ function CrmDashboardPage() {
     <div className="space-y-6">
       <PageHeader
         title="Customer Representative Lead Queue"
-        description="Engage prospective students, send branded registration invitations, qualify leads, and hand over to Application Admins."
+        description="Accept ownership of unclaimed enquiries, engage prospective students, send branded registration invitations, and hand over to Application Admins."
       />
       {statsQuery.isError ? (
         <ErrorState

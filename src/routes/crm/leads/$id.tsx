@@ -1,12 +1,14 @@
 import { useState } from 'react'
 import { Link, createFileRoute } from '@tanstack/react-router'
-import { ArrowLeft, ArrowRightLeft, Mail, Plus, RefreshCw } from 'lucide-react'
+import { ArrowLeft, ArrowRightLeft, CreditCard, Mail, Plus, RefreshCw, UserCheck } from 'lucide-react'
 import { toast } from 'sonner'
 import { extract_message } from '@/api/client'
 import {
   useAddLeadActivity,
+  useClaimLead,
   useCrmLeadDetail,
   useRegenerateInvitation,
+  useRequestLeadPayment,
   useUpdateLeadStatus,
 } from '@/api/crmApi'
 import type { ActivityType, LeadStatus } from '@/api/types'
@@ -14,6 +16,7 @@ import { useAuth } from '@/store/authStore'
 import { PageLoader } from '@/components/layout/PageLoader'
 import { ErrorState } from '@/components/layout/ErrorState'
 import { StatusBadge } from '@/components/data-display/StatusBadge'
+import { Badge } from '@/components/ui/badge'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
@@ -49,9 +52,11 @@ function CrmLeadDetailPage() {
   const { id } = Route.useParams()
   const { user } = useAuth()
   const leadQuery = useCrmLeadDetail(id)
+  const claimMutation = useClaimLead()
   const updateStatusMutation = useUpdateLeadStatus(id)
   const addActivityMutation = useAddLeadActivity(id)
   const regenMutation = useRegenerateInvitation(id)
+  const requestPaymentMutation = useRequestLeadPayment(id)
 
   const [emailOpen, setEmailOpen] = useState(false)
   const [handoverOpen, setHandoverOpen] = useState(false)
@@ -74,6 +79,17 @@ function CrmLeadDetailPage() {
 
   const { lead, activities, emails, invitation, transfer } = leadQuery.data
   const isTransferred = lead.leadStatus === 'Transferred to Application Admin'
+  const isClaimed = Boolean(lead.isClaimed || lead.assignedRepId)
+  const isOwnedByMe = Boolean(user?.id && lead.assignedRepId === user.id)
+
+  const handleClaimOwnership = async () => {
+    try {
+      await claimMutation.mutateAsync(lead.id)
+      toast.success('Lead ownership accepted! It is now hidden from other Customer Reps.')
+    } catch (err) {
+      toast.error(extract_message(err, 'Failed to accept ownership'))
+    }
+  }
 
   const handleStatusChange = async (nextStatus: LeadStatus) => {
     try {
@@ -118,9 +134,20 @@ function CrmLeadDetailPage() {
 
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <p className="font-mono text-xs text-muted-foreground">
-            {lead.referenceNumber} • Source: {lead.source}
-          </p>
+          <div className="flex flex-wrap items-center gap-2">
+            <p className="font-mono text-xs text-muted-foreground">
+              {lead.referenceNumber} • Source: {lead.source}
+            </p>
+            {!isClaimed ? (
+              <Badge variant="warning">Unclaimed</Badge>
+            ) : isOwnedByMe ? (
+              <Badge variant="success">Claimed by you</Badge>
+            ) : (
+              <Badge variant="secondary">
+                Claimed • {lead.assignedRepName ?? 'Assigned Rep'}
+              </Badge>
+            )}
+          </div>
           <h1 className="mt-1 text-2xl font-bold">{lead.fullName}</h1>
           <p className="text-sm text-muted-foreground">
             {lead.email} • {lead.countryCode} {lead.phone}
@@ -128,10 +155,37 @@ function CrmLeadDetailPage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          {!isClaimed && (
+            <Button
+              variant="accent"
+              disabled={claimMutation.isPending}
+              onClick={handleClaimOwnership}
+            >
+              <UserCheck className="h-4 w-4" />
+              {claimMutation.isPending ? 'Accepting...' : 'Accept Ownership'}
+            </Button>
+          )}
           <Button variant="outline" onClick={() => setEmailOpen(true)}>
             <Mail className="h-4 w-4" />
             Send Email + Invite Link
           </Button>
+          {lead.leadStatus === 'Qualified' && !isTransferred && (
+            <Button
+              variant="outline"
+              disabled={requestPaymentMutation.isPending}
+              onClick={async () => {
+                try {
+                  await requestPaymentMutation.mutateAsync(undefined)
+                  toast.success('Application payment request sent to student.')
+                } catch (err) {
+                  toast.error(extract_message(err, 'Failed to request payment'))
+                }
+              }}
+            >
+              <CreditCard className="h-4 w-4" />
+              {requestPaymentMutation.isPending ? 'Requesting...' : 'Request Payment'}
+            </Button>
+          )}
           <Button
             variant="accent"
             disabled={lead.leadStatus !== 'Qualified' || isTransferred}
@@ -147,6 +201,30 @@ function CrmLeadDetailPage() {
           </Button>
         </div>
       </div>
+
+      {!isClaimed && (
+        <div
+          role="status"
+          className="flex flex-col gap-3 rounded-xl border border-amber-300 bg-amber-50 p-4 text-amber-950 sm:flex-row sm:items-center sm:justify-between"
+        >
+          <div className="space-y-0.5">
+            <p className="text-sm font-semibold">Unclaimed Enquiry</p>
+            <p className="text-xs text-amber-900">
+              Accept ownership before contacting this student. Once claimed, it disappears from other Customer Reps to prevent duplicate outreach while Super Admins retain visibility.
+            </p>
+          </div>
+          <Button
+            size="sm"
+            variant="accent"
+            className="shrink-0"
+            disabled={claimMutation.isPending}
+            onClick={handleClaimOwnership}
+          >
+            <UserCheck className="h-4 w-4" />
+            {claimMutation.isPending ? 'Accepting...' : 'Accept Ownership'}
+          </Button>
+        </div>
+      )}
 
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="space-y-6 lg:col-span-2">
@@ -246,6 +324,16 @@ function CrmLeadDetailPage() {
               <CardTitle>Lead Status & Qualification</CardTitle>
             </CardHeader>
             <CardContent className="space-y-3">
+              <div className="flex items-center justify-between">
+                <span className="text-xs text-muted-foreground">Owner</span>
+                {!isClaimed ? (
+                  <Badge variant="warning">Unclaimed</Badge>
+                ) : (
+                  <span className="text-xs font-medium text-foreground">
+                    {isOwnedByMe ? 'You' : (lead.assignedRepName ?? 'Assigned Rep')}
+                  </span>
+                )}
+              </div>
               <div className="flex items-center justify-between">
                 <span className="text-xs text-muted-foreground">Current Status</span>
                 <StatusBadge status={lead.leadStatus} />

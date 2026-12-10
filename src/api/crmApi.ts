@@ -78,11 +78,18 @@ function toApiLeadStatus(status: string): string | undefined {
 }
 
 function normalizeLead(
-  lead: Enquiry & { university?: { name?: string | null } | null },
+  lead: Enquiry & {
+    university?: { name?: string | null } | null
+  },
 ): Enquiry {
+  const assignedRepId = lead.assignedRepId ?? lead.assignedRep?.id ?? null
   return {
     ...lead,
     universityName: lead.universityName ?? lead.university?.name ?? null,
+    assignedRepId,
+    assignedRepName: lead.assignedRepName ?? lead.assignedRep?.name ?? null,
+    assignedRep: lead.assignedRep ?? null,
+    isClaimed: Boolean(lead.isClaimed ?? assignedRepId),
     leadStatus: LEAD_STATUS_FROM_API[lead.leadStatus] ?? lead.leadStatus,
   }
 }
@@ -468,6 +475,27 @@ export function useDeleteDateOverride() {
   })
 }
 
+export function useClaimLead() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (leadId: string) => {
+      try {
+        const res = await apiClient.post(`/crm/leads/${leadId}/claim`)
+        return normalizeLead(unwrapEnvelope<Enquiry>(res.data))
+      } catch (err) {
+        throw new Error(extract_message(err, 'Failed to accept lead ownership'))
+      }
+    },
+    onSuccess: (_lead, leadId) => {
+      queryClient.invalidateQueries({ queryKey: crmKeys.all })
+      queryClient.invalidateQueries({ queryKey: crmKeys.lead(leadId) })
+    },
+    onError: () => {
+      queryClient.invalidateQueries({ queryKey: crmKeys.all })
+    },
+  })
+}
+
 export function useUpdateLeadStatus(leadId: string) {
   const queryClient = useQueryClient()
   return useMutation({
@@ -561,6 +589,29 @@ export function useRegenerateInvitation(leadId: string) {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: crmKeys.lead(leadId) })
+    },
+  })
+}
+
+export function useRequestLeadPayment(leadId: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (customMessage?: string) => {
+      try {
+        const res = await apiClient.post(`/crm/leads/${leadId}/request-payment`, {
+          customMessage:
+            customMessage?.trim() ||
+            'Please complete your application processing fee so we can transfer your file to an Application Admin.',
+        })
+        return unwrapEnvelope(res.data)
+      } catch (err) {
+        throw new Error(extract_message(err, 'Failed to request payment'))
+      }
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: crmKeys.lead(leadId) })
+      queryClient.invalidateQueries({ queryKey: crmKeys.all })
+      queryClient.invalidateQueries({ queryKey: ['student'] })
     },
   })
 }

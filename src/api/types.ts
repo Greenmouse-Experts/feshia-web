@@ -169,6 +169,14 @@ export interface Enquiry {
   registrationStatus: RegistrationStatus
   assignedRepId: string | null
   assignedRepName: string | null
+  assignedRep?: {
+    id?: string
+    name?: string | null
+    email?: string | null
+    phone?: string | null
+    role?: string | null
+  } | null
+  isClaimed?: boolean
   consentGiven: boolean
   createdAt: string
 }
@@ -414,6 +422,34 @@ export interface SyncRecentSourceItem {
   provider: string
   sourceUrl: string
   lastSyncedAt: string
+}
+
+export type PaymentStatus = 'PENDING' | 'PAID' | 'SUCCESS' | 'FAILED' | 'CANCELLED' | string
+
+export interface PaymentConfig {
+  enabled: boolean
+  amount: number
+  currency: string
+  description: string
+  publicKeyConfigured?: boolean
+  publicKey?: string | null
+}
+
+export interface StudentPayment {
+  id: string
+  enquiryId?: string | null
+  studentId?: string | null
+  amount: number
+  currency: string
+  status: PaymentStatus
+  reference: string
+  description?: string | null
+  customMessage?: string | null
+  authorizationUrl?: string | null
+  accessCode?: string | null
+  paidAt?: string | null
+  createdAt: string
+  updatedAt?: string
 }
 
 export interface SystemSettings {

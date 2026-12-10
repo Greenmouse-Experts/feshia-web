@@ -17,6 +17,7 @@ const STATUS_VARIANTS: Record<string, BadgeProps['variant']> = {
   'Invitation Expired': 'destructive',
   PENDING: 'warning',
   CONFIRMED: 'success',
+  PAID: 'success',
   ACCEPTED: 'success',
   APPROVED: 'success',
   ACTIVE: 'success',

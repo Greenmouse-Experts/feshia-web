@@ -2,16 +2,16 @@
   "info": {
     "_postman_id": "abaa2e74-1469-4bea-aba6-149bae3dd3a7",
     "name": "FESHIA API",
-    "description": "FESHIA Study Abroad & University Admission Platform REST API. Auto-synced with pre-filled request bodies, Bearer authentication, and post-response scripts that save accessToken and workflow IDs to collection variables.",
+    "description": "FESHIA Study Abroad & University Admission Platform REST API. Auto-generated directly from NestJS OpenAPI/Swagger DTOs so every endpoint and field is always in sync.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
     "_exporter_id": "34010808"
   },
   "item": [
     {
-      "name": "01-Health",
+      "name": "Health",
       "item": [
         {
-          "name": "Health Check",
+          "name": "Service health check for load balancers and Render",
           "request": {
             "auth": {
               "type": "noauth"
@@ -26,28 +26,107 @@
               "path": [
                 "health"
               ]
-            }
+            },
+            "description": "Service health check for load balancers and Render"
           },
           "response": []
         }
       ]
     },
     {
-      "name": "02-Auth",
+      "name": "Notifications",
       "item": [
         {
-          "name": "Login Super Admin",
+          "name": "List notifications for the authenticated user",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/notifications",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "notifications"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1",
+                  "disabled": true
+                },
+                {
+                  "key": "limit",
+                  "value": "20",
+                  "disabled": true
+                },
+                {
+                  "key": "search",
+                  "value": "",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "List notifications for the authenticated user"
+          },
+          "response": []
+        },
+        {
+          "name": "Mark all unread notifications as read",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/notifications/read-all",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "notifications",
+                "read-all"
+              ]
+            },
+            "description": "Mark all unread notifications as read"
+          },
+          "response": []
+        },
+        {
+          "name": "Mark a single notification as read",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/notifications/{{notificationId}}/read",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "notifications",
+                "{{notificationId}}",
+                "read"
+              ]
+            },
+            "description": "Mark a single notification as read"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Authenticate user and issue JWT access & refresh tokens",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "const res = { status: pm.response.code, body: (() => { try { return pm.response.json(); } catch { return {}; } })() };",
-                  "const bru = { setEnvVar: (k, v) => pm.collectionVariables.set(k, v) };",
-                  "if (res.status >= 200 && res.status < 300 && res.body?.data?.accessToken) {",
-                  "  bru.setEnvVar(\"accessToken\", res.body.data.accessToken);",
-                  "  bru.setEnvVar(\"refreshToken\", res.body.data.refreshToken);",
+                  "if (pm.response.code >= 200 && pm.response.code < 300) {",
+                  "  const d = pm.response.json()?.data;",
+                  "  if (d?.accessToken) pm.collectionVariables.set(\"accessToken\", d.accessToken);",
+                  "  if (d?.refreshToken) pm.collectionVariables.set(\"refreshToken\", d.refreshToken);",
                   "}"
                 ]
               }
@@ -82,28 +161,13 @@
                 "auth",
                 "login"
               ]
-            }
+            },
+            "description": "Authenticate user and issue JWT access & refresh tokens"
           },
           "response": []
         },
         {
-          "name": "Login Customer Rep",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "const res = { status: pm.response.code, body: (() => { try { return pm.response.json(); } catch { return {}; } })() };",
-                  "const bru = { setEnvVar: (k, v) => pm.collectionVariables.set(k, v) };",
-                  "if (res.status >= 200 && res.status < 300 && res.body?.data?.accessToken) {",
-                  "  bru.setEnvVar(\"accessToken\", res.body.data.accessToken);",
-                  "  bru.setEnvVar(\"refreshToken\", res.body.data.refreshToken);",
-                  "}"
-                ]
-              }
-            }
-          ],
+          "name": "Rotate access and refresh tokens",
           "request": {
             "auth": {
               "type": "noauth"
@@ -117,161 +181,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"email\": \"rep@feshia.com\",\n  \"password\": \"Admin@123456\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            },
-            "url": {
-              "raw": "{{baseUrl}}/auth/login",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "auth",
-                "login"
-              ]
-            }
-          },
-          "response": []
-        },
-        {
-          "name": "Login Application Admin",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "const res = { status: pm.response.code, body: (() => { try { return pm.response.json(); } catch { return {}; } })() };",
-                  "const bru = { setEnvVar: (k, v) => pm.collectionVariables.set(k, v) };",
-                  "if (res.status >= 200 && res.status < 300 && res.body?.data?.accessToken) {",
-                  "  bru.setEnvVar(\"accessToken\", res.body.data.accessToken);",
-                  "  bru.setEnvVar(\"refreshToken\", res.body.data.refreshToken);",
-                  "  bru.setEnvVar(\"appAdminId\", res.body.data.user.id);",
-                  "}"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "auth": {
-              "type": "noauth"
-            },
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"email\": \"admissions@feshia.com\",\n  \"password\": \"Admin@123456\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            },
-            "url": {
-              "raw": "{{baseUrl}}/auth/login",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "auth",
-                "login"
-              ]
-            }
-          },
-          "response": []
-        },
-        {
-          "name": "Login Article Admin",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "const res = { status: pm.response.code, body: (() => { try { return pm.response.json(); } catch { return {}; } })() };",
-                  "const bru = { setEnvVar: (k, v) => pm.collectionVariables.set(k, v) };",
-                  "if (res.status >= 200 && res.status < 300 && res.body?.data?.accessToken) {",
-                  "  bru.setEnvVar(\"accessToken\", res.body.data.accessToken);",
-                  "  bru.setEnvVar(\"refreshToken\", res.body.data.refreshToken);",
-                  "}"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "auth": {
-              "type": "noauth"
-            },
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"email\": \"editorial@feshia.com\",\n  \"password\": \"Admin@123456\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            },
-            "url": {
-              "raw": "{{baseUrl}}/auth/login",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "auth",
-                "login"
-              ]
-            }
-          },
-          "response": []
-        },
-        {
-          "name": "Refresh Token",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "const res = { status: pm.response.code, body: (() => { try { return pm.response.json(); } catch { return {}; } })() };",
-                  "const bru = { setEnvVar: (k, v) => pm.collectionVariables.set(k, v) };",
-                  "if (res.status >= 200 && res.status < 300 && res.body?.data?.accessToken) {",
-                  "  bru.setEnvVar(\"accessToken\", res.body.data.accessToken);",
-                  "  bru.setEnvVar(\"refreshToken\", res.body.data.refreshToken);",
-                  "}"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "auth": {
-              "type": "noauth"
-            },
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"refreshToken\": \"{{refreshToken}}\"\n}",
+              "raw": "{\n  \"refreshToken\": \"\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -287,56 +197,13 @@
                 "auth",
                 "refresh"
               ]
-            }
-          },
-          "response": []
-        },
-        {
-          "name": "Validate Invitation",
-          "request": {
-            "auth": {
-              "type": "noauth"
             },
-            "method": "GET",
-            "header": [],
-            "url": {
-              "raw": "{{baseUrl}}/auth/invitations/validate?token={{invitationToken}}",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "auth",
-                "invitations",
-                "validate"
-              ],
-              "query": [
-                {
-                  "key": "token",
-                  "value": "{{invitationToken}}"
-                }
-              ]
-            }
+            "description": "Rotate access and refresh tokens"
           },
           "response": []
         },
         {
-          "name": "Register Invited Student",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "const res = { status: pm.response.code, body: (() => { try { return pm.response.json(); } catch { return {}; } })() };",
-                  "const bru = { setEnvVar: (k, v) => pm.collectionVariables.set(k, v) };",
-                  "if (res.status >= 200 && res.status < 300 && res.body?.data?.accessToken) {",
-                  "  bru.setEnvVar(\"accessToken\", res.body.data.accessToken);",
-                  "  bru.setEnvVar(\"refreshToken\", res.body.data.refreshToken);",
-                  "}"
-                ]
-              }
-            }
-          ],
+          "name": "Request a password reset token",
           "request": {
             "auth": {
               "type": "noauth"
@@ -350,42 +217,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"token\": \"{{invitationToken}}\",\n  \"name\": \"Chidi Nwosu\",\n  \"phone\": \"+2348012345678\",\n  \"password\": \"Student@123456\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            },
-            "url": {
-              "raw": "{{baseUrl}}/auth/register-invited",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "auth",
-                "register-invited"
-              ]
-            }
-          },
-          "response": []
-        },
-        {
-          "name": "Forgot Password",
-          "request": {
-            "auth": {
-              "type": "noauth"
-            },
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"email\": \"chidi.nwosu@example.com\"\n}",
+              "raw": "{\n  \"email\": \"student@example.com\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -401,12 +233,114 @@
                 "auth",
                 "forgot-password"
               ]
-            }
+            },
+            "description": "Request a password reset token"
           },
           "response": []
         },
         {
-          "name": "Get Profile (Me)",
+          "name": "Reset password using a valid reset token",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"token\": \"\",\n  \"newPassword\": \"StrongPass123!\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/reset-password",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "reset-password"
+              ]
+            },
+            "description": "Reset password using a valid reset token"
+          },
+          "response": []
+        },
+        {
+          "name": "Validate a single-use student registration invitation token",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/auth/invitations/validate?token=",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "invitations",
+                "validate"
+              ],
+              "query": [
+                {
+                  "key": "token",
+                  "value": ""
+                }
+              ]
+            },
+            "description": "Validate a single-use student registration invitation token"
+          },
+          "response": []
+        },
+        {
+          "name": "Register (or link existing) student account via invitation token",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"token\": \"\",\n  \"name\": \"Adaeze Okafor\",\n  \"phone\": \"+2348012345678\",\n  \"password\": \"StrongPass123!\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/register-invited",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "register-invited"
+              ]
+            },
+            "description": "Register (or link existing) student account via invitation token"
+          },
+          "response": []
+        },
+        {
+          "name": "Get the currently authenticated user profile",
           "request": {
             "method": "GET",
             "header": [],
@@ -419,12 +353,32 @@
                 "auth",
                 "me"
               ]
-            }
+            },
+            "description": "Get the currently authenticated user profile"
           },
           "response": []
         },
         {
-          "name": "Update Profile",
+          "name": "Alias for GET /auth/me (authenticated user profile)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/auth/profile",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "profile"
+              ]
+            },
+            "description": "Alias for GET /auth/me (authenticated user profile)"
+          },
+          "response": []
+        },
+        {
+          "name": "Update authenticated user profile (all roles)",
           "request": {
             "method": "PATCH",
             "header": [
@@ -435,7 +389,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"FESHIA Super Admin\",\n  \"phone\": \"+2348000000001\"\n}",
+              "raw": "{\n  \"name\": \"FESHIA Admin\",\n  \"phone\": \"+2348012345678\",\n  \"currentPassword\": \"StrongPass123!\",\n  \"newPassword\": \"StrongPass123!\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -451,30 +405,42 @@
                 "auth",
                 "profile"
               ]
-            }
+            },
+            "description": "Update authenticated user profile (all roles)"
           },
           "response": []
         },
         {
-          "name": "Logout",
+          "name": "Verify admin-created user email via query token and activate account",
           "request": {
-            "method": "POST",
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/auth/logout",
+              "raw": "{{baseUrl}}/auth/verify-email?token=",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "auth",
-                "logout"
+                "verify-email"
+              ],
+              "query": [
+                {
+                  "key": "token",
+                  "value": "",
+                  "description": "Single-use email verification token from onboarding email"
+                }
               ]
-            }
+            },
+            "description": "Verify admin-created user email via query token and activate account"
           },
           "response": []
         },
         {
-          "name": "Verify Email",
+          "name": "Verify admin-created user email via body token and activate account",
           "request": {
             "auth": {
               "type": "noauth"
@@ -488,7 +454,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"token\": \"{{verificationToken}}\"\n}",
+              "raw": "{\n  \"token\": \"\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -504,12 +470,13 @@
                 "auth",
                 "verify-email"
               ]
-            }
+            },
+            "description": "Verify admin-created user email via body token and activate account"
           },
           "response": []
         },
         {
-          "name": "Change Password",
+          "name": "Change authenticated user password and clear mustChangePassword flag",
           "request": {
             "method": "POST",
             "header": [
@@ -520,7 +487,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"currentPassword\": \"Password@123\",\n  \"newPassword\": \"NewSecurePassword@2027\"\n}",
+              "raw": "{\n  \"currentPassword\": \"StrongPass123!\",\n  \"newPassword\": \"StrongPass123!\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -536,17 +503,59 @@
                 "auth",
                 "change-password"
               ]
-            }
+            },
+            "description": "Change authenticated user password and clear mustChangePassword flag"
+          },
+          "response": []
+        },
+        {
+          "name": "Revoke refresh token and sign out current session",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/auth/logout",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "logout"
+              ]
+            },
+            "description": "Revoke refresh token and sign out current session"
           },
           "response": []
         }
       ]
     },
     {
-      "name": "03-Public",
+      "name": "Public",
       "item": [
         {
-          "name": "List Destinations",
+          "name": "Get admin-configured country list (university_sync_countries) and all cached university directory countries",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/public/countries",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "public",
+                "countries"
+              ]
+            },
+            "description": "Get admin-configured country list (university_sync_countries) and all cached university directory countries"
+          },
+          "response": []
+        },
+        {
+          "name": "List published study destinations",
           "request": {
             "auth": {
               "type": "noauth"
@@ -562,12 +571,13 @@
                 "public",
                 "destinations"
               ]
-            }
+            },
+            "description": "List published study destinations"
           },
           "response": []
         },
         {
-          "name": "Get Destination By Slug",
+          "name": "Get study destination details by slug",
           "request": {
             "auth": {
               "type": "noauth"
@@ -575,36 +585,22 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/public/destinations/united-kingdom",
+              "raw": "{{baseUrl}}/public/destinations/{{slug}}",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "public",
                 "destinations",
-                "united-kingdom"
+                "{{slug}}"
               ]
-            }
+            },
+            "description": "Get study destination details by slug"
           },
           "response": []
         },
         {
-          "name": "Search Universities",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "const res = { status: pm.response.code, body: (() => { try { return pm.response.json(); } catch { return {}; } })() };",
-                  "const bru = { setEnvVar: (k, v) => pm.collectionVariables.set(k, v) };",
-                  "if (res.status >= 200 && res.status < 300 && res.body?.data?.[0]?.id) {",
-                  "  bru.setEnvVar(\"universityId\", res.body.data[0].id);",
-                  "}"
-                ]
-              }
-            }
-          ],
+          "name": "Search cached university directory",
           "request": {
             "auth": {
               "type": "noauth"
@@ -612,7 +608,7 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/public/universities?search=london&page=1&limit=10",
+              "raw": "{{baseUrl}}/public/universities",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -622,24 +618,38 @@
               ],
               "query": [
                 {
-                  "key": "search",
-                  "value": "london"
-                },
-                {
                   "key": "page",
-                  "value": "1"
+                  "value": "1",
+                  "disabled": true
                 },
                 {
                   "key": "limit",
-                  "value": "10"
+                  "value": "20",
+                  "disabled": true
+                },
+                {
+                  "key": "search",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "country",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "featured",
+                  "value": "",
+                  "disabled": true
                 }
               ]
-            }
+            },
+            "description": "Search cached university directory"
           },
           "response": []
         },
         {
-          "name": "Get University By ID",
+          "name": "Get university details with sources and programmes",
           "request": {
             "auth": {
               "type": "noauth"
@@ -656,22 +666,22 @@
                 "universities",
                 "{{universityId}}"
               ]
-            }
+            },
+            "description": "Get university details with sources and programmes"
           },
           "response": []
         },
         {
-          "name": "Submit Enquiry",
+          "name": "Submit an unauthenticated prospective student enquiry",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "const res = { status: pm.response.code, body: (() => { try { return pm.response.json(); } catch { return {}; } })() };",
-                  "const bru = { setEnvVar: (k, v) => pm.collectionVariables.set(k, v) };",
-                  "if (res.status >= 200 && res.status < 300 && res.body?.data?.id) {",
-                  "  bru.setEnvVar(\"enquiryId\", res.body.data.id);",
+                  "if (pm.response.code >= 200 && pm.response.code < 300) {",
+                  "  const id = pm.response.json()?.data?.id;",
+                  "  if (id) pm.collectionVariables.set(\"enquiryId\", id);",
                   "}"
                 ]
               }
@@ -690,7 +700,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"fullName\": \"Chidi Nwosu\",\n  \"email\": \"chidi.nwosu@example.com\",\n  \"phone\": \"8012345678\",\n  \"countryCode\": \"+234\",\n  \"destinationCountry\": \"United Kingdom\",\n  \"programmeInterest\": \"MSc Data Science\",\n  \"studyLevel\": \"Postgraduate\",\n  \"intake\": \"September 2027\",\n  \"message\": \"Looking for affordable UK universities offering MSc Data Science.\",\n  \"source\": \"WEBSITE\",\n  \"consentGiven\": true\n}",
+              "raw": "{\n  \"fullName\": \"Chidi Nwosu\",\n  \"email\": \"chidi.nwosu@example.com\",\n  \"phone\": \"8012345678\",\n  \"countryCode\": \"+234\",\n  \"destinationCountry\": \"United Kingdom\",\n  \"universityId\": \"00000000-0000-0000-0000-000000000000\",\n  \"programmeInterest\": \"MSc Data Science\",\n  \"studyLevel\": \"Postgraduate\",\n  \"intake\": \"September 2027\",\n  \"message\": \"\",\n  \"source\": \"WEBSITE\",\n  \"consentGiven\": true\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -706,12 +716,13 @@
                 "public",
                 "enquiries"
               ]
-            }
+            },
+            "description": "Submit an unauthenticated prospective student enquiry"
           },
           "response": []
         },
         {
-          "name": "List Blogs",
+          "name": "List published educational & approved student blogs",
           "request": {
             "auth": {
               "type": "noauth"
@@ -719,7 +730,7 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/public/blogs?page=1&limit=10",
+              "raw": "{{baseUrl}}/public/blogs",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -730,19 +741,32 @@
               "query": [
                 {
                   "key": "page",
-                  "value": "1"
+                  "value": "1",
+                  "disabled": true
                 },
                 {
                   "key": "limit",
-                  "value": "10"
+                  "value": "20",
+                  "disabled": true
+                },
+                {
+                  "key": "search",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "category",
+                  "value": "",
+                  "disabled": true
                 }
               ]
-            }
+            },
+            "description": "List published educational & approved student blogs"
           },
           "response": []
         },
         {
-          "name": "List Events",
+          "name": "Get a single published blog post by slug (or UUID)",
           "request": {
             "auth": {
               "type": "noauth"
@@ -750,7 +774,30 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/public/events?timeframe=upcoming",
+              "raw": "{{baseUrl}}/public/blogs/{{slug}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "public",
+                "blogs",
+                "{{slug}}"
+              ]
+            },
+            "description": "Get a single published blog post by slug (or UUID)"
+          },
+          "response": []
+        },
+        {
+          "name": "List upcoming or past study abroad events",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/public/events",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -760,81 +807,33 @@
               ],
               "query": [
                 {
+                  "key": "page",
+                  "value": "1",
+                  "disabled": true
+                },
+                {
+                  "key": "limit",
+                  "value": "20",
+                  "disabled": true
+                },
+                {
+                  "key": "search",
+                  "value": "",
+                  "disabled": true
+                },
+                {
                   "key": "timeframe",
-                  "value": "upcoming"
+                  "value": "",
+                  "disabled": true
                 }
               ]
-            }
-          },
-          "response": []
-        },
-        {
-          "name": "List FAQs",
-          "request": {
-            "auth": {
-              "type": "noauth"
             },
-            "method": "GET",
-            "header": [],
-            "url": {
-              "raw": "{{baseUrl}}/public/faqs",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "public",
-                "faqs"
-              ]
-            }
+            "description": "List upcoming or past study abroad events"
           },
           "response": []
         },
         {
-          "name": "Get CMS Section",
-          "request": {
-            "auth": {
-              "type": "noauth"
-            },
-            "method": "GET",
-            "header": [],
-            "url": {
-              "raw": "{{baseUrl}}/public/cms/hero",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "public",
-                "cms",
-                "hero"
-              ]
-            }
-          },
-          "response": []
-        },
-        {
-          "name": "Get Blog By Slug",
-          "request": {
-            "auth": {
-              "type": "noauth"
-            },
-            "method": "GET",
-            "header": [],
-            "url": {
-              "raw": "{{baseUrl}}/public/blogs/how-to-choose-study-abroad-destination-2027",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "public",
-                "blogs",
-                "how-to-choose-study-abroad-destination-2027"
-              ]
-            }
-          },
-          "response": []
-        },
-        {
-          "name": "Get Event By ID",
+          "name": "Get a single published event by ID",
           "request": {
             "auth": {
               "type": "noauth"
@@ -851,12 +850,13 @@
                 "events",
                 "{{eventId}}"
               ]
-            }
+            },
+            "description": "Get a single published event by ID"
           },
           "response": []
         },
         {
-          "name": "List Countries",
+          "name": "List published FAQs ordered by category and sort order",
           "request": {
             "auth": {
               "type": "noauth"
@@ -864,51 +864,27 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/public/countries",
+              "raw": "{{baseUrl}}/public/faqs?category=",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "public",
-                "countries"
-              ]
-            }
-          },
-          "response": []
-        },
-        {
-          "name": "List Featured Universities",
-          "request": {
-            "auth": {
-              "type": "noauth"
-            },
-            "method": "GET",
-            "header": [],
-            "url": {
-              "raw": "{{baseUrl}}/public/universities?featured=true&limit=20",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "public",
-                "universities"
+                "faqs"
               ],
               "query": [
                 {
-                  "key": "featured",
-                  "value": "true"
-                },
-                {
-                  "key": "limit",
-                  "value": "20"
+                  "key": "category",
+                  "value": ""
                 }
               ]
-            }
+            },
+            "description": "List published FAQs ordered by category and sort order"
           },
           "response": []
         },
         {
-          "name": "List CMS Sections (About Keys)",
+          "name": "List public CMS website sections (optional ?keys=our_story,what_we_do,our_mission,our_vision)",
           "request": {
             "auth": {
               "type": "noauth"
@@ -916,7 +892,7 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/public/cms?keys=our_story,what_we_do,our_mission,our_vision",
+              "raw": "{{baseUrl}}/public/cms?keys=",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -927,35 +903,44 @@
               "query": [
                 {
                   "key": "keys",
-                  "value": "our_story,what_we_do,our_mission,our_vision"
+                  "value": ""
                 }
               ]
-            }
+            },
+            "description": "List public CMS website sections (optional ?keys=our_story,what_we_do,our_mission,our_vision)"
+          },
+          "response": []
+        },
+        {
+          "name": "Fetch CMS content for a public website section",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/public/cms/{{sectionKey}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "public",
+                "cms",
+                "{{sectionKey}}"
+              ]
+            },
+            "description": "Fetch CMS content for a public website section"
           },
           "response": []
         }
       ]
     },
     {
-      "name": "04-AI",
+      "name": "AI",
       "item": [
         {
-          "name": "AI Deep Search",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "const res = { status: pm.response.code, body: (() => { try { return pm.response.json(); } catch { return {}; } })() };",
-                  "const bru = { setEnvVar: (k, v) => pm.collectionVariables.set(k, v) };",
-                  "if (res.status >= 200 && res.status < 300 && res.body?.data?.sessionId) {",
-                  "  bru.setEnvVar(\"sessionId\", res.body.data.sessionId);",
-                  "}"
-                ]
-              }
-            }
-          ],
+          "name": "Natural-language AI deep search across cached university/destination data",
           "request": {
             "auth": {
               "type": "noauth"
@@ -969,7 +954,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"query\": \"Study computer science in United Kingdom or Germany with low tuition\"\n}",
+              "raw": "{\n  \"query\": \"Computer science universities in United Kingdom or Germany\",\n  \"country\": \"United Kingdom\",\n  \"sessionId\": \"00000000-0000-0000-0000-000000000000\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -985,12 +970,13 @@
                 "ai",
                 "deep-search"
               ]
-            }
+            },
+            "description": "Natural-language AI deep search across cached university/destination data"
           },
           "response": []
         },
         {
-          "name": "AI Chat",
+          "name": "Conversational AI study-abroad chatbot with source citations",
           "request": {
             "auth": {
               "type": "noauth"
@@ -1004,7 +990,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"message\": \"What are the visa requirements for studying in Canada?\",\n  \"sessionId\": \"{{sessionId}}\"\n}",
+              "raw": "{\n  \"message\": \"What are the visa requirements for studying in Canada?\",\n  \"sessionId\": \"00000000-0000-0000-0000-000000000000\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1020,17 +1006,18 @@
                 "ai",
                 "chat"
               ]
-            }
+            },
+            "description": "Conversational AI study-abroad chatbot with source citations"
           },
           "response": []
         }
       ]
     },
     {
-      "name": "05-Student",
+      "name": "Student",
       "item": [
         {
-          "name": "Dashboard",
+          "name": "Get registered student dashboard summary",
           "request": {
             "method": "GET",
             "header": [],
@@ -1043,12 +1030,13 @@
                 "student",
                 "dashboard"
               ]
-            }
+            },
+            "description": "Get registered student dashboard summary"
           },
           "response": []
         },
         {
-          "name": "Get Profile",
+          "name": "Get student profile",
           "request": {
             "method": "GET",
             "header": [],
@@ -1061,12 +1049,13 @@
                 "student",
                 "profile"
               ]
-            }
+            },
+            "description": "Get student profile"
           },
           "response": []
         },
         {
-          "name": "Update Profile",
+          "name": "Update student profile",
           "request": {
             "method": "PATCH",
             "header": [
@@ -1077,7 +1066,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"educationLevel\": \"BSc Computer Science\",\n  \"studyInterest\": \"MSc Artificial Intelligence\",\n  \"preferredDestinations\": [\"United Kingdom\", \"Canada\", \"Germany\"]\n}",
+              "raw": "{\n  \"name\": \"\",\n  \"phone\": \"+2348012345678\",\n  \"educationLevel\": \"BSc Computer Science\",\n  \"studyInterest\": \"MSc Artificial Intelligence\",\n  \"preferredDestinations\": [\n    \"United Kingdom\",\n    \"Canada\"\n  ]\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1093,12 +1082,13 @@
                 "student",
                 "profile"
               ]
-            }
+            },
+            "description": "Update student profile"
           },
           "response": []
         },
         {
-          "name": "List Enquiries",
+          "name": "List enquiries linked to the student account",
           "request": {
             "method": "GET",
             "header": [],
@@ -1111,12 +1101,13 @@
                 "student",
                 "enquiries"
               ]
-            }
+            },
+            "description": "List enquiries linked to the student account"
           },
           "response": []
         },
         {
-          "name": "Get Enquiry Details",
+          "name": "Get linked enquiry details (external-facing updates only)",
           "request": {
             "method": "GET",
             "header": [],
@@ -1130,12 +1121,13 @@
                 "enquiries",
                 "{{enquiryId}}"
               ]
-            }
+            },
+            "description": "Get linked enquiry details (external-facing updates only)"
           },
           "response": []
         },
         {
-          "name": "Add Follow Up",
+          "name": "Post a student follow-up message on a linked enquiry",
           "request": {
             "method": "POST",
             "header": [
@@ -1146,7 +1138,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"message\": \"I have my transcripts and IELTS results ready for review.\"\n}",
+              "raw": "{\n  \"message\": \"I have uploaded my IELTS score and transcript.\",\n  \"attachments\": [\n    {\n      \"url\": \"https://res.cloudinary.com/demo/raw/upload/feshia/documents/transcript.pdf\",\n      \"name\": \"transcript.pdf\",\n      \"mimeType\": \"application/pdf\",\n      \"size\": 245760\n    }\n  ]\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1164,17 +1156,18 @@
                 "{{enquiryId}}",
                 "follow-ups"
               ]
-            }
+            },
+            "description": "Post a student follow-up message on a linked enquiry"
           },
           "response": []
         },
         {
-          "name": "Get Appointment Slots",
+          "name": "Get available consultation appointment slots",
           "request": {
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/student/appointments/slots",
+              "raw": "{{baseUrl}}/student/appointments/slots?date=&days=",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -1182,23 +1175,52 @@
                 "student",
                 "appointments",
                 "slots"
+              ],
+              "query": [
+                {
+                  "key": "date",
+                  "value": ""
+                },
+                {
+                  "key": "days",
+                  "value": ""
+                }
               ]
-            }
+            },
+            "description": "Get available consultation appointment slots"
           },
           "response": []
         },
         {
-          "name": "Book Appointment",
+          "name": "List student consultation appointments",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/student/appointments",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "student",
+                "appointments"
+              ]
+            },
+            "description": "List student consultation appointments"
+          },
+          "response": []
+        },
+        {
+          "name": "Book a consultation appointment",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "const res = { status: pm.response.code, body: (() => { try { return pm.response.json(); } catch { return {}; } })() };",
-                  "const bru = { setEnvVar: (k, v) => pm.collectionVariables.set(k, v) };",
-                  "if (res.status >= 200 && res.status < 300 && res.body?.data?.id) {",
-                  "  bru.setEnvVar(\"appointmentId\", res.body.data.id);",
+                  "if (pm.response.code >= 200 && pm.response.code < 300) {",
+                  "  const id = pm.response.json()?.data?.id;",
+                  "  if (id) pm.collectionVariables.set(\"appointmentId\", id);",
                   "}"
                 ]
               }
@@ -1214,7 +1236,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"scheduledAt\": \"2027-01-20T10:00:00.000Z\",\n  \"type\": \"CONSULTATION\",\n  \"locationType\": \"VIRTUAL\",\n  \"notes\": \"Discuss UK MSc Data Science options and funding.\"\n}",
+              "raw": "{\n  \"scheduledAt\": \"2026-12-15T10:00:00.000Z\",\n  \"type\": \"CONSULTATION\",\n  \"locationType\": \"VIRTUAL\",\n  \"notes\": \"\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1230,79 +1252,13 @@
                 "student",
                 "appointments"
               ]
-            }
-          },
-          "response": []
-        },
-        {
-          "name": "Cancel Appointment",
-          "request": {
-            "method": "PATCH",
-            "header": [],
-            "url": {
-              "raw": "{{baseUrl}}/student/appointments/{{appointmentId}}/cancel",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "student",
-                "appointments",
-                "{{appointmentId}}",
-                "cancel"
-              ]
-            }
-          },
-          "response": []
-        },
-        {
-          "name": "Submit Student Blog",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "const res = { status: pm.response.code, body: (() => { try { return pm.response.json(); } catch { return {}; } })() };",
-                  "const bru = { setEnvVar: (k, v) => pm.collectionVariables.set(k, v) };",
-                  "if (res.status >= 200 && res.status < 300 && res.body?.data?.id) {",
-                  "  bru.setEnvVar(\"blogId\", res.body.data.id);",
-                  "}"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"title\": \"My Journey Preparing for Study Abroad in the UK\",\n  \"content\": \"Preparing for a postgraduate degree in the United Kingdom involves early planning...\",\n  \"excerpt\": \"Tips on choosing universities and preparing documents early.\",\n  \"images\": [],\n  \"category\": \"Student Stories\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
             },
-            "url": {
-              "raw": "{{baseUrl}}/student/blogs",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "student",
-                "blogs"
-              ]
-            }
+            "description": "Book a consultation appointment"
           },
           "response": []
         },
         {
-          "name": "Respond to Reschedule",
+          "name": "Accept or reject a rescheduled consultation appointment (REJECT returns it to PENDING so the rep can propose another time)",
           "request": {
             "method": "PATCH",
             "header": [
@@ -1313,7 +1269,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"decision\": \"ACCEPT\",\n  \"reason\": \"The new time works great for me.\"\n}",
+              "raw": "{\n  \"decision\": \"ACCEPT\",\n  \"reason\": \"I have a lecture at that time. Anytime after 15:00 works for me.\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1331,12 +1287,34 @@
                 "{{appointmentId}}",
                 "reschedule-response"
               ]
-            }
+            },
+            "description": "Accept or reject a rescheduled consultation appointment (REJECT returns it to PENDING so the rep can propose another time)"
           },
           "response": []
         },
         {
-          "name": "List Payments",
+          "name": "Cancel a student consultation appointment",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/student/appointments/{{appointmentId}}/cancel",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "student",
+                "appointments",
+                "{{appointmentId}}",
+                "cancel"
+              ]
+            },
+            "description": "Cancel a student consultation appointment"
+          },
+          "response": []
+        },
+        {
+          "name": "List all payment requests and receipts for the authenticated student",
           "request": {
             "method": "GET",
             "header": [],
@@ -1349,22 +1327,22 @@
                 "student",
                 "payments"
               ]
-            }
+            },
+            "description": "List all payment requests and receipts for the authenticated student"
           },
           "response": []
         },
         {
-          "name": "Initialize Payment",
+          "name": "Initialize a Paystack checkout session for a pending payment request",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "const res = { status: pm.response.code, body: (() => { try { return pm.response.json(); } catch { return {}; } })() };",
-                  "const bru = { setEnvVar: (k, v) => pm.collectionVariables.set(k, v) };",
-                  "if (res.status >= 200 && res.status < 300 && res.body?.data?.reference) {",
-                  "  bru.setEnvVar(\"paymentReference\", res.body.data.reference);",
+                  "if (pm.response.code >= 200 && pm.response.code < 300) {",
+                  "  const ref = pm.response.json()?.data?.reference;",
+                  "  if (ref) pm.collectionVariables.set(\"paymentReference\", ref);",
                   "}"
                 ]
               }
@@ -1380,7 +1358,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{}",
+              "raw": "{\n  \"callbackUrl\": \"https://portal.feshia.com/student/payments\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1398,17 +1376,18 @@
                 "{{paymentId}}",
                 "initialize"
               ]
-            }
+            },
+            "description": "Initialize a Paystack checkout session for a pending payment request"
           },
           "response": []
         },
         {
-          "name": "Verify Payment",
+          "name": "Verify a Paystack transaction by reference and mark the payment as PAID",
           "request": {
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/student/payments/verify/{{paymentReference}}",
+              "raw": "{{baseUrl}}/student/payments/verify/{{reference}}",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -1416,14 +1395,15 @@
                 "student",
                 "payments",
                 "verify",
-                "{{paymentReference}}"
+                "{{reference}}"
               ]
-            }
+            },
+            "description": "Verify a Paystack transaction by reference and mark the payment as PAID"
           },
           "response": []
         },
         {
-          "name": "Download Payment Receipt",
+          "name": "Download official PDF payment receipt for a completed payment",
           "request": {
             "method": "GET",
             "header": [],
@@ -1438,17 +1418,118 @@
                 "{{paymentId}}",
                 "receipt"
               ]
+            },
+            "description": "Download official PDF payment receipt for a completed payment"
+          },
+          "response": []
+        },
+        {
+          "name": "List student-authored blog submissions",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/student/blogs",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "student",
+                "blogs"
+              ]
+            },
+            "description": "List student-authored blog submissions"
+          },
+          "response": []
+        },
+        {
+          "name": "Submit a student blog post for moderation (PENDING_REVIEW)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code >= 200 && pm.response.code < 300) {",
+                  "  const id = pm.response.json()?.data?.id;",
+                  "  if (id) pm.collectionVariables.set(\"blogId\", id);",
+                  "}"
+                ]
+              }
             }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"\",\n  \"content\": \"\",\n  \"excerpt\": \"\",\n  \"coverImage\": \"https://example.com/resource\",\n  \"images\": [\n    \"https://example.com/resource\"\n  ],\n  \"category\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/student/blogs",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "student",
+                "blogs"
+              ]
+            },
+            "description": "Submit a student blog post for moderation (PENDING_REVIEW)"
+          },
+          "response": []
+        },
+        {
+          "name": "Update a pending or rejected student blog post",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"\",\n  \"content\": \"\",\n  \"excerpt\": \"\",\n  \"coverImage\": \"https://example.com/resource\",\n  \"images\": [\n    \"https://example.com/resource\"\n  ],\n  \"category\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/student/blogs/{{blogId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "student",
+                "blogs",
+                "{{blogId}}"
+              ]
+            },
+            "description": "Update a pending or rejected student blog post"
           },
           "response": []
         }
       ]
     },
     {
-      "name": "06-CRM",
+      "name": "CRM (Customer Rep)",
       "item": [
         {
-          "name": "CRM Stats",
+          "name": "Get CRM lead pipeline statistics (scoped to visible leads for Customer Reps)",
           "request": {
             "method": "GET",
             "header": [],
@@ -1461,17 +1542,18 @@
                 "crm",
                 "stats"
               ]
-            }
+            },
+            "description": "Get CRM lead pipeline statistics (scoped to visible leads for Customer Reps)"
           },
           "response": []
         },
         {
-          "name": "List Leads",
+          "name": "List enquiries/leads (Customer Reps see unclaimed leads + their own claimed leads; Super Admin sees all)",
           "request": {
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/crm/leads?page=1&limit=20",
+              "raw": "{{baseUrl}}/crm/leads",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -1482,19 +1564,42 @@
               "query": [
                 {
                   "key": "page",
-                  "value": "1"
+                  "value": "1",
+                  "disabled": true
                 },
                 {
                   "key": "limit",
-                  "value": "20"
+                  "value": "20",
+                  "disabled": true
+                },
+                {
+                  "key": "search",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "status",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "source",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "assignedRepId",
+                  "value": "",
+                  "disabled": true
                 }
               ]
-            }
+            },
+            "description": "List enquiries/leads (Customer Reps see unclaimed leads + their own claimed leads; Super Admin sees all)"
           },
           "response": []
         },
         {
-          "name": "Get Lead Details",
+          "name": "Get full lead details including activities, emails, and invitations",
           "request": {
             "method": "GET",
             "header": [],
@@ -1508,14 +1613,15 @@
                 "leads",
                 "{{enquiryId}}"
               ]
-            }
+            },
+            "description": "Get full lead details including activities, emails, and invitations"
           },
           "response": []
         },
         {
-          "name": "Send Branded Email + Invite",
+          "name": "Update lead status, assignment, or study details",
           "request": {
-            "method": "POST",
+            "method": "PATCH",
             "header": [
               {
                 "key": "Content-Type",
@@ -1524,7 +1630,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"subject\": \"Welcome to FESHIA — Complete Your Student Registration\",\n  \"body\": \"Hello Chidi, thank you for your enquiry about studying in the UK. Please use the link below to activate your student portal.\",\n  \"includeRegistrationLink\": true\n}",
+              "raw": "{\n  \"leadStatus\": \"NEW\",\n  \"assignedRepId\": \"00000000-0000-0000-0000-000000000000\",\n  \"destinationCountry\": \"\",\n  \"programmeInterest\": \"\",\n  \"studyLevel\": \"\",\n  \"intake\": \"\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1532,46 +1638,27 @@
               }
             },
             "url": {
-              "raw": "{{baseUrl}}/crm/leads/{{enquiryId}}/send-email",
+              "raw": "{{baseUrl}}/crm/leads/{{enquiryId}}",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "crm",
                 "leads",
-                "{{enquiryId}}",
-                "send-email"
+                "{{enquiryId}}"
               ]
-            }
+            },
+            "description": "Update lead status, assignment, or study details"
           },
           "response": []
         },
         {
-          "name": "Regenerate Invitation",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "const res = { status: pm.response.code, body: (() => { try { return pm.response.json(); } catch { return {}; } })() };",
-                  "const bru = { setEnvVar: (k, v) => pm.collectionVariables.set(k, v) };",
-                  "if (res.status >= 200 && res.status < 300 && res.body?.data?.registrationLink) {",
-                  "  const link = res.body.data.registrationLink;",
-                  "  const match = link.match(/token=([^&]+)/);",
-                  "  if (match) {",
-                  "    bru.setEnvVar(\"invitationToken\", match[1]);",
-                  "  }",
-                  "}"
-                ]
-              }
-            }
-          ],
+          "name": "Accept ownership of an unclaimed enquiry (once claimed, it disappears from other Customer Reps)",
           "request": {
             "method": "POST",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/crm/leads/{{enquiryId}}/invitations/regenerate",
+              "raw": "{{baseUrl}}/crm/leads/{{enquiryId}}/claim",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -1579,15 +1666,15 @@
                 "crm",
                 "leads",
                 "{{enquiryId}}",
-                "invitations",
-                "regenerate"
+                "claim"
               ]
-            }
+            },
+            "description": "Accept ownership of an unclaimed enquiry (once claimed, it disappears from other Customer Reps)"
           },
           "response": []
         },
         {
-          "name": "Add Lead Activity",
+          "name": "Log a call, meeting, note, or follow-up activity on a lead",
           "request": {
             "method": "POST",
             "header": [
@@ -1598,7 +1685,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"type\": \"CALL\",\n  \"notes\": \"Spoke with prospect; confirmed budget and academic eligibility.\",\n  \"isInternal\": true\n}",
+              "raw": "{\n  \"type\": \"CALL\",\n  \"notes\": \"\",\n  \"isInternal\": true,\n  \"followUpAt\": \"2027-02-15T10:00:00.000Z\",\n  \"attachments\": [\n    {\n      \"url\": \"https://res.cloudinary.com/demo/raw/upload/feshia/documents/transcript.pdf\",\n      \"name\": \"transcript.pdf\",\n      \"mimeType\": \"application/pdf\",\n      \"size\": 245760\n    }\n  ]\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1616,60 +1703,13 @@
                 "{{enquiryId}}",
                 "activities"
               ]
-            }
-          },
-          "response": []
-        },
-        {
-          "name": "Update Lead (Qualify)",
-          "request": {
-            "method": "PATCH",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"leadStatus\": \"QUALIFIED\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
             },
-            "url": {
-              "raw": "{{baseUrl}}/crm/leads/{{enquiryId}}",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "crm",
-                "leads",
-                "{{enquiryId}}"
-              ]
-            }
+            "description": "Log a call, meeting, note, or follow-up activity on a lead"
           },
           "response": []
         },
         {
-          "name": "Transfer Qualified Lead",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "const res = { status: pm.response.code, body: (() => { try { return pm.response.json(); } catch { return {}; } })() };",
-                  "const bru = { setEnvVar: (k, v) => pm.collectionVariables.set(k, v) };",
-                  "if (res.status >= 200 && res.status < 300 && res.body?.data?.id) {",
-                  "  bru.setEnvVar(\"transferId\", res.body.data.id);",
-                  "}"
-                ]
-              }
-            }
-          ],
+          "name": "Send a branded email response with auto-injected single-use registration link",
           "request": {
             "method": "POST",
             "header": [
@@ -1680,7 +1720,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"toAppAdminId\": \"{{appAdminId}}\",\n  \"handoverNotes\": \"Prospect is qualified for UK MSc Data Science Sept 2027 intake. Budget verified.\"\n}",
+              "raw": "{\n  \"subject\": \"Your FESHIA Study Abroad Enquiry Follow-Up\",\n  \"body\": \"Thank you for contacting FESHIA. Use the link below to create your student portal account.\",\n  \"includeRegistrationLink\": true\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1688,7 +1728,7 @@
               }
             },
             "url": {
-              "raw": "{{baseUrl}}/crm/leads/{{enquiryId}}/transfer",
+              "raw": "{{baseUrl}}/crm/leads/{{enquiryId}}/send-email",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -1696,227 +1736,47 @@
                 "crm",
                 "leads",
                 "{{enquiryId}}",
-                "transfer"
+                "send-email"
               ]
-            }
+            },
+            "description": "Send a branded email response with auto-injected single-use registration link"
           },
           "response": []
         },
         {
-          "name": "List Application Admins",
+          "name": "Expire existing invitation and generate a fresh registration link",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/crm/leads/{{enquiryId}}/invitations/regenerate",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "crm",
+                "leads",
+                "{{enquiryId}}",
+                "invitations",
+                "regenerate"
+              ]
+            },
+            "description": "Expire existing invitation and generate a fresh registration link"
+          },
+          "response": []
+        },
+        {
+          "name": "Request Paystack fee payment from a QUALIFIED lead and email them a link to the FESHIA student dashboard payment page",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "const res = { status: pm.response.code, body: (() => { try { return pm.response.json(); } catch { return {}; } })() };",
-                  "const bru = { setEnvVar: (k, v) => pm.collectionVariables.set(k, v) };",
-                  "if (res.status >= 200 && res.status < 300 && res.body?.data?.[0]?.id) {",
-                  "  bru.setEnvVar(\"appAdminId\", res.body.data[0].id);",
-                  "}"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": {
-              "raw": "{{baseUrl}}/crm/application-admins",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "crm",
-                "application-admins"
-              ]
-            }
-          },
-          "response": []
-        },
-        {
-          "name": "List Appointments",
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": {
-              "raw": "{{baseUrl}}/crm/appointments?page=1&limit=20",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "crm",
-                "appointments"
-              ],
-              "query": [
-                {
-                  "key": "page",
-                  "value": "1"
-                },
-                {
-                  "key": "limit",
-                  "value": "20"
-                }
-              ]
-            }
-          },
-          "response": []
-        },
-        {
-          "name": "Update Appointment",
-          "request": {
-            "method": "PATCH",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"status\": \"CONFIRMED\",\n  \"locationDetails\": \"https://meet.google.com/abc-defg-hij\",\n  \"notes\": \"Confirmed consultation slot with FESHIA advisor.\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            },
-            "url": {
-              "raw": "{{baseUrl}}/crm/appointments/{{appointmentId}}",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "crm",
-                "appointments",
-                "{{appointmentId}}"
-              ]
-            }
-          },
-          "response": []
-        },
-        {
-          "name": "Get Appointment Availability",
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": {
-              "raw": "{{baseUrl}}/crm/appointments/availability",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "crm",
-                "appointments",
-                "availability"
-              ]
-            }
-          },
-          "response": []
-        },
-        {
-          "name": "Set Weekly Appointment Availability",
-          "request": {
-            "method": "PUT",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"days\": [\n    { \"dayOfWeek\": 1, \"isActive\": true, \"timeSlots\": [\"09:00\", \"10:30\", \"14:00\", \"15:30\"] },\n    { \"dayOfWeek\": 2, \"isActive\": true, \"timeSlots\": [\"09:00\", \"11:00\", \"14:00\"] },\n    { \"dayOfWeek\": 3, \"isActive\": true, \"timeSlots\": [\"09:00\", \"11:00\", \"15:00\"] },\n    { \"dayOfWeek\": 4, \"isActive\": true, \"timeSlots\": [\"10:00\", \"13:00\", \"16:00\"] },\n    { \"dayOfWeek\": 5, \"isActive\": true, \"timeSlots\": [\"09:00\", \"11:00\", \"14:00\"] },\n    { \"dayOfWeek\": 6, \"isActive\": true, \"timeSlots\": [\"10:00\", \"12:00\"] },\n    { \"dayOfWeek\": 0, \"isActive\": false, \"timeSlots\": [] }\n  ]\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            },
-            "url": {
-              "raw": "{{baseUrl}}/crm/appointments/availability/weekly",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "crm",
-                "appointments",
-                "availability",
-                "weekly"
-              ]
-            }
-          },
-          "response": []
-        },
-        {
-          "name": "Set Date Appointment Overrides",
-          "request": {
-            "method": "PUT",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"dates\": [\n    {\n      \"date\": \"2027-01-15\",\n      \"isClosed\": false,\n      \"timeSlots\": [\"10:00\", \"11:30\", \"15:00\"],\n      \"note\": \"Custom consultation hours\"\n    },\n    {\n      \"date\": \"2027-01-20\",\n      \"isClosed\": true,\n      \"timeSlots\": [],\n      \"note\": \"Public holiday\"\n    }\n  ]\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            },
-            "url": {
-              "raw": "{{baseUrl}}/crm/appointments/availability/dates",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "crm",
-                "appointments",
-                "availability",
-                "dates"
-              ]
-            }
-          },
-          "response": []
-        },
-        {
-          "name": "Delete Date Appointment Override",
-          "request": {
-            "method": "DELETE",
-            "header": [],
-            "url": {
-              "raw": "{{baseUrl}}/crm/appointments/availability/dates/2027-01-20",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "crm",
-                "appointments",
-                "availability",
-                "dates",
-                "2027-01-20"
-              ]
-            }
-          },
-          "response": []
-        },
-        {
-          "name": "Request Lead Payment",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "const res = { status: pm.response.code, body: (() => { try { return pm.response.json(); } catch { return {}; } })() };",
-                  "const bru = { setEnvVar: (k, v) => pm.collectionVariables.set(k, v) };",
-                  "if (res.status >= 200 && res.status < 300 && res.body?.data?.payment?.id) {",
-                  "  bru.setEnvVar(\"paymentId\", res.body.data.payment.id);",
-                  "  bru.setEnvVar(\"paymentReference\", res.body.data.payment.reference);",
+                  "if (pm.response.code >= 200 && pm.response.code < 300) {",
+                  "  const p = pm.response.json()?.data?.payment;",
+                  "  if (p?.id) pm.collectionVariables.set(\"paymentId\", p.id);",
+                  "  if (p?.reference) pm.collectionVariables.set(\"paymentReference\", p.reference);",
                   "}"
                 ]
               }
@@ -1932,7 +1792,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"customMessage\": \"Please complete your application processing fee so we can transfer your file to an Application Admin.\"\n}",
+              "raw": "{\n  \"customMessage\": \"Please complete your application processing fee so we can hand your file over to our Application Admin team.\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1950,17 +1810,259 @@
                 "{{enquiryId}}",
                 "request-payment"
               ]
-            }
+            },
+            "description": "Request Paystack fee payment from a QUALIFIED lead and email them a link to the FESHIA student dashboard payment page"
+          },
+          "response": []
+        },
+        {
+          "name": "Transfer a QUALIFIED lead to an Application Admin with handover notes",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"toAppAdminId\": \"00000000-0000-0000-0000-000000000000\",\n  \"handoverNotes\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/crm/leads/{{enquiryId}}/transfer",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "crm",
+                "leads",
+                "{{enquiryId}}",
+                "transfer"
+              ]
+            },
+            "description": "Transfer a QUALIFIED lead to an Application Admin with handover notes"
+          },
+          "response": []
+        },
+        {
+          "name": "List active Application Admins available for lead handover",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/crm/application-admins",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "crm",
+                "application-admins"
+              ]
+            },
+            "description": "List active Application Admins available for lead handover"
+          },
+          "response": []
+        },
+        {
+          "name": "List student consultation appointments for staff",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/crm/appointments",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "crm",
+                "appointments"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1",
+                  "disabled": true
+                },
+                {
+                  "key": "limit",
+                  "value": "20",
+                  "disabled": true
+                },
+                {
+                  "key": "search",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "status",
+                  "value": "",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "List student consultation appointments for staff"
+          },
+          "response": []
+        },
+        {
+          "name": "Get configured weekly (Sunday–Saturday) appointment slots and individual date overrides",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/crm/appointments/availability",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "crm",
+                "appointments",
+                "availability"
+              ]
+            },
+            "description": "Get configured weekly (Sunday–Saturday) appointment slots and individual date overrides"
+          },
+          "response": []
+        },
+        {
+          "name": "Set recurring appointment time slots for one or more days of the week (Monday–Sunday)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"days\": [\n    {\n      \"dayOfWeek\": 1,\n      \"isActive\": true,\n      \"timeSlots\": [\n        \"09:00\",\n        \"10:30\",\n        \"14:00\",\n        \"15:30\"\n      ]\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/crm/appointments/availability/weekly",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "crm",
+                "appointments",
+                "availability",
+                "weekly"
+              ]
+            },
+            "description": "Set recurring appointment time slots for one or more days of the week (Monday–Sunday)"
+          },
+          "response": []
+        },
+        {
+          "name": "Set custom time slots or mark closed for one or more specific calendar dates (YYYY-MM-DD)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"dates\": [\n    {\n      \"date\": \"2026-12-15\",\n      \"isClosed\": false,\n      \"timeSlots\": [\n        \"10:00\",\n        \"11:30\",\n        \"15:00\"\n      ],\n      \"note\": \"Extended afternoon consultation hours\"\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/crm/appointments/availability/dates",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "crm",
+                "appointments",
+                "availability",
+                "dates"
+              ]
+            },
+            "description": "Set custom time slots or mark closed for one or more specific calendar dates (YYYY-MM-DD)"
+          },
+          "response": []
+        },
+        {
+          "name": "Remove a specific date override so that date falls back to the weekly schedule",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/crm/appointments/availability/dates/{{date}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "crm",
+                "appointments",
+                "availability",
+                "dates",
+                "{{date}}"
+              ]
+            },
+            "description": "Remove a specific date override so that date falls back to the weekly schedule"
+          },
+          "response": []
+        },
+        {
+          "name": "Confirm, reschedule, assign, or cancel a student appointment",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"PENDING\",\n  \"scheduledAt\": \"2027-01-22T11:00:00.000Z\",\n  \"locationType\": \"PHYSICAL\",\n  \"locationDetails\": \"https://meet.google.com/abc-defg-hij\",\n  \"adminId\": \"00000000-0000-0000-0000-000000000000\",\n  \"notes\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/crm/appointments/{{appointmentId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "crm",
+                "appointments",
+                "{{appointmentId}}"
+              ]
+            },
+            "description": "Confirm, reschedule, assign, or cancel a student appointment"
           },
           "response": []
         }
       ]
     },
     {
-      "name": "07-Applications",
+      "name": "Applications (Application Admin)",
       "item": [
         {
-          "name": "Application Stats",
+          "name": "Get application stage counts and pending handover count",
           "request": {
             "method": "GET",
             "header": [],
@@ -1973,17 +2075,18 @@
                 "applications",
                 "stats"
               ]
-            }
+            },
+            "description": "Get application stage counts and pending handover count"
           },
           "response": []
         },
         {
-          "name": "List Pending Handovers",
+          "name": "List owned application records or pending handovers",
           "request": {
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/applications?pendingHandovers=true",
+              "raw": "{{baseUrl}}/applications",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -1992,31 +2095,58 @@
               ],
               "query": [
                 {
+                  "key": "page",
+                  "value": "1",
+                  "disabled": true
+                },
+                {
+                  "key": "limit",
+                  "value": "20",
+                  "disabled": true
+                },
+                {
+                  "key": "search",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "status",
+                  "value": "",
+                  "disabled": true
+                },
+                {
                   "key": "pendingHandovers",
-                  "value": "true"
+                  "value": "",
+                  "description": "Set to \"true\" to list pending handovers awaiting acceptance",
+                  "disabled": true
                 }
               ]
-            }
+            },
+            "description": "List owned application records or pending handovers"
           },
           "response": []
         },
         {
-          "name": "Accept Handover",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "const res = { status: pm.response.code, body: (() => { try { return pm.response.json(); } catch { return {}; } })() };",
-                  "const bru = { setEnvVar: (k, v) => pm.collectionVariables.set(k, v) };",
-                  "if (res.status >= 200 && res.status < 300 && res.body?.data?.appRecord?.id) {",
-                  "  bru.setEnvVar(\"applicationId\", res.body.data.appRecord.id);",
-                  "}"
-                ]
-              }
-            }
-          ],
+          "name": "Get application record details with full history",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/applications/{{applicationId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "applications",
+                "{{applicationId}}"
+              ]
+            },
+            "description": "Get application record details with full history"
+          },
+          "response": []
+        },
+        {
+          "name": "Accept a pending lead handover and assume ownership",
           "request": {
             "method": "POST",
             "header": [],
@@ -2031,57 +2161,13 @@
                 "{{transferId}}",
                 "accept"
               ]
-            }
+            },
+            "description": "Accept a pending lead handover and assume ownership"
           },
           "response": []
         },
         {
-          "name": "List Applications",
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": {
-              "raw": "{{baseUrl}}/applications?page=1&limit=20",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "applications"
-              ],
-              "query": [
-                {
-                  "key": "page",
-                  "value": "1"
-                },
-                {
-                  "key": "limit",
-                  "value": "20"
-                }
-              ]
-            }
-          },
-          "response": []
-        },
-        {
-          "name": "Get Application Details",
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": {
-              "raw": "{{baseUrl}}/applications/{{applicationId}}",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "applications",
-                "{{applicationId}}"
-              ]
-            }
-          },
-          "response": []
-        },
-        {
-          "name": "Update Application Status",
+          "name": "Update off-platform university application processing status",
           "request": {
             "method": "PATCH",
             "header": [
@@ -2092,7 +2178,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"processingStatus\": \"DOCUMENTS_REQUESTED\",\n  \"importantDates\": {\n    \"documentDeadline\": \"2027-02-15\"\n  },\n  \"internalNotes\": \"Requested passport bio page, transcript, SOP, and 2 reference letters.\",\n  \"studentVisibleNote\": \"We have requested your academic transcripts and passport to begin your university application.\"\n}",
+              "raw": "{\n  \"processingStatus\": \"HANDOVER_ACCEPTED\",\n  \"importantDates\": {},\n  \"internalNotes\": \"\",\n  \"studentVisibleNote\": \"\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -2109,12 +2195,13 @@
                 "{{applicationId}}",
                 "status"
               ]
-            }
+            },
+            "description": "Update off-platform university application processing status"
           },
           "response": []
         },
         {
-          "name": "Add Application Activity",
+          "name": "Log ongoing admission communications on an application",
           "request": {
             "method": "POST",
             "header": [
@@ -2125,7 +2212,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"type\": \"NOTE\",\n  \"notes\": \"Verified official university portal deadline for MSc Data Science.\",\n  \"isInternal\": true\n}",
+              "raw": "{\n  \"type\": \"CALL\",\n  \"notes\": \"\",\n  \"isInternal\": true,\n  \"followUpAt\": \"2027-02-15T10:00:00.000Z\",\n  \"attachments\": [\n    {\n      \"url\": \"https://res.cloudinary.com/demo/raw/upload/feshia/documents/transcript.pdf\",\n      \"name\": \"transcript.pdf\",\n      \"mimeType\": \"application/pdf\",\n      \"size\": 245760\n    }\n  ]\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -2142,27 +2229,46 @@
                 "{{applicationId}}",
                 "activities"
               ]
-            }
+            },
+            "description": "Log ongoing admission communications on an application"
           },
           "response": []
         }
       ]
     },
     {
-      "name": "08-CMS",
+      "name": "CMS (Article Admin)",
       "item": [
         {
-          "name": "Create Official Blog",
+          "name": "List all official and student blog posts",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/cms/blogs",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "cms",
+                "blogs"
+              ]
+            },
+            "description": "List all official and student blog posts"
+          },
+          "response": []
+        },
+        {
+          "name": "Create an official educational blog post",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "const res = { status: pm.response.code, body: (() => { try { return pm.response.json(); } catch { return {}; } })() };",
-                  "const bru = { setEnvVar: (k, v) => pm.collectionVariables.set(k, v) };",
-                  "if (res.status >= 200 && res.status < 300 && res.body?.data?.id) {",
-                  "  bru.setEnvVar(\"blogId\", res.body.data.id);",
+                  "if (pm.response.code >= 200 && pm.response.code < 300) {",
+                  "  const id = pm.response.json()?.data?.id;",
+                  "  if (id) pm.collectionVariables.set(\"blogId\", id);",
                   "}"
                 ]
               }
@@ -2178,7 +2284,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"title\": \"2027 Guide to Studying in the United Kingdom\",\n  \"content\": \"Everything international students need to know about UK admissions, CAS letters, and Student Route visas.\",\n  \"excerpt\": \"Complete checklist for UK university applications.\",\n  \"coverImage\": \"https://images.unsplash.com/photo-1513635269975-59663e0ac1ad?auto=format&fit=crop&w=1200&q=80\",\n  \"images\": [\n    \"https://images.unsplash.com/photo-1513635269975-59663e0ac1ad?auto=format&fit=crop&w=1200&q=80\"\n  ],\n  \"category\": \"Study Guides\",\n  \"status\": \"APPROVED\"\n}",
+              "raw": "{\n  \"title\": \"\",\n  \"content\": \"\",\n  \"excerpt\": \"\",\n  \"coverImage\": \"https://example.com/resource\",\n  \"images\": [\n    \"https://example.com/img1.jpg\"\n  ],\n  \"category\": \"\",\n  \"status\": \"APPROVED\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -2194,12 +2300,13 @@
                 "cms",
                 "blogs"
               ]
-            }
+            },
+            "description": "Create an official educational blog post"
           },
           "response": []
         },
         {
-          "name": "Moderate Student Blog",
+          "name": "Update a blog post",
           "request": {
             "method": "PATCH",
             "header": [
@@ -2210,7 +2317,61 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"decision\": \"APPROVED\"\n}",
+              "raw": "{\n  \"title\": \"\",\n  \"content\": \"\",\n  \"excerpt\": \"\",\n  \"coverImage\": \"https://example.com/resource\",\n  \"images\": [\n    \"https://example.com/resource\"\n  ],\n  \"category\": \"\",\n  \"status\": \"DRAFT\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/cms/blogs/{{blogId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "cms",
+                "blogs",
+                "{{blogId}}"
+              ]
+            },
+            "description": "Update a blog post"
+          },
+          "response": []
+        },
+        {
+          "name": "Delete a blog post",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/cms/blogs/{{blogId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "cms",
+                "blogs",
+                "{{blogId}}"
+              ]
+            },
+            "description": "Delete a blog post"
+          },
+          "response": []
+        },
+        {
+          "name": "Approve or reject a student blog submission",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"decision\": \"APPROVED\",\n  \"rejectionReason\": \"\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -2228,22 +2389,41 @@
                 "{{blogId}}",
                 "moderate"
               ]
-            }
+            },
+            "description": "Approve or reject a student blog submission"
           },
           "response": []
         },
         {
-          "name": "Create Event",
+          "name": "List all events",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/cms/events",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "cms",
+                "events"
+              ]
+            },
+            "description": "List all events"
+          },
+          "response": []
+        },
+        {
+          "name": "Create an event",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "const res = { status: pm.response.code, body: (() => { try { return pm.response.json(); } catch { return {}; } })() };",
-                  "const bru = { setEnvVar: (k, v) => pm.collectionVariables.set(k, v) };",
-                  "if (res.status >= 200 && res.status < 300 && res.body?.data?.id) {",
-                  "  bru.setEnvVar(\"eventId\", res.body.data.id);",
+                  "if (pm.response.code >= 200 && pm.response.code < 300) {",
+                  "  const id = pm.response.json()?.data?.id;",
+                  "  if (id) pm.collectionVariables.set(\"eventId\", id);",
                   "}"
                 ]
               }
@@ -2259,7 +2439,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"title\": \"FESHIA UK & Canada Admissions Fair 2027\",\n  \"description\": \"Meet admissions officers and FESHIA consultants live online.\",\n  \"imageUrl\": \"https://images.unsplash.com/photo-1523050854058-8df90110c9f1?auto=format&fit=crop&w=1200&q=80\",\n  \"images\": [\n    \"https://images.unsplash.com/photo-1523050854058-8df90110c9f1?auto=format&fit=crop&w=1200&q=80\"\n  ],\n  \"eventDate\": \"2027-03-15T14:00:00.000Z\",\n  \"locationOrLink\": \"https://meet.feshia.com/admissions-fair-2027\",\n  \"isVirtual\": true,\n  \"isPublished\": true\n}",
+              "raw": "{\n  \"title\": \"\",\n  \"description\": \"\",\n  \"imageUrl\": \"https://example.com/resource\",\n  \"images\": [\n    \"https://example.com/event1.jpg\"\n  ],\n  \"eventDate\": \"2027-02-10T14:00:00.000Z\",\n  \"locationOrLink\": \"https://example.com/resource\",\n  \"isVirtual\": false,\n  \"isPublished\": true\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -2275,27 +2455,86 @@
                 "cms",
                 "events"
               ]
-            }
+            },
+            "description": "Create an event"
           },
           "response": []
         },
         {
-          "name": "Create FAQ",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "const res = { status: pm.response.code, body: (() => { try { return pm.response.json(); } catch { return {}; } })() };",
-                  "const bru = { setEnvVar: (k, v) => pm.collectionVariables.set(k, v) };",
-                  "if (res.status >= 200 && res.status < 300 && res.body?.data?.id) {",
-                  "  bru.setEnvVar(\"faqId\", res.body.data.id);",
-                  "}"
-                ]
+          "name": "Update an event",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
               }
-            }
-          ],
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"\",\n  \"description\": \"\",\n  \"imageUrl\": \"https://example.com/resource\",\n  \"images\": [\n    \"https://example.com/resource\"\n  ],\n  \"eventDate\": \"2027-02-15T10:00:00.000Z\",\n  \"locationOrLink\": \"https://example.com/resource\",\n  \"isVirtual\": true,\n  \"isPublished\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/cms/events/{{eventId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "cms",
+                "events",
+                "{{eventId}}"
+              ]
+            },
+            "description": "Update an event"
+          },
+          "response": []
+        },
+        {
+          "name": "Delete an event",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/cms/events/{{eventId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "cms",
+                "events",
+                "{{eventId}}"
+              ]
+            },
+            "description": "Delete an event"
+          },
+          "response": []
+        },
+        {
+          "name": "List all FAQs",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/cms/faqs",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "cms",
+                "faqs"
+              ]
+            },
+            "description": "List all FAQs"
+          },
+          "response": []
+        },
+        {
+          "name": "Create an FAQ entry",
           "request": {
             "method": "POST",
             "header": [
@@ -2306,7 +2545,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"question\": \"Do I need an account to submit a study abroad enquiry?\",\n  \"answer\": \"No. You can submit an enquiry as a guest and receive a unique reference number. A Customer Representative will email you a secure invitation link to create your student portal account.\",\n  \"category\": \"Admissions\",\n  \"sortOrder\": 1,\n  \"isPublished\": true\n}",
+              "raw": "{\n  \"question\": \"\",\n  \"answer\": \"\",\n  \"category\": \"General\",\n  \"sortOrder\": 0,\n  \"isPublished\": true\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -2322,12 +2561,13 @@
                 "cms",
                 "faqs"
               ]
-            }
+            },
+            "description": "Create an FAQ entry"
           },
           "response": []
         },
         {
-          "name": "Update CMS Section",
+          "name": "Batch reorder FAQs",
           "request": {
             "method": "PATCH",
             "header": [
@@ -2338,7 +2578,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"content\": {\n    \"headline\": \"Your Global University Journey Starts with FESHIA\",\n    \"subheadline\": \"Explore verified destinations, search universities, and get personalized admissions guidance.\",\n    \"ctaLabel\": \"Explore Destinations\"\n  }\n}",
+              "raw": "{\n  \"items\": [\n    {\n      \"id\": \"00000000-0000-0000-0000-000000000000\",\n      \"sortOrder\": 100\n    }\n  ]\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -2346,21 +2586,76 @@
               }
             },
             "url": {
-              "raw": "{{baseUrl}}/cms/sections/hero",
+              "raw": "{{baseUrl}}/cms/faqs/reorder",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "cms",
-                "sections",
-                "hero"
+                "faqs",
+                "reorder"
               ]
-            }
+            },
+            "description": "Batch reorder FAQs"
           },
           "response": []
         },
         {
-          "name": "List CMS Sections",
+          "name": "Update an FAQ entry",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"question\": \"\",\n  \"answer\": \"\",\n  \"category\": \"\",\n  \"sortOrder\": 100,\n  \"isPublished\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/cms/faqs/{{faqId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "cms",
+                "faqs",
+                "{{faqId}}"
+              ]
+            },
+            "description": "Update an FAQ entry"
+          },
+          "response": []
+        },
+        {
+          "name": "Delete an FAQ entry",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/cms/faqs/{{faqId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "cms",
+                "faqs",
+                "{{faqId}}"
+              ]
+            },
+            "description": "Delete an FAQ entry"
+          },
+          "response": []
+        },
+        {
+          "name": "List all CMS website sections",
           "request": {
             "method": "GET",
             "header": [],
@@ -2373,31 +2668,13 @@
                 "cms",
                 "sections"
               ]
-            }
+            },
+            "description": "List all CMS website sections"
           },
           "response": []
         },
         {
-          "name": "Get CMS Section",
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": {
-              "raw": "{{baseUrl}}/cms/sections/hero",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "cms",
-                "sections",
-                "hero"
-              ]
-            }
-          },
-          "response": []
-        },
-        {
-          "name": "Upsert CMS Section (Our Story)",
+          "name": "Create or upsert a CMS website section (e.g. our_story, what_we_do, our_mission, our_vision)",
           "request": {
             "method": "POST",
             "header": [
@@ -2408,7 +2685,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"sectionKey\": \"our_story\",\n  \"content\": {\n    \"title\": \"Our Story\",\n    \"body\": \"FESHIA was founded by Edufacts Consulting to simplify global university admissions.\"\n  }\n}",
+              "raw": "{\n  \"sectionKey\": \"our_story\",\n  \"content\": {\n    \"title\": \"Our Story\",\n    \"body\": \"FESHIA was founded to simplify global university admissions.\"\n  }\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -2424,17 +2701,72 @@
                 "cms",
                 "sections"
               ]
-            }
+            },
+            "description": "Create or upsert a CMS website section (e.g. our_story, what_we_do, our_mission, our_vision)"
+          },
+          "response": []
+        },
+        {
+          "name": "Get a single CMS website section by key",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/cms/sections/{{sectionKey}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "cms",
+                "sections",
+                "{{sectionKey}}"
+              ]
+            },
+            "description": "Get a single CMS website section by key"
+          },
+          "response": []
+        },
+        {
+          "name": "Create or update a CMS website section",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"content\": {}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/cms/sections/{{sectionKey}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "cms",
+                "sections",
+                "{{sectionKey}}"
+              ]
+            },
+            "description": "Create or update a CMS website section"
           },
           "response": []
         }
       ]
     },
     {
-      "name": "09-Admin",
+      "name": "Super Admin",
       "item": [
         {
-          "name": "List Users",
+          "name": "List all platform user accounts",
           "request": {
             "method": "GET",
             "header": [],
@@ -2447,27 +2779,13 @@
                 "admin",
                 "users"
               ]
-            }
+            },
+            "description": "List all platform user accounts"
           },
           "response": []
         },
         {
-          "name": "Create User",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "const res = { status: pm.response.code, body: (() => { try { return pm.response.json(); } catch { return {}; } })() };",
-                  "const bru = { setEnvVar: (k, v) => pm.collectionVariables.set(k, v) };",
-                  "if (res.status >= 200 && res.status < 300 && res.body?.data?.id) {",
-                  "  bru.setEnvVar(\"userId\", res.body.data.id);",
-                  "}"
-                ]
-              }
-            }
-          ],
+          "name": "Create a new user (INACTIVE until email verified; sends onboarding email with login & password-change instructions)",
           "request": {
             "method": "POST",
             "header": [
@@ -2478,7 +2796,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"Junior Rep\",\n  \"email\": \"rep2@feshia.com\",\n  \"phone\": \"+2348099990001\",\n  \"password\": \"Password@123\",\n  \"role\": \"CUSTOMER_REP\"\n}",
+              "raw": "{\n  \"name\": \"\",\n  \"email\": \"student@example.com\",\n  \"phone\": \"+2348012345678\",\n  \"password\": \"StrongPass123!\",\n  \"role\": \"REGISTERED_STUDENT\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -2494,17 +2812,128 @@
                 "admin",
                 "users"
               ]
-            }
+            },
+            "description": "Create a new user (INACTIVE until email verified; sends onboarding email with login & password-change instructions)"
           },
           "response": []
         },
         {
-          "name": "Audit Logs",
+          "name": "Resend email verification and login instructions to an unverified user",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/users/{{userId}}/resend-verification",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "users",
+                "{{userId}}",
+                "resend-verification"
+              ]
+            },
+            "description": "Resend email verification and login instructions to an unverified user"
+          },
+          "response": []
+        },
+        {
+          "name": "Update user details or role",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"\",\n  \"phone\": \"+2348012345678\",\n  \"role\": \"REGISTERED_STUDENT\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/admin/users/{{userId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "users",
+                "{{userId}}"
+              ]
+            },
+            "description": "Update user details or role"
+          },
+          "response": []
+        },
+        {
+          "name": "Delete a user account",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/users/{{userId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "users",
+                "{{userId}}"
+              ]
+            },
+            "description": "Delete a user account"
+          },
+          "response": []
+        },
+        {
+          "name": "Activate, deactivate, or suspend a user account",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"ACTIVE\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/admin/users/{{userId}}/status",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "users",
+                "{{userId}}",
+                "status"
+              ]
+            },
+            "description": "Activate, deactivate, or suspend a user account"
+          },
+          "response": []
+        },
+        {
+          "name": "Inspect immutable platform audit logs",
           "request": {
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/admin/audit-logs?page=1&limit=25",
+              "raw": "{{baseUrl}}/admin/audit-logs",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -2515,57 +2944,67 @@
               "query": [
                 {
                   "key": "page",
-                  "value": "1"
+                  "value": "1",
+                  "disabled": true
                 },
                 {
                   "key": "limit",
-                  "value": "25"
+                  "value": "20",
+                  "disabled": true
+                },
+                {
+                  "key": "search",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "action",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "entityType",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "role",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "actorRole",
+                  "value": "",
+                  "disabled": true
                 }
               ]
-            }
+            },
+            "description": "Inspect immutable platform audit logs"
           },
           "response": []
         },
         {
-          "name": "Reports (Leads)",
+          "name": "Generate analytics report (leads, conversions, applications, sync-health)",
           "request": {
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/admin/reports/leads",
+              "raw": "{{baseUrl}}/admin/reports/{{type}}",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "admin",
                 "reports",
-                "leads"
+                "{{type}}"
               ]
-            }
+            },
+            "description": "Generate analytics report (leads, conversions, applications, sync-health)"
           },
           "response": []
         },
         {
-          "name": "Reports (Conversions)",
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": {
-              "raw": "{{baseUrl}}/admin/reports/conversions",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "admin",
-                "reports",
-                "conversions"
-              ]
-            }
-          },
-          "response": []
-        },
-        {
-          "name": "Get Settings",
+          "name": "Get global platform settings",
           "request": {
             "method": "GET",
             "header": [],
@@ -2578,12 +3017,13 @@
                 "admin",
                 "settings"
               ]
-            }
+            },
+            "description": "Get global platform settings"
           },
           "response": []
         },
         {
-          "name": "Update Settings",
+          "name": "Update global platform settings (e.g. invitation expiry)",
           "request": {
             "method": "PATCH",
             "header": [
@@ -2594,7 +3034,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"settings\": {\n    \"invitation_token_expiry_hours\": 72\n  }\n}",
+              "raw": "{\n  \"settings\": {\n    \"invitation_token_expiry_hours\": 48\n  }\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -2610,12 +3050,65 @@
                 "admin",
                 "settings"
               ]
-            }
+            },
+            "description": "Update global platform settings (e.g. invitation expiry)"
           },
           "response": []
         },
         {
-          "name": "Trigger University Sync",
+          "name": "Get Paystack pre-transfer application fee configuration (amount, currency, enabled)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/payment-settings",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "payment-settings"
+              ]
+            },
+            "description": "Get Paystack pre-transfer application fee configuration (amount, currency, enabled)"
+          },
+          "response": []
+        },
+        {
+          "name": "Set the application fee amount, currency, and toggle required before transferring leads to Application Admin",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"enabled\": true,\n  \"amount\": 50000,\n  \"currency\": \"NGN\",\n  \"description\": \"FESHIA Application Processing Fee\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/admin/payment-settings",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "payment-settings"
+              ]
+            },
+            "description": "Set the application fee amount, currency, and toggle required before transferring leads to Application Admin"
+          },
+          "response": []
+        },
+        {
+          "name": "Enqueue a BullMQ university directory synchronization job",
           "request": {
             "method": "POST",
             "header": [
@@ -2626,7 +3119,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"countries\": [\"United Kingdom\", \"Canada\", \"Germany\"]\n}",
+              "raw": "{\n  \"countries\": [\n    \"United Kingdom\",\n    \"Canada\",\n    \"Germany\"\n  ]\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -2643,14 +3136,35 @@
                 "universities",
                 "sync"
               ]
-            }
+            },
+            "description": "Enqueue a BullMQ university directory synchronization job"
           },
           "response": []
         },
         {
-          "name": "Reindex Embeddings",
+          "name": "Get university data provider configuration (API keys always masked)",
           "request": {
-            "method": "POST",
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/universities/providers",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "universities",
+                "providers"
+              ]
+            },
+            "description": "Get university data provider configuration (API keys always masked)"
+          },
+          "response": []
+        },
+        {
+          "name": "Configure Univs/Edlink provider URLs & encrypted API keys",
+          "request": {
+            "method": "PATCH",
             "header": [
               {
                 "key": "Content-Type",
@@ -2659,7 +3173,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"entityType\": \"all\",\n  \"forceReindex\": false\n}",
+              "raw": "{\n  \"collegeScorecardApiKey\": \"\",\n  \"studyqaApiKey\": \"\",\n  \"univsApiUrl\": \"https://api.univs.com/v1/institutions\",\n  \"univsApiKey\": \"\",\n  \"edlinkApiUrl\": \"https://ed.link/api/v2/graph/schools\",\n  \"edlinkApiKey\": \"https://example.com/resource\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -2667,21 +3181,22 @@
               }
             },
             "url": {
-              "raw": "{{baseUrl}}/admin/search/reindex-embeddings",
+              "raw": "{{baseUrl}}/admin/universities/providers",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "admin",
-                "search",
-                "reindex-embeddings"
+                "universities",
+                "providers"
               ]
-            }
+            },
+            "description": "Configure Univs/Edlink provider URLs & encrypted API keys"
           },
           "response": []
         },
         {
-          "name": "Toggle University Featured",
+          "name": "Feature or unfeature a university as a top institution",
           "request": {
             "method": "PATCH",
             "header": [
@@ -2710,53 +3225,15 @@
                 "{{universityId}}",
                 "featured"
               ]
-            }
+            },
+            "description": "Feature or unfeature a university as a top institution"
           },
           "response": []
         },
         {
-          "name": "Resend User Verification",
+          "name": "Enqueue a BullMQ job to generate/refresh pgvector embeddings (requires SEARCH_MODE=hybrid)",
           "request": {
             "method": "POST",
-            "header": [],
-            "url": {
-              "raw": "{{baseUrl}}/admin/users/{{userId}}/resend-verification",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "admin",
-                "users",
-                "{{userId}}",
-                "resend-verification"
-              ]
-            }
-          },
-          "response": []
-        },
-        {
-          "name": "Get University Providers",
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": {
-              "raw": "{{baseUrl}}/admin/universities/providers",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "admin",
-                "universities",
-                "providers"
-              ]
-            }
-          },
-          "response": []
-        },
-        {
-          "name": "Update University Providers",
-          "request": {
-            "method": "PATCH",
             "header": [
               {
                 "key": "Content-Type",
@@ -2765,7 +3242,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"collegeScorecardApiKey\": \"\",\n  \"univsApiUrl\": \"https://api.univs.com/v1/institutions\",\n  \"univsApiKey\": \"\",\n  \"edlinkApiUrl\": \"https://ed.link/api/v2/graph/schools\",\n  \"edlinkApiKey\": \"\"\n}",
+              "raw": "{\n  \"entityType\": \"all\",\n  \"forceReindex\": false\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -2773,21 +3250,27 @@
               }
             },
             "url": {
-              "raw": "{{baseUrl}}/admin/universities/providers",
+              "raw": "{{baseUrl}}/admin/search/reindex-embeddings",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "admin",
-                "universities",
-                "providers"
+                "search",
+                "reindex-embeddings"
               ]
-            }
+            },
+            "description": "Enqueue a BullMQ job to generate/refresh pgvector embeddings (requires SEARCH_MODE=hybrid)"
           },
           "response": []
-        },
+        }
+      ]
+    },
+    {
+      "name": "Admin — University Catalogue & Governance",
+      "item": [
         {
-          "name": "Update University Profile",
+          "name": "Update university profile, official logo, verification status, or lastVerifiedAt",
           "request": {
             "method": "PATCH",
             "header": [
@@ -2798,7 +3281,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"city\": \"Oxford\",\n  \"institutionType\": \"Public Research University\",\n  \"logoUrl\": \"https://www.ox.ac.uk/sites/files/oxford/media_wysiwyg/oxford_logo.png\",\n  \"verificationStatus\": \"VERIFIED\",\n  \"markVerified\": true\n}",
+              "raw": "{\n  \"name\": \"\",\n  \"country\": \"\",\n  \"city\": \"\",\n  \"stateProvince\": \"\",\n  \"address\": \"\",\n  \"institutionType\": \"Public Research University\",\n  \"website\": \"\",\n  \"overview\": \"\",\n  \"logoUrl\": \"https://example.com/resource\",\n  \"isFeatured\": true,\n  \"verificationStatus\": \"UNVERIFIED\",\n  \"markVerified\": true\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -2815,27 +3298,13 @@
                 "universities",
                 "{{universityId}}"
               ]
-            }
+            },
+            "description": "Update university profile, official logo, verification status, or lastVerifiedAt"
           },
           "response": []
         },
         {
-          "name": "Add Programme",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "const res = { status: pm.response.code, body: (() => { try { return pm.response.json(); } catch { return {}; } })() };",
-                  "const bru = { setEnvVar: (k, v) => pm.collectionVariables.set(k, v) };",
-                  "if (res.status >= 200 && res.status < 300 && res.body?.data?.id) {",
-                  "  bru.setEnvVar(\"programmeId\", res.body.data.id);",
-                  "}"
-                ]
-              }
-            }
-          ],
+          "name": "Add a verified programme to a university",
           "request": {
             "method": "POST",
             "header": [
@@ -2846,7 +3315,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"courseName\": \"MSc Computer Science\",\n  \"subjectArea\": \"Computer Science\",\n  \"level\": \"Postgraduate\",\n  \"duration\": \"1 year full-time\",\n  \"studyMode\": \"On-campus\",\n  \"intakes\": \"October\",\n  \"source\": \"OFFICIAL_WEBSITE\",\n  \"markVerified\": true\n}",
+              "raw": "{\n  \"courseName\": \"MSc Data Science\",\n  \"subjectArea\": \"Computer Science & AI\",\n  \"level\": \"Postgraduate\",\n  \"duration\": \"1 year full-time\",\n  \"studyMode\": \"On-campus\",\n  \"requirements\": \"\",\n  \"entryRequirementsUrl\": \"https://example.com/resource\",\n  \"tuition\": \"\",\n  \"intakes\": \"September, January\",\n  \"source\": \"OFFICIAL_WEBSITE\",\n  \"markVerified\": true\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -2864,30 +3333,67 @@
                 "{{universityId}}",
                 "programmes"
               ]
-            }
+            },
+            "description": "Add a verified programme to a university"
           },
           "response": []
         },
         {
-          "name": "Get Payment Settings",
+          "name": "Update programme details or verification date",
           "request": {
-            "method": "GET",
-            "header": [],
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"courseName\": \"\",\n  \"subjectArea\": \"\",\n  \"level\": \"\",\n  \"duration\": \"\",\n  \"studyMode\": \"\",\n  \"requirements\": \"\",\n  \"entryRequirementsUrl\": \"https://example.com/resource\",\n  \"tuition\": \"\",\n  \"intakes\": \"\",\n  \"source\": \"\",\n  \"markVerified\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
             "url": {
-              "raw": "{{baseUrl}}/admin/payment-settings",
+              "raw": "{{baseUrl}}/admin/programmes/{{id}}",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "admin",
-                "payment-settings"
+                "programmes",
+                "{{id}}"
               ]
-            }
+            },
+            "description": "Update programme details or verification date"
           },
           "response": []
         },
         {
-          "name": "Add Tuition Fee",
+          "name": "Delete a programme",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/programmes/{{id}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "programmes",
+                "{{id}}"
+              ]
+            },
+            "description": "Delete a programme"
+          },
+          "response": []
+        },
+        {
+          "name": "Add a contextual tuition fee record to a programme",
           "request": {
             "method": "POST",
             "header": [
@@ -2898,7 +3404,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"academicYear\": \"2026/2027\",\n  \"studentCategory\": \"INTERNATIONAL\",\n  \"amount\": \"36250.00\",\n  \"currency\": \"GBP\",\n  \"feePeriod\": \"ANNUAL\",\n  \"sourceUrl\": \"https://www.ox.ac.uk/admissions/graduate/fees-and-funding\",\n  \"markVerified\": true\n}",
+              "raw": "{\n  \"academicYear\": \"2026/2027\",\n  \"studentCategory\": \"INTERNATIONAL\",\n  \"amount\": \"28500.00\",\n  \"currency\": \"GBP\",\n  \"feePeriod\": \"ANNUAL\",\n  \"sourceUrl\": \"https://www.ox.ac.uk/admissions/graduate/fees\",\n  \"markVerified\": true\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -2916,12 +3422,13 @@
                 "{{programmeId}}",
                 "tuition-fees"
               ]
-            }
+            },
+            "description": "Add a contextual tuition fee record to a programme"
           },
           "response": []
         },
         {
-          "name": "Update Payment Settings",
+          "name": "Update a tuition fee record",
           "request": {
             "method": "PATCH",
             "header": [
@@ -2932,7 +3439,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"enabled\": true,\n  \"amount\": 50000,\n  \"currency\": \"NGN\",\n  \"description\": \"FESHIA Application Processing Fee\"\n}",
+              "raw": "{\n  \"academicYear\": \"\",\n  \"studentCategory\": \"INTERNATIONAL\",\n  \"amount\": \"\",\n  \"currency\": \"\",\n  \"feePeriod\": \"ANNUAL\",\n  \"sourceUrl\": \"https://example.com/resource\",\n  \"markVerified\": true\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -2940,20 +3447,42 @@
               }
             },
             "url": {
-              "raw": "{{baseUrl}}/admin/payment-settings",
+              "raw": "{{baseUrl}}/admin/tuition-fees/{{id}}",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "admin",
-                "payment-settings"
+                "tuition-fees",
+                "{{id}}"
               ]
-            }
+            },
+            "description": "Update a tuition fee record"
           },
           "response": []
         },
         {
-          "name": "Add Admission Requirement",
+          "name": "Delete a tuition fee record",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/tuition-fees/{{id}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "tuition-fees",
+                "{{id}}"
+              ]
+            },
+            "description": "Delete a tuition fee record"
+          },
+          "response": []
+        },
+        {
+          "name": "Add an admission requirement to a university (optionally scoped to a programme)",
           "request": {
             "method": "POST",
             "header": [
@@ -2964,7 +3493,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"requirementType\": \"ENGLISH_LANGUAGE\",\n  \"description\": \"IELTS Academic 7.5 overall with at least 7.0 in each component.\",\n  \"sourceUrl\": \"https://www.ox.ac.uk/admissions/graduate/applying-to-oxford/application-guide\",\n  \"markVerified\": true\n}",
+              "raw": "{\n  \"programmeId\": \"00000000-0000-0000-0000-000000000000\",\n  \"requirementType\": \"ENGLISH_LANGUAGE\",\n  \"description\": \"IELTS 6.5 overall with no band below 6.0\",\n  \"sourceUrl\": \"https://example.com/resource\",\n  \"markVerified\": true\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -2982,12 +3511,67 @@
                 "{{universityId}}",
                 "admissions"
               ]
-            }
+            },
+            "description": "Add an admission requirement to a university (optionally scoped to a programme)"
           },
           "response": []
         },
         {
-          "name": "Add Scholarship",
+          "name": "Update an admission requirement",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"requirementType\": \"\",\n  \"description\": \"\",\n  \"sourceUrl\": \"https://example.com/resource\",\n  \"markVerified\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/admin/admissions/{{id}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "admissions",
+                "{{id}}"
+              ]
+            },
+            "description": "Update an admission requirement"
+          },
+          "response": []
+        },
+        {
+          "name": "Delete an admission requirement",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/admissions/{{id}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "admissions",
+                "{{id}}"
+              ]
+            },
+            "description": "Delete an admission requirement"
+          },
+          "response": []
+        },
+        {
+          "name": "Add a scholarship to a university (optionally scoped to a programme)",
           "request": {
             "method": "POST",
             "header": [
@@ -2998,7 +3582,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"Clarendon Fund Scholarship\",\n  \"eligibility\": \"Open to academically outstanding graduate applicants of all nationalities.\",\n  \"value\": \"Full tuition + living grant\",\n  \"currency\": \"GBP\",\n  \"deadline\": \"2027-01-15T23:59:59.000Z\",\n  \"sourceUrl\": \"https://www.ox.ac.uk/clarendon\",\n  \"markVerified\": true\n}",
+              "raw": "{\n  \"programmeId\": \"00000000-0000-0000-0000-000000000000\",\n  \"name\": \"Global Excellence Postgraduate Scholarship\",\n  \"eligibility\": \"Open to international applicants holding a 2:1 or First Class degree\",\n  \"value\": \"5000\",\n  \"currency\": \"GBP\",\n  \"deadline\": \"2027-03-31T23:59:59.000Z\",\n  \"sourceUrl\": \"https://example.com/resource\",\n  \"markVerified\": true\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -3016,86 +3600,72 @@
                 "{{universityId}}",
                 "scholarships"
               ]
-            }
+            },
+            "description": "Add a scholarship to a university (optionally scoped to a programme)"
           },
           "response": []
-        }
-      ]
-    },
-    {
-      "name": "10-Notifications",
-      "item": [
+        },
         {
-          "name": "List Notifications",
+          "name": "Update a scholarship",
           "request": {
-            "method": "GET",
-            "header": [],
-            "url": {
-              "raw": "{{baseUrl}}/notifications?page=1&limit=20",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "notifications"
-              ],
-              "query": [
-                {
-                  "key": "page",
-                  "value": "1"
-                },
-                {
-                  "key": "limit",
-                  "value": "20"
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"\",\n  \"eligibility\": \"\",\n  \"value\": \"\",\n  \"currency\": \"\",\n  \"deadline\": \"\",\n  \"sourceUrl\": \"https://example.com/resource\",\n  \"markVerified\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
                 }
-              ]
-            }
-          },
-          "response": []
-        },
-        {
-          "name": "Mark All Notifications Read",
-          "request": {
-            "method": "PATCH",
-            "header": [],
+              }
+            },
             "url": {
-              "raw": "{{baseUrl}}/notifications/read-all",
+              "raw": "{{baseUrl}}/admin/scholarships/{{id}}",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
-                "notifications",
-                "read-all"
+                "admin",
+                "scholarships",
+                "{{id}}"
               ]
-            }
+            },
+            "description": "Update a scholarship"
           },
           "response": []
         },
         {
-          "name": "Mark Notification Read",
+          "name": "Delete a scholarship",
           "request": {
-            "method": "PATCH",
+            "method": "DELETE",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/notifications/{{notificationId}}/read",
+              "raw": "{{baseUrl}}/admin/scholarships/{{id}}",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
-                "notifications",
-                "{{notificationId}}",
-                "read"
+                "admin",
+                "scholarships",
+                "{{id}}"
               ]
-            }
+            },
+            "description": "Delete a scholarship"
           },
           "response": []
         }
       ]
     },
     {
-      "name": "11-Uploads",
+      "name": "Uploads",
       "item": [
         {
-          "name": "Get Upload Signature",
+          "name": "Generate a signed Cloudinary direct-upload URL and parameters",
           "request": {
             "method": "POST",
             "header": [
@@ -3122,17 +3692,18 @@
                 "uploads",
                 "signature"
               ]
-            }
+            },
+            "description": "Returns a Cloudinary upload URL and signed form parameters so the frontend can upload files directly to Cloudinary and then submit the returned secure_url to event, blog, CMS, or profile endpoints."
           },
           "response": []
         }
       ]
     },
     {
-      "name": "12-Payments",
+      "name": "Payments",
       "item": [
         {
-          "name": "Get Payment Config",
+          "name": "Get current application transfer fee configuration and Paystack public key",
           "request": {
             "method": "GET",
             "header": [],
@@ -3145,17 +3716,18 @@
                 "payments",
                 "config"
               ]
-            }
+            },
+            "description": "Get current application transfer fee configuration and Paystack public key"
           },
           "response": []
         },
         {
-          "name": "List All Payments (Staff & Admin)",
+          "name": "List all student payments for staff and admins (filterable by status, enquiryId, or search)",
           "request": {
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/payments?page=1&limit=20",
+              "raw": "{{baseUrl}}/payments",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -3165,19 +3737,38 @@
               "query": [
                 {
                   "key": "page",
-                  "value": "1"
+                  "value": "1",
+                  "disabled": true
                 },
                 {
                   "key": "limit",
-                  "value": "20"
+                  "value": "20",
+                  "disabled": true
+                },
+                {
+                  "key": "search",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "status",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "enquiryId",
+                  "value": "",
+                  "description": "Filter by lead/enquiry UUID",
+                  "disabled": true
                 }
               ]
-            }
+            },
+            "description": "List all student payments for staff and admins (filterable by status, enquiryId, or search)"
           },
           "response": []
         },
         {
-          "name": "Get Payment Details (Staff & Admin)",
+          "name": "Get a single payment record by ID (staff/admin)",
           "request": {
             "method": "GET",
             "header": [],
@@ -3190,12 +3781,13 @@
                 "payments",
                 "{{paymentId}}"
               ]
-            }
+            },
+            "description": "Get a single payment record by ID (staff/admin)"
           },
           "response": []
         },
         {
-          "name": "Download Payment Receipt (Staff & Admin)",
+          "name": "Download official PDF payment receipt for any completed payment (staff/admin)",
           "request": {
             "method": "GET",
             "header": [],
@@ -3209,7 +3801,31 @@
                 "{{paymentId}}",
                 "receipt"
               ]
-            }
+            },
+            "description": "Download official PDF payment receipt for any completed payment (staff/admin)"
+          },
+          "response": []
+        },
+        {
+          "name": "Paystack webhook receiver (verified via HMAC-SHA512 signature)",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/payments/webhook/paystack",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "payments",
+                "webhook",
+                "paystack"
+              ]
+            },
+            "description": "Paystack webhook receiver (verified via HMAC-SHA512 signature)"
           },
           "response": []
         }
@@ -3233,14 +3849,10 @@
     },
     {
       "key": "accessToken",
-      "value": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJjZjZjNTA5NS00ZDYwLTRkMDctODQ4Zi1mOTg5ZWNkMzM3NjEiLCJlbWFpbCI6ImVkaXRvcmlhbEBmZXNoaWEuY29tIiwicm9sZSI6IkFSVElDTEVfQURNSU4iLCJpYXQiOjE3OTY3MzE5NjMsImV4cCI6MTc5NjczMjg2M30.wPaf9-ZHbpUxc7f1v-UtmvQZmUNxl05UzEwXth7vsgw"
+      "value": ""
     },
     {
       "key": "refreshToken",
-      "value": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJjZjZjNTA5NS00ZDYwLTRkMDctODQ4Zi1mOTg5ZWNkMzM3NjEiLCJlbWFpbCI6ImVkaXRvcmlhbEBmZXNoaWEuY29tIiwicm9sZSI6IkFSVElDTEVfQURNSU4iLCJpYXQiOjE3OTY3MzE5NjMsImV4cCI6MTc5NzMzNjc2M30.1pq8mPi4FDJLJ4hI2ip0l27m0YWssEyfrJAjT6ZsTJA"
-    },
-    {
-      "key": "universityId",
       "value": ""
     },
     {
@@ -3248,19 +3860,15 @@
       "value": ""
     },
     {
-      "key": "invitationToken",
-      "value": ""
-    },
-    {
-      "key": "transferId",
-      "value": ""
-    },
-    {
-      "key": "applicationId",
-      "value": ""
-    },
-    {
       "key": "appointmentId",
+      "value": ""
+    },
+    {
+      "key": "paymentId",
+      "value": ""
+    },
+    {
+      "key": "paymentReference",
       "value": ""
     },
     {
@@ -3276,15 +3884,19 @@
       "value": ""
     },
     {
-      "key": "appAdminId",
-      "value": "0cc24e00-9932-45f5-bba6-8a1b64ae6880"
+      "key": "universityId",
+      "value": ""
     },
     {
       "key": "userId",
       "value": ""
     },
     {
-      "key": "sessionId",
+      "key": "notificationId",
+      "value": ""
+    },
+    {
+      "key": "applicationId",
       "value": ""
     }
   ]
