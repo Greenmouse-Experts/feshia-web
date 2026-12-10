@@ -14,8 +14,8 @@ import { useCmsSection, usePublicCountries } from "@/api/publicApi";
 import { useUiStore } from "@/store/uiStore";
 
 const DEFAULT_HERO_CONTENT = {
-  headline:
-    "Discover Global Universities. Navigate Admissions With Confidence.",
+  badge: "FESHIA • Global Study Abroad Platform",
+  headline: "Your Global University Journey Starts with FESHIA",
   subheadline:
     "Explore verified institutions across the UK, USA, Canada, Germany, China, and Russia — backed by AI research and dedicated FESHIA advisors.",
   primaryCta: "Explore Universities",
@@ -52,24 +52,35 @@ const HERO_SLIDES = [
 export function HomeHero() {
   const navigate = useNavigate();
   const openEnquiryModal = useUiStore((s) => s.openEnquiryModal);
-  const heroQuery = useCmsSection("home_hero");
+  const heroQuery = useCmsSection("hero");
   const countriesQuery = usePublicCountries();
   const [slideIdx, setSlideIdx] = useState(0);
   const [searchText, setSearchText] = useState("");
   const [country, setCountry] = useState("ALL");
 
   const heroContent = heroQuery.data?.content;
+  const badge =
+    heroContent?.badge?.trim() ||
+    heroContent?.eyebrow?.trim() ||
+    DEFAULT_HERO_CONTENT.badge;
+  const headline =
+    heroContent?.headline?.trim() || DEFAULT_HERO_CONTENT.headline;
   const subheadline =
-    heroContent?.subheadline || DEFAULT_HERO_CONTENT.subheadline;
+    heroContent?.subheadline?.trim() || DEFAULT_HERO_CONTENT.subheadline;
   const primaryCta =
-    heroContent?.ctaPrimary ||
-    heroContent?.primaryCta ||
-    heroContent?.ctaLabel ||
+    heroContent?.ctaPrimary?.trim() ||
+    heroContent?.primaryCta?.trim() ||
+    heroContent?.ctaLabel?.trim() ||
     DEFAULT_HERO_CONTENT.primaryCta;
   const secondaryCta =
-    heroContent?.ctaSecondary ||
-    heroContent?.secondaryCta ||
+    heroContent?.ctaSecondary?.trim() ||
+    heroContent?.secondaryCta?.trim() ||
     DEFAULT_HERO_CONTENT.secondaryCta;
+  const customHeroImage =
+    heroContent?.backgroundImage?.trim() || heroContent?.imageUrl?.trim();
+  const slides = customHeroImage
+    ? [{ word: "featured", image: customHeroImage }, ...HERO_SLIDES]
+    : HERO_SLIDES;
   const countryOptions =
     countriesQuery.data && countriesQuery.data.length > 0
       ? countriesQuery.data
@@ -77,10 +88,16 @@ export function HomeHero() {
 
   useEffect(() => {
     const timer = setInterval(() => {
-      setSlideIdx((prev) => (prev + 1) % HERO_SLIDES.length);
+      setSlideIdx((prev) => (prev + 1) % slides.length);
     }, 4500);
     return () => clearInterval(timer);
-  }, []);
+  }, [slides.length]);
+
+  useEffect(() => {
+    if (slideIdx >= slides.length) {
+      setSlideIdx(0);
+    }
+  }, [slideIdx, slides.length]);
 
   const handleQuickSearch = (e: React.FormEvent) => {
     e.preventDefault();
@@ -93,14 +110,25 @@ export function HomeHero() {
     });
   };
 
-  const activeSlide = HERO_SLIDES[slideIdx];
+  const renderHeadline = (text: string) => {
+    const parts = text.split(/(FESHIA)/g);
+    return parts.map((part, idx) =>
+      part === "FESHIA" ? (
+        <span key={idx} className="text-[#ED268F]">
+          {part}
+        </span>
+      ) : (
+        <span key={idx}>{part}</span>
+      ),
+    );
+  };
 
   return (
     <section className="relative overflow-hidden bg-[#111115] text-white">
       {/* Visible rotating hero background images */}
-      {HERO_SLIDES.map((slide, idx) => (
+      {slides.map((slide, idx) => (
         <img
-          key={slide.word}
+          key={`${slide.word}-${idx}`}
           src={slide.image}
           alt={`Study abroad ${slide.word}`}
           className={`absolute inset-0 h-full w-full object-cover object-center transition-opacity duration-700 ${
@@ -116,12 +144,11 @@ export function HomeHero() {
         <div className="max-w-3xl space-y-6">
           <div className="inline-flex items-center gap-2 rounded-full border border-[#ED268F]/50 bg-[#111115]/60 px-3.5 py-1 text-xs font-semibold text-pink-200 backdrop-blur-xs">
             <Globe2 className="h-3.5 w-3.5 text-[#ED268F]" />
-            FESHIA • Global Study Abroad Platform
+            {badge}
           </div>
 
           <h1 className="text-3xl font-extrabold tracking-tight sm:text-5xl lg:text-6xl leading-[1.1] drop-shadow-sm">
-            Explore <span className="text-[#ED268F]">{activeSlide.word}</span>{" "}
-            that match your global career aspirations.
+            {renderHeadline(headline)}
           </h1>
 
           <p className="max-w-2xl text-base text-zinc-100 sm:text-lg leading-relaxed drop-shadow-xs">

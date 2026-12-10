@@ -621,15 +621,15 @@ export function usePublicCmsSections(keys?: string[]) {
 }
 
 export function useCmsSection(sectionKey: string, options?: { enabled?: boolean }) {
+  const apiKey = sectionKey === 'home_hero' ? 'hero' : sectionKey
   return useQuery({
-    queryKey: publicKeys.cms(sectionKey),
+    queryKey: publicKeys.cms(apiKey),
     enabled: (options?.enabled ?? true) && Boolean(sectionKey),
     queryFn: async (): Promise<CmsSection> => {
       try {
-        const apiKey = sectionKey === 'home_hero' ? 'hero' : encodeURIComponent(sectionKey)
-        const res = await apiClient.get(`/public/cms/${apiKey}`)
+        const res = await apiClient.get(`/public/cms/${encodeURIComponent(apiKey)}`)
         const raw = unwrapEnvelope<RawCmsSection>(res.data)
-        return normalizeCmsSection(raw, sectionKey)
+        return normalizeCmsSection(raw, apiKey)
       } catch (err) {
         throw new Error(extract_message(err, 'Failed to load page content'))
       }
