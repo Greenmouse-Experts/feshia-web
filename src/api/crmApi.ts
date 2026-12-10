@@ -3,7 +3,9 @@ import { apiClient, extractPaginationMeta, extract_message, unwrapEnvelope } fro
 import type {
   ActivityType,
   Appointment,
+  AppointmentAvailability,
   AppointmentStatus,
+  DateAvailabilityOverride,
   EmailRecord,
   Enquiry,
   LeadActivity,
@@ -12,6 +14,7 @@ import type {
   ProspectTransfer,
   RegistrationInvitation,
   User,
+  WeeklyAvailabilityDay,
 } from './types'
 
 export const crmKeys = {
@@ -32,6 +35,7 @@ export const crmKeys = {
     search?: string
     status?: string
   }) => ['crm', 'appointments', filters] as const,
+  availability: ['crm', 'appointments', 'availability'] as const,
 }
 
 const LEAD_STATUS_TO_API: Record<string, string> = {
@@ -292,13 +296,19 @@ function normalizeAppointment(raw: Partial<Appointment>): Appointment {
     id: raw.id ?? '',
     studentId: raw.studentId ?? raw.student?.id ?? '',
     studentName: raw.studentName ?? raw.student?.name ?? raw.student?.email ?? 'Student',
+    studentEmail: raw.studentEmail ?? raw.student?.email ?? null,
+    studentPhone: raw.studentPhone ?? raw.student?.phone ?? null,
     student: raw.student ?? null,
-    adminId: raw.adminId ?? raw.admin?.id ?? null,
-    adminName: raw.adminName ?? raw.admin?.name ?? null,
+    adminId: raw.adminId ?? raw.admin?.id ?? raw.assignedRep?.id ?? null,
+    adminName: raw.adminName ?? raw.admin?.name ?? raw.assignedRep?.name ?? null,
     admin: raw.admin ?? null,
+    assignedRep: raw.assignedRep ?? null,
     scheduledAt: raw.scheduledAt ?? new Date().toISOString(),
     type: raw.type ?? 'Initial Consultation',
+    locationType: raw.locationType ?? null,
+    locationDetails: raw.locationDetails ?? null,
     notes: raw.notes ?? '',
+    rescheduleResponseNote: raw.rescheduleResponseNote ?? null,
     status: (raw.status ?? 'PENDING') as AppointmentStatus,
     createdAt: raw.createdAt,
     updatedAt: raw.updatedAt,
@@ -349,12 +359,14 @@ export function useUpdateCrmAppointment() {
       status,
       scheduledAt,
       adminId,
+      locationDetails,
       notes,
     }: {
       appointmentId: string
       status?: AppointmentStatus
       scheduledAt?: string
       adminId?: string
+      locationDetails?: string
       notes?: string
     }) => {
       try {
@@ -362,6 +374,9 @@ export function useUpdateCrmAppointment() {
         if (status) body.status = status
         if (scheduledAt) body.scheduledAt = scheduledAt
         if (adminId) body.adminId = adminId
+        if (locationDetails !== undefined && locationDetails.trim()) {
+          body.locationDetails = locationDetails.trim()
+        }
         if (notes !== undefined) body.notes = notes
         const res = await apiClient.patch(`/crm/appointments/${appointmentId}`, body)
         return normalizeAppointment(unwrapEnvelope<Partial<Appointment>>(res.data))
@@ -372,6 +387,82 @@ export function useUpdateCrmAppointment() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['crm', 'appointments'] })
       queryClient.invalidateQueries({ queryKey: ['student', 'appointments'] })
+      queryClient.invalidateQueries({ queryKey: ['student', 'appointment-slots'] })
+    },
+  })
+}
+
+export function useCrmAvailability() {
+  return useQuery({
+    queryKey: crmKeys.availability,
+    queryFn: async (): Promise<AppointmentAvailability> => {
+      try {
+        const res = await apiClient.get('/crm/appointments/availability')
+        const raw = unwrapEnvelope<Partial<AppointmentAvailability>>(res.data)
+        return {
+          weeklySchedule: Array.isArray(raw?.weeklySchedule) ? raw.weeklySchedule : [],
+          dateOverrides: Array.isArray(raw?.dateOverrides) ? raw.dateOverrides : [],
+        }
+      } catch (err) {
+        throw new Error(extract_message(err, 'Failed to load appointment availability'))
+      }
+    },
+  })
+}
+
+export function useUpdateWeeklyAvailability() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (days: Pick<WeeklyAvailabilityDay, 'dayOfWeek' | 'isActive' | 'timeSlots'>[]) => {
+      try {
+        const res = await apiClient.put('/crm/appointments/availability/weekly', { days })
+        return unwrapEnvelope(res.data)
+      } catch (err) {
+        throw new Error(extract_message(err, 'Failed to update weekly availability'))
+      }
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: crmKeys.availability })
+      queryClient.invalidateQueries({ queryKey: ['student', 'appointment-slots'] })
+    },
+  })
+}
+
+export function useUpsertDateOverrides() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (
+      dates: Array<Pick<DateAvailabilityOverride, 'date' | 'isClosed' | 'timeSlots'> & { note?: string }>,
+    ) => {
+      try {
+        const res = await apiClient.put('/crm/appointments/availability/dates', { dates })
+        return unwrapEnvelope(res.data)
+      } catch (err) {
+        throw new Error(extract_message(err, 'Failed to save date overrides'))
+      }
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: crmKeys.availability })
+      queryClient.invalidateQueries({ queryKey: ['student', 'appointment-slots'] })
+    },
+  })
+}
+
+export function useDeleteDateOverride() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (date: string) => {
+      try {
+        const res = await apiClient.delete(
+          `/crm/appointments/availability/dates/${encodeURIComponent(date)}`,
+        )
+        return unwrapEnvelope(res.data)
+      } catch (err) {
+        throw new Error(extract_message(err, 'Failed to delete date override'))
+      }
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: crmKeys.availability })
       queryClient.invalidateQueries({ queryKey: ['student', 'appointment-slots'] })
     },
   })

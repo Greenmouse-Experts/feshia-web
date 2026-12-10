@@ -224,6 +224,8 @@ export interface Appointment {
   id: string
   studentId: string
   studentName: string
+  studentEmail?: string | null
+  studentPhone?: string | null
   student?: {
     id?: string
     name?: string
@@ -237,6 +239,13 @@ export interface Appointment {
     name?: string
     email?: string
   } | null
+  assignedRep?: {
+    id?: string
+    name?: string
+    email?: string
+    phone?: string
+    role?: string
+  } | null
   scheduledAt: string
   type:
     | 'Initial Consultation'
@@ -244,10 +253,35 @@ export interface Appointment {
     | 'Visa Guidance'
     | 'University Selection'
     | string
+  locationType?: 'VIRTUAL' | 'IN_PERSON' | string | null
+  locationDetails?: string | null
   notes: string
+  rescheduleResponseNote?: string | null
   status: AppointmentStatus
   createdAt?: string
   updatedAt?: string
+}
+
+export interface WeeklyAvailabilityDay {
+  dayOfWeek: number
+  dayName?: string
+  isActive: boolean
+  timeSlots: string[]
+  updatedAt?: string | null
+  isDefault?: boolean
+}
+
+export interface DateAvailabilityOverride {
+  id?: string
+  date: string
+  isClosed: boolean
+  timeSlots: string[]
+  note?: string | null
+}
+
+export interface AppointmentAvailability {
+  weeklySchedule: WeeklyAvailabilityDay[]
+  dateOverrides: DateAvailabilityOverride[]
 }
 
 export type BlogStatus = 'DRAFT' | 'PENDING_REVIEW' | 'APPROVED' | 'REJECTED'

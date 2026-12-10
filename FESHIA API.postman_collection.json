@@ -1214,7 +1214,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"scheduledAt\": \"2027-01-20T10:00:00.000Z\",\n  \"type\": \"CONSULTATION\",\n  \"notes\": \"Discuss UK MSc Data Science options and funding.\"\n}",
+              "raw": "{\n  \"scheduledAt\": \"2027-01-20T10:00:00.000Z\",\n  \"type\": \"CONSULTATION\",\n  \"locationType\": \"VIRTUAL\",\n  \"notes\": \"Discuss UK MSc Data Science options and funding.\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1296,6 +1296,147 @@
               "path": [
                 "student",
                 "blogs"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Respond to Reschedule",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"decision\": \"ACCEPT\",\n  \"reason\": \"The new time works great for me.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/student/appointments/{{appointmentId}}/reschedule-response",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "student",
+                "appointments",
+                "{{appointmentId}}",
+                "reschedule-response"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "List Payments",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/student/payments",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "student",
+                "payments"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Initialize Payment",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = { status: pm.response.code, body: (() => { try { return pm.response.json(); } catch { return {}; } })() };",
+                  "const bru = { setEnvVar: (k, v) => pm.collectionVariables.set(k, v) };",
+                  "if (res.status >= 200 && res.status < 300 && res.body?.data?.reference) {",
+                  "  bru.setEnvVar(\"paymentReference\", res.body.data.reference);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/student/payments/{{paymentId}}/initialize",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "student",
+                "payments",
+                "{{paymentId}}",
+                "initialize"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Verify Payment",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/student/payments/verify/{{paymentReference}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "student",
+                "payments",
+                "verify",
+                "{{paymentReference}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Download Payment Receipt",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/student/payments/{{paymentId}}/receipt",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "student",
+                "payments",
+                "{{paymentId}}",
+                "receipt"
               ]
             }
           },
@@ -1634,7 +1775,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"status\": \"CONFIRMED\",\n  \"notes\": \"Confirmed consultation slot with FESHIA advisor.\"\n}",
+              "raw": "{\n  \"status\": \"CONFIRMED\",\n  \"locationDetails\": \"https://meet.google.com/abc-defg-hij\",\n  \"notes\": \"Confirmed consultation slot with FESHIA advisor.\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1650,6 +1791,164 @@
                 "crm",
                 "appointments",
                 "{{appointmentId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get Appointment Availability",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/crm/appointments/availability",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "crm",
+                "appointments",
+                "availability"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Set Weekly Appointment Availability",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"days\": [\n    { \"dayOfWeek\": 1, \"isActive\": true, \"timeSlots\": [\"09:00\", \"10:30\", \"14:00\", \"15:30\"] },\n    { \"dayOfWeek\": 2, \"isActive\": true, \"timeSlots\": [\"09:00\", \"11:00\", \"14:00\"] },\n    { \"dayOfWeek\": 3, \"isActive\": true, \"timeSlots\": [\"09:00\", \"11:00\", \"15:00\"] },\n    { \"dayOfWeek\": 4, \"isActive\": true, \"timeSlots\": [\"10:00\", \"13:00\", \"16:00\"] },\n    { \"dayOfWeek\": 5, \"isActive\": true, \"timeSlots\": [\"09:00\", \"11:00\", \"14:00\"] },\n    { \"dayOfWeek\": 6, \"isActive\": true, \"timeSlots\": [\"10:00\", \"12:00\"] },\n    { \"dayOfWeek\": 0, \"isActive\": false, \"timeSlots\": [] }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/crm/appointments/availability/weekly",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "crm",
+                "appointments",
+                "availability",
+                "weekly"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Set Date Appointment Overrides",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"dates\": [\n    {\n      \"date\": \"2027-01-15\",\n      \"isClosed\": false,\n      \"timeSlots\": [\"10:00\", \"11:30\", \"15:00\"],\n      \"note\": \"Custom consultation hours\"\n    },\n    {\n      \"date\": \"2027-01-20\",\n      \"isClosed\": true,\n      \"timeSlots\": [],\n      \"note\": \"Public holiday\"\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/crm/appointments/availability/dates",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "crm",
+                "appointments",
+                "availability",
+                "dates"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Delete Date Appointment Override",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/crm/appointments/availability/dates/2027-01-20",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "crm",
+                "appointments",
+                "availability",
+                "dates",
+                "2027-01-20"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Request Lead Payment",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = { status: pm.response.code, body: (() => { try { return pm.response.json(); } catch { return {}; } })() };",
+                  "const bru = { setEnvVar: (k, v) => pm.collectionVariables.set(k, v) };",
+                  "if (res.status >= 200 && res.status < 300 && res.body?.data?.payment?.id) {",
+                  "  bru.setEnvVar(\"paymentId\", res.body.data.payment.id);",
+                  "  bru.setEnvVar(\"paymentReference\", res.body.data.payment.reference);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"customMessage\": \"Please complete your application processing fee so we can transfer your file to an Application Admin.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/crm/leads/{{enquiryId}}/request-payment",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "crm",
+                "leads",
+                "{{enquiryId}}",
+                "request-payment"
               ]
             }
           },
@@ -2570,6 +2869,24 @@
           "response": []
         },
         {
+          "name": "Get Payment Settings",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/payment-settings",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "payment-settings"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
           "name": "Add Tuition Fee",
           "request": {
             "method": "POST",
@@ -2598,6 +2915,38 @@
                 "programmes",
                 "{{programmeId}}",
                 "tuition-fees"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Update Payment Settings",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"enabled\": true,\n  \"amount\": 50000,\n  \"currency\": \"NGN\",\n  \"description\": \"FESHIA Application Processing Fee\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/admin/payment-settings",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "payment-settings"
               ]
             }
           },
@@ -2772,6 +3121,93 @@
               "path": [
                 "uploads",
                 "signature"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "12-Payments",
+      "item": [
+        {
+          "name": "Get Payment Config",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/payments/config",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "payments",
+                "config"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "List All Payments (Staff & Admin)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/payments?page=1&limit=20",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "payments"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "20"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get Payment Details (Staff & Admin)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/payments/{{paymentId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "payments",
+                "{{paymentId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Download Payment Receipt (Staff & Admin)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/payments/{{paymentId}}/receipt",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "payments",
+                "{{paymentId}}",
+                "receipt"
               ]
             }
           },

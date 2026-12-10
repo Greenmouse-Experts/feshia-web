@@ -185,7 +185,9 @@ export function useStudentDashboard(userId: string) {
         }>(res.data)
 
         const enquiries = (raw.enquiries ?? raw.recentEnquiries ?? []).map(normalizeStudentEnquiry)
-        const appointments = raw.appointments ?? raw.upcomingAppointments ?? []
+        const appointments = (raw.appointments ?? raw.upcomingAppointments ?? []).map(
+          normalizeStudentAppointment,
+        )
         const blogs = raw.blogs ?? raw.recentBlogs ?? []
         const notifications = raw.notifications ?? raw.unreadNotifications ?? []
         const summary = {
@@ -376,6 +378,30 @@ export function useAppointmentSlots(date?: string) {
   })
 }
 
+function normalizeStudentAppointment(raw: Partial<Appointment>): Appointment {
+  return {
+    id: raw.id ?? '',
+    studentId: raw.studentId ?? raw.student?.id ?? '',
+    studentName: raw.studentName ?? raw.student?.name ?? 'Student',
+    studentEmail: raw.studentEmail ?? raw.student?.email ?? null,
+    studentPhone: raw.studentPhone ?? raw.student?.phone ?? null,
+    student: raw.student ?? null,
+    adminId: raw.adminId ?? raw.admin?.id ?? raw.assignedRep?.id ?? null,
+    adminName: raw.adminName ?? raw.admin?.name ?? raw.assignedRep?.name ?? null,
+    admin: raw.admin ?? null,
+    assignedRep: raw.assignedRep ?? null,
+    scheduledAt: raw.scheduledAt ?? new Date().toISOString(),
+    type: raw.type ?? 'Initial Consultation',
+    locationType: raw.locationType ?? null,
+    locationDetails: raw.locationDetails ?? null,
+    notes: raw.notes ?? '',
+    rescheduleResponseNote: raw.rescheduleResponseNote ?? null,
+    status: (raw.status ?? 'PENDING') as Appointment['status'],
+    createdAt: raw.createdAt,
+    updatedAt: raw.updatedAt,
+  }
+}
+
 export function useStudentAppointments(userId: string) {
   return useQuery({
     queryKey: studentKeys.appointments(userId),
@@ -383,7 +409,8 @@ export function useStudentAppointments(userId: string) {
     queryFn: async () => {
       try {
         const res = await apiClient.get('/student/appointments')
-        return unwrapEnvelope<Appointment[]>(res.data)
+        const raw = unwrapEnvelope<Array<Partial<Appointment>>>(res.data)
+        return Array.isArray(raw) ? raw.map(normalizeStudentAppointment) : []
       } catch (err) {
         throw new Error(extract_message(err, 'Failed to load appointments'))
       }
@@ -397,11 +424,12 @@ export function useBookAppointment(userId: string, _studentName?: string) {
     mutationFn: async (payload: {
       scheduledAt: string
       type: Appointment['type']
+      locationType?: 'VIRTUAL' | 'IN_PERSON'
       notes: string
     }) => {
       try {
         const res = await apiClient.post('/student/appointments', payload)
-        return unwrapEnvelope<Appointment>(res.data)
+        return normalizeStudentAppointment(unwrapEnvelope<Partial<Appointment>>(res.data))
       } catch (err) {
         throw new Error(extract_message(err, 'Failed to book appointment'))
       }
@@ -410,6 +438,7 @@ export function useBookAppointment(userId: string, _studentName?: string) {
       queryClient.invalidateQueries({ queryKey: studentKeys.appointments(userId) })
       queryClient.invalidateQueries({ queryKey: ['student', 'appointment-slots'] })
       queryClient.invalidateQueries({ queryKey: studentKeys.dashboard(userId) })
+      queryClient.invalidateQueries({ queryKey: ['crm', 'appointments'] })
     },
   })
 }
@@ -420,14 +449,50 @@ export function useCancelAppointment(userId: string) {
     mutationFn: async (appointmentId: string) => {
       try {
         const res = await apiClient.patch(`/student/appointments/${appointmentId}/cancel`)
-        return unwrapEnvelope<Appointment>(res.data)
+        return normalizeStudentAppointment(unwrapEnvelope<Partial<Appointment>>(res.data))
       } catch (err) {
         throw new Error(extract_message(err, 'Failed to cancel appointment'))
       }
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: studentKeys.appointments(userId) })
+      queryClient.invalidateQueries({ queryKey: studentKeys.dashboard(userId) })
       queryClient.invalidateQueries({ queryKey: ['student', 'appointment-slots'] })
+      queryClient.invalidateQueries({ queryKey: ['crm', 'appointments'] })
+    },
+  })
+}
+
+export function useRespondToReschedule(userId: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async ({
+      appointmentId,
+      decision,
+      reason,
+    }: {
+      appointmentId: string
+      decision: 'ACCEPT' | 'REJECT'
+      reason?: string
+    }) => {
+      try {
+        const res = await apiClient.patch(
+          `/student/appointments/${appointmentId}/reschedule-response`,
+          {
+            decision,
+            ...(reason?.trim() ? { reason: reason.trim() } : {}),
+          },
+        )
+        return normalizeStudentAppointment(unwrapEnvelope<Partial<Appointment>>(res.data))
+      } catch (err) {
+        throw new Error(extract_message(err, 'Failed to respond to reschedule'))
+      }
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: studentKeys.appointments(userId) })
+      queryClient.invalidateQueries({ queryKey: studentKeys.dashboard(userId) })
+      queryClient.invalidateQueries({ queryKey: ['student', 'appointment-slots'] })
+      queryClient.invalidateQueries({ queryKey: ['crm', 'appointments'] })
     },
   })
 }
