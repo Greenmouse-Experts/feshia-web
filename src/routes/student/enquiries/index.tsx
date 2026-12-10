@@ -1,5 +1,7 @@
 import { Link, createFileRoute } from '@tanstack/react-router'
+import { MessageSquarePlus } from 'lucide-react'
 import { useAuth } from '@/store/authStore'
+import { useUiStore } from '@/store/uiStore'
 import { useStudentEnquiries } from '@/api/studentApi'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { PageLoader } from '@/components/layout/PageLoader'
@@ -24,6 +26,7 @@ export const Route = createFileRoute('/student/enquiries/')({
 
 function StudentEnquiriesPage() {
   const { user } = useAuth()
+  const openEnquiryModal = useUiStore((s) => s.openEnquiryModal)
   const enquiriesQuery = useStudentEnquiries(user?.id ?? '')
 
   if (enquiriesQuery.isLoading) return <PageLoader label="Loading your enquiries..." />
@@ -35,6 +38,15 @@ function StudentEnquiriesPage() {
       <PageHeader
         title="My Enquiries"
         description="View your linked study abroad enquiries and submit follow-up messages to your advisor."
+        actions={
+          <Button
+            variant="accent"
+            onClick={() => openEnquiryModal({ source: 'TALK_TO_CONSULTANT' })}
+          >
+            <MessageSquarePlus className="h-4 w-4" />
+            New Enquiry
+          </Button>
+        }
       />
 
       {enquiriesQuery.isError ? (
@@ -46,7 +58,16 @@ function StudentEnquiriesPage() {
       ) : !enquiries || enquiries.length === 0 ? (
         <EmptyState
           title="No linked enquiries yet"
-          description="Enquiries submitted before registration are linked automatically when you register via your invitation link."
+          description="Submit a new study abroad enquiry here, or wait for enquiries submitted before registration to be linked to your email."
+          action={
+            <Button
+              variant="accent"
+              onClick={() => openEnquiryModal({ source: 'TALK_TO_CONSULTANT' })}
+            >
+              <MessageSquarePlus className="h-4 w-4" />
+              Submit New Enquiry
+            </Button>
+          }
         />
       ) : (
         <Card>

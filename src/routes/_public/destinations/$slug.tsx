@@ -6,6 +6,7 @@ import { ErrorState } from '@/components/layout/ErrorState'
 import { PageLoader } from '@/components/layout/PageLoader'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
+import { formatUniversityLocation } from '@/lib/utils'
 import { useUiStore } from '@/store/uiStore'
 
 export const Route = createFileRoute('/_public/destinations/$slug')({
@@ -132,7 +133,7 @@ function DestinationDetailPage() {
                   <div>
                     <h3 className="font-semibold">{u.name}</h3>
                     <p className="text-xs text-muted-foreground">
-                      {u.stateProvince ?? 'Location unavailable'}
+                      {formatUniversityLocation(u)}
                     </p>
                   </div>
                   <Button asChild size="sm" variant="outline">

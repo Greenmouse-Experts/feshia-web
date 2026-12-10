@@ -20,7 +20,7 @@ import {
   usePublicEvents,
 } from '@/api/publicApi'
 import { stripRichText } from '@/lib/richText'
-import { formatDate } from '@/lib/utils'
+import { formatDate, formatUniversityLocation } from '@/lib/utils'
 import { useUiStore } from '@/store/uiStore'
 
 export function HowItWorksSection() {
@@ -175,8 +175,7 @@ export function FeaturedUniversitiesSection() {
                   </div>
                   <CardTitle className="mt-3">{uni.name}</CardTitle>
                   <p className="text-xs text-muted-foreground">
-                    {uni.stateProvince ?? 'Location unavailable'} • Source:{' '}
-                    {uni.sources[0]?.provider ?? 'Directory'}
+                    {formatUniversityLocation(uni)}
                   </p>
                 </CardHeader>
                 <CardContent className="space-y-4">

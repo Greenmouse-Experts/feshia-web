@@ -37,9 +37,9 @@ function UniversitiesPage() {
   return (
     <>
       <PublicPageBanner
-        eyebrow="Cached Global Directory"
+        eyebrow="Global University Directory"
         title="University Directory"
-        description="Search institutional records aggregated from Hipo, Univs, DEQAR, and Edlink with transparent source provenance."
+        description="Explore verified universities, available study programmes, scholarships, and admission details worldwide."
         breadcrumbLabel="Universities"
       />
       <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8 space-y-6">
@@ -50,7 +50,7 @@ function UniversitiesPage() {
           onCountryChange={(val) => updateSearch({ country: val, page: 1 })}
         />
         {universitiesQuery.isLoading ? (
-          <PageLoader label="Searching cached university directory..." />
+          <PageLoader label="Loading university directory..." />
         ) : universitiesQuery.isError ? (
           <ErrorState
             title="Unable to load university directory"

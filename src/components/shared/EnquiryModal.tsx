@@ -31,6 +31,7 @@ import {
   useUniversitiesPage,
 } from '@/api/publicApi'
 import { useUiStore } from '@/store/uiStore'
+import { useAuth } from '@/store/authStore'
 
 const enquirySchema = z.object({
   fullName: z.string().min(2, 'Please enter your full name'),
@@ -51,8 +52,26 @@ const enquirySchema = z.object({
 
 type EnquiryFormValues = z.infer<typeof enquirySchema>
 
+function splitPhoneForForm(rawPhone?: string | null): {
+  countryCode: string
+  phone: string
+} {
+  const trimmed = (rawPhone ?? '').trim()
+  if (!trimmed) return { countryCode: '+234', phone: '' }
+  const knownCodes = ['+234', '+44', '+1', '+49', '+86', '+7', '+61']
+  const matched = knownCodes.find((code) => trimmed.startsWith(code))
+  if (matched) {
+    return {
+      countryCode: matched,
+      phone: trimmed.slice(matched.length).trim(),
+    }
+  }
+  return { countryCode: '+234', phone: trimmed }
+}
+
 export function EnquiryModal() {
   const { enquiryModalOpen, enquiryPrefill, closeEnquiryModal } = useUiStore()
+  const { user } = useAuth()
   const submitMutation = useSubmitEnquiry()
   const countriesQuery = usePublicCountriesDirectory()
 
@@ -63,13 +82,15 @@ export function EnquiryModal() {
   const [universitySearch, setUniversitySearch] = useState('')
   const [debouncedUniversitySearch, setDebouncedUniversitySearch] = useState('')
 
+  const initialPhone = splitPhoneForForm(user?.phone)
+
   const form = useForm<EnquiryFormValues>({
     resolver: zodResolver(enquirySchema),
     defaultValues: {
-      fullName: '',
-      email: '',
-      countryCode: '+234',
-      phone: '',
+      fullName: user?.name || '',
+      email: user?.email || '',
+      countryCode: initialPhone.countryCode,
+      phone: initialPhone.phone,
       destinationCountry: enquiryPrefill.destinationCountry || '',
       universityId: enquiryPrefill.universityId || '',
       universityName: enquiryPrefill.universityName || '',
@@ -94,6 +115,7 @@ export function EnquiryModal() {
 
   useEffect(() => {
     if (enquiryModalOpen) {
+      const nextPhone = splitPhoneForForm(user?.phone)
       setSubmittedRef(null)
       setDuplicateNote(false)
       setSubmitError(null)
@@ -101,10 +123,10 @@ export function EnquiryModal() {
       setUniversitySearch('')
       setDebouncedUniversitySearch('')
       form.reset({
-        fullName: '',
-        email: '',
-        countryCode: '+234',
-        phone: '',
+        fullName: user?.name || '',
+        email: user?.email || '',
+        countryCode: nextPhone.countryCode,
+        phone: nextPhone.phone,
         destinationCountry:
           enquiryPrefill.destinationCountry ||
           countriesQuery.data?.featuredCountries[0] ||
@@ -118,7 +140,7 @@ export function EnquiryModal() {
         consentGiven: false,
       })
     }
-  }, [enquiryModalOpen, enquiryPrefill, form])
+  }, [enquiryModalOpen, enquiryPrefill, form, user])
 
   useEffect(() => {
     if (
@@ -197,7 +219,7 @@ export function EnquiryModal() {
       universityItems.map((uni) => ({
         value: uni.id,
         label: uni.name,
-        meta: [uni.stateProvince, uni.country].filter(Boolean).join(' • '),
+        meta: [uni.city, uni.stateProvince, uni.country].filter(Boolean).join(' • '),
         badge: uni.isFeatured ? 'Featured' : undefined,
       })),
     [universityItems],
@@ -249,7 +271,9 @@ export function EnquiryModal() {
               : 'Submit a Study Abroad Enquiry'}
           </DialogTitle>
           <DialogDescription>
-            No account needed. A Customer Representative will review your request and send a personalized registration link to track your progress.
+            {user
+              ? 'Submit a new study abroad enquiry and track advisor responses right from your student portal.'
+              : 'No account needed. A Customer Representative will review your request and send a personalized registration link to track your progress.'}
           </DialogDescription>
         </DialogHeader>
 

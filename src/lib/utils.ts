@@ -97,3 +97,20 @@ export function toExternalUrl(value?: string | null): string | null {
     return null
   }
 }
+
+export function formatUniversityLocation(
+  uni: {
+    city?: string | null
+    stateProvince?: string | null
+    country?: string | null
+  },
+  options?: { includeCountry?: boolean; fallback?: string },
+): string {
+  const parts = [
+    uni.city?.trim(),
+    uni.stateProvince?.trim(),
+    options?.includeCountry === false ? null : uni.country?.trim(),
+  ].filter((part): part is string => Boolean(part))
+  const unique = Array.from(new Set(parts))
+  return unique.length > 0 ? unique.join(', ') : (options?.fallback ?? 'Location unavailable')
+}

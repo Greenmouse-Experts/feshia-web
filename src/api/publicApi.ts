@@ -116,14 +116,24 @@ function normalizeDestination(dest: StudyDestination): StudyDestination {
 function normalizeUniversity(uni: University): University {
   return {
     ...uni,
+    city: uni.city ?? null,
     stateProvince: uni.stateProvince ?? null,
+    address: uni.address ?? null,
+    institutionType: uni.institutionType ?? null,
     website: uni.website ?? null,
     domain: uni.domain ?? null,
     overview: uni.overview ?? null,
     logoUrl: uni.logoUrl ?? null,
     isFeatured: Boolean(uni.isFeatured),
+    verificationStatus: uni.verificationStatus ?? null,
+    lastVerifiedAt: uni.lastVerifiedAt ?? null,
     sources: Array.isArray(uni.sources) ? uni.sources : [],
     programmes: Array.isArray(uni.programmes) ? uni.programmes : [],
+    admissionRequirements: Array.isArray(uni.admissionRequirements)
+      ? uni.admissionRequirements
+      : [],
+    scholarships: Array.isArray(uni.scholarships) ? uni.scholarships : [],
+    tuitionDisclaimer: uni.tuitionDisclaimer ?? null,
   }
 }
 
@@ -694,6 +704,7 @@ export function useSubmitEnquiry() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['crm'] })
+      queryClient.invalidateQueries({ queryKey: ['student'] })
     },
   })
 }

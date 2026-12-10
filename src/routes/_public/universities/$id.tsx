@@ -2,8 +2,11 @@ import { Link, createFileRoute } from '@tanstack/react-router'
 import {
   AlertCircle,
   ArrowLeft,
+  Award,
+  BadgeCheck,
   Building2,
-  Database,
+  Calendar,
+  CheckCircle2,
   ExternalLink,
   Globe,
   MapPin,
@@ -14,7 +17,7 @@ import { PageLoader } from '@/components/layout/PageLoader'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { formatDate } from '@/lib/utils'
+import { formatDate, formatUniversityLocation, toExternalUrl } from '@/lib/utils'
 import { useUiStore } from '@/store/uiStore'
 
 export const Route = createFileRoute('/_public/universities/$id')({
@@ -44,6 +47,13 @@ function UniversityDetailPage() {
     )
   }
 
+  const locationLabel = formatUniversityLocation(uni)
+  const isVerified =
+    uni.verificationStatus === 'VERIFIED' || uni.verificationStatus === 'PUBLISHED'
+  const websiteHref = toExternalUrl(uni.website)
+  const scholarships = uni.scholarships ?? []
+  const admissionRequirements = uni.admissionRequirements ?? []
+
   return (
     <>
       <div className="h-20 bg-[#141419]" />
@@ -59,23 +69,44 @@ function UniversityDetailPage() {
       <Card>
         <CardContent className="p-6 sm:p-8">
           <div className="flex flex-col gap-6 sm:flex-row sm:items-start sm:justify-between">
-            <div className="space-y-2">
-              <div className="flex items-center gap-2">
-                <Badge variant="accent">{uni.country}</Badge>
-                {uni.domain && <Badge variant="outline">{uni.domain}</Badge>}
+            <div className="flex items-start gap-4">
+              {uni.logoUrl && (
+                <img
+                  src={uni.logoUrl}
+                  alt={`${uni.name} logo`}
+                  className="h-14 w-14 shrink-0 rounded-xl border border-border bg-white object-contain p-1.5"
+                />
+              )}
+              <div className="space-y-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <Badge variant="accent">{uni.country}</Badge>
+                  {uni.institutionType && (
+                    <Badge variant="secondary">{uni.institutionType}</Badge>
+                  )}
+                  {uni.domain && <Badge variant="outline">{uni.domain}</Badge>}
+                  {isVerified && (
+                    <Badge variant="success" className="gap-1">
+                      <BadgeCheck className="h-3 w-3" />
+                      Verified
+                    </Badge>
+                  )}
+                </div>
+                <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
+                  {uni.name}
+                </h1>
+                <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
+                  <MapPin className="h-4 w-4 shrink-0" />
+                  <span>{locationLabel}</span>
+                </p>
+                {uni.address && (
+                  <p className="text-xs text-muted-foreground">{uni.address}</p>
+                )}
               </div>
-              <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
-                {uni.name}
-              </h1>
-              <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
-                <MapPin className="h-4 w-4" />
-                {uni.stateProvince ?? 'Location unavailable'}
-              </p>
             </div>
             <div className="flex flex-wrap gap-2">
-              {uni.website && (
+              {websiteHref && (
                 <Button asChild variant="outline">
-                  <a href={uni.website} target="_blank" rel="noreferrer">
+                  <a href={websiteHref} target="_blank" rel="noreferrer">
                     <Globe className="h-4 w-4" />
                     Official Website
                     <ExternalLink className="h-3.5 w-3.5" />
@@ -103,7 +134,7 @@ function UniversityDetailPage() {
               Institutional Overview
             </h2>
             <p className="mt-2 text-sm leading-relaxed text-foreground">
-              {uni.overview ?? 'Overview unavailable from public data source.'}
+              {uni.overview ?? 'Overview unavailable from public directory.'}
             </p>
           </div>
         </CardContent>
@@ -117,87 +148,192 @@ function UniversityDetailPage() {
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
-          {uni.programmes.map((prog) => (
-            <div
-              key={prog.id}
-              className="rounded-xl border border-border p-4 space-y-2"
-            >
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <h3 className="font-semibold text-foreground">{prog.courseName}</h3>
-                <Badge variant="secondary">{prog.level}</Badge>
-              </div>
-              <div className="grid gap-3 pt-1 text-xs sm:grid-cols-3">
-                <div>
-                  <span className="font-medium text-muted-foreground">Tuition: </span>
-                  <span className={prog.tuition ? 'text-foreground' : 'text-amber-700 italic'}>
-                    {prog.tuition ?? 'Unavailable (verify with advisor)'}
-                  </span>
+          {uni.programmes.length === 0 ? (
+            <p className="text-sm text-muted-foreground">
+              No programmes have been catalogued for this institution yet. Speak with a FESHIA advisor for bespoke course matching.
+            </p>
+          ) : (
+            uni.programmes.map((prog) => {
+              const entryUrl = toExternalUrl(prog.entryRequirementsUrl)
+              return (
+                <div
+                  key={prog.id}
+                  className="rounded-xl border border-border p-4 space-y-2"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <h3 className="font-semibold text-foreground">{prog.courseName}</h3>
+                      {(prog.subjectArea || prog.duration || prog.studyMode) && (
+                        <p className="text-xs text-muted-foreground">
+                          {[prog.subjectArea, prog.duration, prog.studyMode]
+                            .filter(Boolean)
+                            .join(' • ')}
+                        </p>
+                      )}
+                    </div>
+                    <Badge variant="secondary">{prog.level}</Badge>
+                  </div>
+                  <div className="grid gap-3 pt-1 text-xs sm:grid-cols-3">
+                    <div>
+                      <span className="font-medium text-muted-foreground">Tuition: </span>
+                      <span className={prog.tuition ? 'text-foreground' : 'text-amber-700 italic'}>
+                        {prog.tuition ?? 'Unavailable (verify with advisor)'}
+                      </span>
+                    </div>
+                    <div>
+                      <span className="font-medium text-muted-foreground">Intakes: </span>
+                      <span className={prog.intakes ? 'text-foreground' : 'text-amber-700 italic'}>
+                        {prog.intakes ?? 'Unavailable'}
+                      </span>
+                    </div>
+                    <div>
+                      <Button
+                        size="sm"
+                        variant="link"
+                        className="h-auto p-0 text-xs"
+                        onClick={() =>
+                          openEnquiryModal({
+                            source: 'UNIVERSITY_KNOW_MORE',
+                            universityId: uni.id,
+                            universityName: uni.name,
+                            destinationCountry: uni.country,
+                            programmeInterest: prog.courseName,
+                          })
+                        }
+                      >
+                        Enquire about this course →
+                      </Button>
+                    </div>
+                  </div>
+                  <p className="text-xs text-muted-foreground">
+                    <span className="font-medium">Requirements: </span>
+                    {prog.requirements ?? 'Unavailable — speak with a FESHIA consultant.'}
+                  </p>
+                  {entryUrl && (
+                    <div>
+                      <a
+                        href={entryUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-1 text-xs font-medium text-accent hover:underline"
+                      >
+                        Official Entry Requirements
+                        <ExternalLink className="h-3 w-3" />
+                      </a>
+                    </div>
+                  )}
                 </div>
-                <div>
-                  <span className="font-medium text-muted-foreground">Intakes: </span>
-                  <span className={prog.intakes ? 'text-foreground' : 'text-amber-700 italic'}>
-                    {prog.intakes ?? 'Unavailable'}
-                  </span>
-                </div>
-                <div>
-                  <Button
-                    size="sm"
-                    variant="link"
-                    className="h-auto p-0 text-xs"
-                    onClick={() =>
-                      openEnquiryModal({
-                        source: 'UNIVERSITY_KNOW_MORE',
-                        universityId: uni.id,
-                        universityName: uni.name,
-                        destinationCountry: uni.country,
-                        programmeInterest: prog.courseName,
-                      })
-                    }
-                  >
-                    Enquire about this course →
-                  </Button>
-                </div>
-              </div>
-              <p className="text-xs text-muted-foreground">
-                <span className="font-medium">Requirements: </span>
-                {prog.requirements ?? 'Unavailable from public API — speak with a FESHIA consultant.'}
-              </p>
-            </div>
-          ))}
+              )
+            })
+          )}
         </CardContent>
       </Card>
 
-      <Card className="bg-secondary/40">
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-sm">
-            <Database className="h-4 w-4 text-accent" />
-            Data Source Provenance & Transparency
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-2 text-xs text-muted-foreground">
-          <div className="flex items-start gap-2">
-            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
-            <p>
-              Directory records are cached from approved public APIs. Where tuition fees or deadlines are missing, FESHIA marks them unavailable rather than fabricating data.
-            </p>
-          </div>
-          <div className="flex flex-wrap gap-3 pt-1">
-            {uni.sources.map((src) => (
-              <a
-                key={src.id}
-                href={src.sourceUrl}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex items-center gap-1 rounded-md border border-border bg-card px-2.5 py-1 text-foreground hover:text-accent"
-              >
-                <span>{src.provider}</span>
-                <span className="text-muted-foreground">• Synced {formatDate(src.lastSyncedAt)}</span>
-                <ExternalLink className="h-3 w-3" />
-              </a>
-            ))}
-          </div>
-        </CardContent>
-      </Card>
+      {scholarships.length > 0 && (
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Award className="h-5 w-5 text-accent" />
+              Scholarships &amp; Funding
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            {scholarships.map((sch) => {
+              const sourceHref = toExternalUrl(sch.sourceUrl)
+              const awardAmount = sch.value
+                ? [sch.currency, sch.value].filter(Boolean).join(' ')
+                : null
+              return (
+                <div
+                  key={sch.id}
+                  className="rounded-xl border border-border p-4 space-y-2"
+                >
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <h3 className="font-semibold text-sm text-foreground">{sch.name}</h3>
+                    {awardAmount && <Badge variant="accent">{awardAmount}</Badge>}
+                  </div>
+                  {sch.eligibility && (
+                    <p className="text-xs text-muted-foreground">
+                      <span className="font-medium text-foreground">Eligibility: </span>
+                      {sch.eligibility}
+                    </p>
+                  )}
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
+                    {sch.deadline ? (
+                      <span className="inline-flex items-center gap-1">
+                        <Calendar className="h-3.5 w-3.5 text-accent" />
+                        Deadline: {formatDate(sch.deadline)}
+                      </span>
+                    ) : (
+                      <span>Check official page for application dates</span>
+                    )}
+                    {sourceHref && (
+                      <a
+                        href={sourceHref}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-1 font-medium text-accent hover:underline"
+                      >
+                        Scholarship Details
+                        <ExternalLink className="h-3 w-3" />
+                      </a>
+                    )}
+                  </div>
+                </div>
+              )
+            })}
+          </CardContent>
+        </Card>
+      )}
+
+      {admissionRequirements.length > 0 && (
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <CheckCircle2 className="h-5 w-5 text-accent" />
+              Admission Requirements
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            {admissionRequirements.map((req) => {
+              const sourceHref = toExternalUrl(req.sourceUrl)
+              const typeLabel = req.requirementType
+                .replace(/_/g, ' ')
+                .toLowerCase()
+                .replace(/\b\w/g, (c) => c.toUpperCase())
+              return (
+                <div
+                  key={req.id}
+                  className="rounded-xl border border-border p-4 space-y-1.5"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <Badge variant="outline">{typeLabel}</Badge>
+                    {sourceHref && (
+                      <a
+                        href={sourceHref}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-1 text-xs font-medium text-accent hover:underline"
+                      >
+                        Official Requirement
+                        <ExternalLink className="h-3 w-3" />
+                      </a>
+                    )}
+                  </div>
+                  <p className="text-sm text-foreground">{req.description}</p>
+                </div>
+              )
+            })}
+          </CardContent>
+        </Card>
+      )}
+
+      {uni.tuitionDisclaimer && (
+        <div className="flex items-start gap-2 rounded-xl border border-border bg-secondary/40 p-4 text-xs text-muted-foreground">
+          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
+          <p>{uni.tuitionDisclaimer}</p>
+        </div>
+      )}
       </div>
     </>
   )

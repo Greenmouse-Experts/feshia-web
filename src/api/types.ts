@@ -65,24 +65,61 @@ export interface Programme {
   id: string
   universityId: string
   courseName: string
-  level: 'Undergraduate' | 'Postgraduate' | 'PhD' | 'Foundation'
+  subjectArea?: string | null
+  level: 'Undergraduate' | 'Postgraduate' | 'PhD' | 'Foundation' | string
+  duration?: string | null
+  studyMode?: string | null
   requirements: string | null
+  entryRequirementsUrl?: string | null
   tuition: string | null
   intakes: string | null
+  source?: string | null
+  verifiedAt?: string | null
+}
+
+export interface AdmissionRequirement {
+  id: string
+  universityId?: string
+  programmeId?: string | null
+  requirementType: string
+  description: string
+  sourceUrl?: string | null
+  verifiedAt?: string | null
+}
+
+export interface Scholarship {
+  id: string
+  universityId?: string
+  programmeId?: string | null
+  name: string
+  eligibility?: string | null
+  value?: string | null
+  currency?: string | null
+  deadline?: string | null
+  sourceUrl?: string | null
+  verifiedAt?: string | null
 }
 
 export interface University {
   id: string
   name: string
   country: string
+  city?: string | null
   stateProvince: string | null
+  address?: string | null
+  institutionType?: string | null
   website: string | null
   domain: string | null
   overview: string | null
   logoUrl: string | null
   isFeatured: boolean
+  verificationStatus?: 'UNVERIFIED' | 'VERIFIED' | 'PUBLISHED' | string | null
+  lastVerifiedAt?: string | null
   sources: UniversitySource[]
   programmes: Programme[]
+  admissionRequirements?: AdmissionRequirement[]
+  scholarships?: Scholarship[]
+  tuitionDisclaimer?: string | null
 }
 
 export type EnquirySource =
