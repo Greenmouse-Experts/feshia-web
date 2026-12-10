@@ -31,6 +31,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { FormField } from '@/components/forms/FormField'
+import { ImageUploadField } from '@/components/forms/ImageUploadField'
 
 export const Route = createFileRoute('/cms/sections')({
   component: CmsSectionsPage,
@@ -115,6 +116,23 @@ const SECTION_ORDER: string[] = [
   'contact_info',
 ]
 
+const IMAGE_FIELD_EXCLUSIONS = /(alt|caption|credit|description|title|text)$/i
+const IMAGE_FIELD_FLAG_PREFIX = /^(is|has|show|hide|enable)(?=[A-Z_])/
+const IMAGE_FIELD_PATTERN =
+  /(?:image|image_?url|img_?url|photo(?:_?url)?|logo(?:_?url)?|thumbnail(?:_?url)?|avatar(?:_?url)?)$/i
+
+function isImageFieldKey(key: string): boolean {
+  const trimmed = key.trim()
+  if (
+    !trimmed ||
+    IMAGE_FIELD_EXCLUSIONS.test(trimmed) ||
+    IMAGE_FIELD_FLAG_PREFIX.test(trimmed)
+  ) {
+    return false
+  }
+  return IMAGE_FIELD_PATTERN.test(trimmed)
+}
+
 function isMultilineField(key: string, value: string): boolean {
   const lower = key.toLowerCase()
   return (
@@ -131,13 +149,20 @@ interface ContentFieldsEditorProps {
   draft: Record<string, string>
   onChange: React.Dispatch<React.SetStateAction<Record<string, string>>>
   idPrefix: string
+  disabled?: boolean
 }
 
-function ContentFieldsEditor({ draft, onChange, idPrefix }: ContentFieldsEditorProps) {
+function ContentFieldsEditor({
+  draft,
+  onChange,
+  idPrefix,
+  disabled = false,
+}: ContentFieldsEditorProps) {
   const [newKey, setNewKey] = useState('')
   const [newValue, setNewValue] = useState('')
 
   const entries = Object.entries(draft)
+  const isNewKeyImage = isImageFieldKey(newKey)
 
   const handleAddField = () => {
     const trimmedKey = newKey.trim()
@@ -173,6 +198,7 @@ function ContentFieldsEditor({ draft, onChange, idPrefix }: ContentFieldsEditorP
           {entries.map(([key, value]) => {
             const strValue = value ?? ''
             const fieldId = `${idPrefix}-${key}`
+            const isImageField = isImageFieldKey(key)
             return (
               <div key={key} className="space-y-1.5">
                 <div className="flex items-center justify-between gap-2">
@@ -183,6 +209,7 @@ function ContentFieldsEditor({ draft, onChange, idPrefix }: ContentFieldsEditorP
                     type="button"
                     variant="ghost"
                     size="sm"
+                    disabled={disabled}
                     className="h-7 px-2 text-muted-foreground hover:text-destructive"
                     onClick={() => handleRemoveField(key)}
                     aria-label={`Remove ${key} field`}
@@ -190,16 +217,27 @@ function ContentFieldsEditor({ draft, onChange, idPrefix }: ContentFieldsEditorP
                     <Trash2 className="h-3.5 w-3.5" />
                   </Button>
                 </div>
-                {isMultilineField(key, strValue) ? (
+                {isImageField ? (
+                  <ImageUploadField
+                    id={fieldId}
+                    folder="cms"
+                    value={strValue}
+                    disabled={disabled}
+                    previewAlt={`${key} preview`}
+                    onChange={(nextUrl) => onChange((p) => ({ ...p, [key]: nextUrl }))}
+                  />
+                ) : isMultilineField(key, strValue) ? (
                   <Textarea
                     id={fieldId}
                     rows={3}
+                    disabled={disabled}
                     value={strValue}
                     onChange={(e) => onChange((p) => ({ ...p, [key]: e.target.value }))}
                   />
                 ) : (
                   <Input
                     id={fieldId}
+                    disabled={disabled}
                     value={strValue}
                     onChange={(e) => onChange((p) => ({ ...p, [key]: e.target.value }))}
                   />
@@ -212,24 +250,65 @@ function ContentFieldsEditor({ draft, onChange, idPrefix }: ContentFieldsEditorP
 
       <div className="rounded-lg border border-border bg-secondary/20 p-3 space-y-2.5">
         <p className="text-xs font-medium text-muted-foreground">Add new field</p>
-        <div className="grid gap-2 sm:grid-cols-[1fr_1.4fr_auto] sm:items-center">
-          <Input
-            placeholder="Field key (e.g. title, body, ctaText)"
-            value={newKey}
-            onChange={(e) => setNewKey(e.target.value)}
-            aria-label="New field key"
-          />
-          <Input
-            placeholder="Initial value"
-            value={newValue}
-            onChange={(e) => setNewValue(e.target.value)}
-            aria-label="New field value"
-          />
-          <Button type="button" variant="outline" size="sm" onClick={handleAddField}>
-            <Plus className="h-3.5 w-3.5" />
-            Add Field
-          </Button>
-        </div>
+        {isNewKeyImage ? (
+          <div className="space-y-2.5">
+            <div className="grid gap-2 sm:grid-cols-[1fr_auto] sm:items-center">
+              <Input
+                placeholder="Field key (e.g. imageUrl, backgroundImage, logo)"
+                value={newKey}
+                disabled={disabled}
+                onChange={(e) => setNewKey(e.target.value)}
+                aria-label="New field key"
+              />
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={disabled}
+                onClick={handleAddField}
+              >
+                <Plus className="h-3.5 w-3.5" />
+                Add Field
+              </Button>
+            </div>
+            <ImageUploadField
+              id={`${idPrefix}-new-image-field`}
+              folder="cms"
+              value={newValue}
+              onChange={setNewValue}
+              disabled={disabled}
+              previewAlt={`${newKey.trim()} preview`}
+              placeholder="Upload an image or paste an image URL"
+            />
+          </div>
+        ) : (
+          <div className="grid gap-2 sm:grid-cols-[1fr_1.4fr_auto] sm:items-center">
+            <Input
+              placeholder="Field key (e.g. title, body, imageUrl)"
+              value={newKey}
+              disabled={disabled}
+              onChange={(e) => setNewKey(e.target.value)}
+              aria-label="New field key"
+            />
+            <Input
+              placeholder="Initial value"
+              value={newValue}
+              disabled={disabled}
+              onChange={(e) => setNewValue(e.target.value)}
+              aria-label="New field value"
+            />
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={disabled}
+              onClick={handleAddField}
+            >
+              <Plus className="h-3.5 w-3.5" />
+              Add Field
+            </Button>
+          </div>
+        )}
       </div>
     </div>
   )
@@ -280,6 +359,7 @@ function SectionEditor({ section }: { section: CmsSection }) {
             draft={draft}
             onChange={setDraft}
             idPrefix={`section-${section.id || section.sectionKey}`}
+            disabled={updateMutation.isPending}
           />
           <Button type="submit" variant="accent" disabled={updateMutation.isPending}>
             <Save className="h-4 w-4" />
@@ -411,7 +491,12 @@ function UpsertSectionDialog({
 
           <div className="space-y-1.5">
             <Label className="text-sm font-medium">Section Content</Label>
-            <ContentFieldsEditor draft={draft} onChange={setDraft} idPrefix="upsert-section" />
+            <ContentFieldsEditor
+              draft={draft}
+              onChange={setDraft}
+              idPrefix="upsert-section"
+              disabled={upsertMutation.isPending}
+            />
           </div>
 
           <DialogFooter>

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { createFileRoute } from '@tanstack/react-router'
-import { ImageOff, Pencil, Plus, Trash2, X } from 'lucide-react'
+import { Pencil, Plus, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 import {
   useCmsEvents,
@@ -36,61 +36,15 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { FormField } from '@/components/forms/FormField'
+import {
+  ImageGalleryUploadField,
+  ImageUploadField,
+} from '@/components/forms/ImageUploadField'
 import { formatDateTime } from '@/lib/utils'
 
 export const Route = createFileRoute('/cms/events')({
   component: CmsEventsPage,
 })
-
-function parseImageUrls(raw: string): string[] {
-  return Array.from(
-    new Set(
-      raw
-        .split(/\r?\n/)
-        .map((url) => url.trim())
-        .filter(Boolean),
-    ),
-  )
-}
-
-function ImagePreviewThumb({
-  url,
-  alt,
-  onRemove,
-}: {
-  url: string
-  alt: string
-  onRemove?: () => void
-}) {
-  const [failed, setFailed] = useState(false)
-  return (
-    <div className="group relative aspect-video overflow-hidden rounded-md border border-border bg-muted">
-      {failed ? (
-        <div className="flex h-full w-full flex-col items-center justify-center gap-1 p-1 text-center text-[10px] text-muted-foreground">
-          <ImageOff className="h-3.5 w-3.5" />
-          <span className="w-full truncate px-1">Preview unavailable</span>
-        </div>
-      ) : (
-        <img
-          src={url}
-          alt={alt}
-          onError={() => setFailed(true)}
-          className="h-full w-full object-cover"
-        />
-      )}
-      {onRemove && (
-        <button
-          type="button"
-          onClick={onRemove}
-          aria-label={`Remove ${alt}`}
-          className="absolute top-1 right-1 rounded-full bg-slate-950/75 p-0.5 text-white opacity-90 transition-opacity hover:bg-slate-950 focus:opacity-100 sm:opacity-0 sm:group-hover:opacity-100"
-        >
-          <X className="h-3 w-3" />
-        </button>
-      )}
-    </div>
-  )
-}
 
 function CmsEventsPage() {
   const { data: events, isLoading, isError, error, refetch } = useCmsEvents()
@@ -107,7 +61,9 @@ function CmsEventsPage() {
   const [description, setDescription] = useState('')
   const [isVirtual, setIsVirtual] = useState(true)
   const [imageUrl, setImageUrl] = useState('')
-  const [imagesText, setImagesText] = useState('')
+  const [images, setImages] = useState<string[]>([])
+
+  const isSaving = createMutation.isPending || updateMutation.isPending
 
   if (isLoading) return <PageLoader label="Loading events..." />
   if (isError) {
@@ -134,7 +90,7 @@ function CmsEventsPage() {
     setDescription('')
     setIsVirtual(true)
     setImageUrl('')
-    setImagesText('')
+    setImages([])
     setOpen(true)
   }
 
@@ -146,20 +102,21 @@ function CmsEventsPage() {
     setDescription(evt.description)
     setIsVirtual(Boolean(evt.isVirtual))
     setImageUrl(evt.imageUrl ?? '')
-    setImagesText((evt.images ?? []).filter(Boolean).join('\n'))
+    setImages(
+      Array.from(
+        new Set((evt.images ?? []).map((url) => url.trim()).filter(Boolean)),
+      ),
+    )
     setOpen(true)
-  }
-
-  const parsedImages = parseImageUrls(imagesText)
-
-  const handleRemoveGalleryImage = (targetUrl: string) => {
-    setImagesText(parsedImages.filter((url) => url !== targetUrl).join('\n'))
   }
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!title.trim()) return
     const trimmedImageUrl = imageUrl.trim()
+    const cleanImages = Array.from(
+      new Set(images.map((url) => url.trim()).filter(Boolean)),
+    )
     try {
       if (editing) {
         await updateMutation.mutateAsync({
@@ -170,7 +127,7 @@ function CmsEventsPage() {
           locationOrLink,
           isVirtual,
           imageUrl: trimmedImageUrl || undefined,
-          images: parsedImages,
+          images: cleanImages,
         })
         toast.success('Event updated!')
       } else {
@@ -182,7 +139,7 @@ function CmsEventsPage() {
           isVirtual,
           isPublished: true,
           imageUrl: trimmedImageUrl || undefined,
-          images: parsedImages.length > 0 ? parsedImages : undefined,
+          images: cleanImages.length > 0 ? cleanImages : undefined,
         })
         toast.success('Event created and published!')
       }
@@ -191,7 +148,7 @@ function CmsEventsPage() {
       setDescription('')
       setLocationOrLink('')
       setImageUrl('')
-      setImagesText('')
+      setImages([])
       setOpen(false)
     } catch (err) {
       toast.error(extract_message(err, 'Failed to save event'))
@@ -308,53 +265,36 @@ function CmsEventsPage() {
               <Textarea rows={3} value={description} onChange={(e) => setDescription(e.target.value)} required />
             </FormField>
             <FormField
-              label="Cover Image URL"
+              label="Featured Image"
               htmlFor="cms-event-cover-image"
-              hint="Optional. Paste a direct image URL for the event banner."
+              hint="Optional. Upload a banner image or paste an image URL."
             >
-              <Input
+              <ImageUploadField
+                key={`cover-${editing?.id ?? 'new'}`}
                 id="cms-event-cover-image"
-                type="text"
-                inputMode="url"
-                placeholder="https://example.com/event-banner.jpg"
+                folder="events"
                 value={imageUrl}
-                onChange={(e) => setImageUrl(e.target.value)}
+                onChange={setImageUrl}
+                disabled={isSaving}
+                previewAlt="Event featured image"
+                placeholder="Drag and drop event banner, or click to upload"
               />
-              {imageUrl.trim() && (
-                <div className="mt-2 max-w-[180px]">
-                  <ImagePreviewThumb
-                    key={imageUrl.trim()}
-                    url={imageUrl.trim()}
-                    alt="Event cover preview"
-                    onRemove={() => setImageUrl('')}
-                  />
-                </div>
-              )}
             </FormField>
             <FormField
-              label="Gallery Image URLs"
+              label="Event Gallery Images"
               htmlFor="cms-event-gallery-images"
-              hint="Optional. Enter one image URL per line."
+              hint="Optional. Upload multiple images, reorder them, or paste image URLs."
             >
-              <Textarea
+              <ImageGalleryUploadField
+                key={`gallery-${editing?.id ?? 'new'}`}
                 id="cms-event-gallery-images"
-                rows={3}
-                placeholder={'https://example.com/event-1.jpg\nhttps://example.com/event-2.jpg'}
-                value={imagesText}
-                onChange={(e) => setImagesText(e.target.value)}
+                folder="events"
+                value={images}
+                onChange={setImages}
+                disabled={isSaving}
+                previewAlt="Event gallery image"
+                placeholder="Drag and drop gallery images, or click to upload"
               />
-              {parsedImages.length > 0 && (
-                <div className="mt-2 grid grid-cols-3 gap-2 sm:grid-cols-4">
-                  {parsedImages.map((url, idx) => (
-                    <ImagePreviewThumb
-                      key={url}
-                      url={url}
-                      alt={`Event gallery image ${idx + 1}`}
-                      onRemove={() => handleRemoveGalleryImage(url)}
-                    />
-                  ))}
-                </div>
-              )}
             </FormField>
             <div className="flex justify-end gap-2">
               <Button type="button" variant="outline" onClick={() => setOpen(false)}>
@@ -363,7 +303,7 @@ function CmsEventsPage() {
               <Button
                 type="submit"
                 variant="accent"
-                disabled={createMutation.isPending || updateMutation.isPending}
+                disabled={isSaving}
               >
                 {editing ? 'Save Changes' : 'Save & Publish'}
               </Button>
