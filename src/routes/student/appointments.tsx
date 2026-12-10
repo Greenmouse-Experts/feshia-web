@@ -1,6 +1,13 @@
 import { useState } from 'react'
 import { createFileRoute } from '@tanstack/react-router'
-import { CalendarPlus } from 'lucide-react'
+import {
+  CalendarPlus,
+  Check,
+  ExternalLink,
+  MapPin,
+  Video,
+  X,
+} from 'lucide-react'
 import { toast } from 'sonner'
 import { useAuth } from '@/store/authStore'
 import { extract_message } from '@/api/client'
@@ -8,6 +15,7 @@ import {
   useAppointmentSlots,
   useBookAppointment,
   useCancelAppointment,
+  useRespondToReschedule,
   useStudentAppointments,
 } from '@/api/studentApi'
 import type { Appointment } from '@/api/types'
@@ -16,6 +24,7 @@ import { PageLoader } from '@/components/layout/PageLoader'
 import { ErrorState } from '@/components/layout/ErrorState'
 import { EmptyState } from '@/components/layout/EmptyState'
 import { StatusBadge } from '@/components/data-display/StatusBadge'
+import { Badge } from '@/components/ui/badge'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -43,10 +52,14 @@ function StudentAppointmentsPage() {
   const slotsQuery = useAppointmentSlots(selectedDate)
   const bookMutation = useBookAppointment(user?.id ?? '', user?.name ?? '')
   const cancelMutation = useCancelAppointment(user?.id ?? '')
+  const respondMutation = useRespondToReschedule(user?.id ?? '')
 
   const [selectedSlot, setSelectedSlot] = useState('')
   const [type, setType] = useState<Appointment['type']>('Initial Consultation')
+  const [locationType, setLocationType] = useState<'VIRTUAL' | 'PHYSICAL'>('VIRTUAL')
   const [notes, setNotes] = useState('')
+  const [rejectingId, setRejectingId] = useState<string | null>(null)
+  const [rejectReason, setRejectReason] = useState('')
 
   if (appointmentsQuery.isLoading) {
     return <PageLoader label="Loading appointments..." />
@@ -59,7 +72,12 @@ function StudentAppointmentsPage() {
       return
     }
     try {
-      await bookMutation.mutateAsync({ scheduledAt: selectedSlot, type, notes })
+      await bookMutation.mutateAsync({
+        scheduledAt: selectedSlot,
+        type,
+        locationType,
+        notes,
+      })
       setSelectedSlot('')
       setNotes('')
       toast.success('Appointment booked! Awaiting advisor confirmation.')
@@ -71,11 +89,36 @@ function StudentAppointmentsPage() {
   const handleCancel = async (appointmentId: string) => {
     try {
       await cancelMutation.mutateAsync(appointmentId)
+      if (rejectingId === appointmentId) {
+        setRejectingId(null)
+        setRejectReason('')
+      }
       toast.success('Appointment cancelled')
     } catch (err) {
       toast.error(extract_message(err, 'Failed to cancel appointment'))
     }
   }
+
+  const handleRescheduleResponse = async (
+    appointmentId: string,
+    decision: 'ACCEPT' | 'REJECT',
+    reason?: string,
+  ) => {
+    try {
+      await respondMutation.mutateAsync({ appointmentId, decision, reason })
+      setRejectingId(null)
+      setRejectReason('')
+      toast.success(
+        decision === 'ACCEPT'
+          ? 'Rescheduled appointment accepted!'
+          : 'Reschedule declined.',
+      )
+    } catch (err) {
+      toast.error(extract_message(err, 'Failed to respond to reschedule'))
+    }
+  }
+
+  const isMutating = cancelMutation.isPending || respondMutation.isPending
 
   return (
     <div className="space-y-6">
@@ -94,22 +137,39 @@ function StudentAppointmentsPage() {
           </CardHeader>
           <CardContent>
             <form onSubmit={handleBook} className="space-y-4">
-              <FormField label="Consultation Type" required>
-                <Select
-                  value={type}
-                  onValueChange={(v) => setType(v as Appointment['type'])}
-                >
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="Initial Consultation">Initial Consultation</SelectItem>
-                    <SelectItem value="University Selection">University Selection</SelectItem>
-                    <SelectItem value="Document Review">Document Review</SelectItem>
-                    <SelectItem value="Visa Guidance">Visa Guidance</SelectItem>
-                  </SelectContent>
-                </Select>
-              </FormField>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <FormField label="Consultation Type" required>
+                  <Select
+                    value={type}
+                    onValueChange={(v) => setType(v as Appointment['type'])}
+                  >
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="Initial Consultation">Initial Consultation</SelectItem>
+                      <SelectItem value="University Selection">University Selection</SelectItem>
+                      <SelectItem value="Document Review">Document Review</SelectItem>
+                      <SelectItem value="Visa Guidance">Visa Guidance</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </FormField>
+
+                <FormField label="Meeting Format" required>
+                  <Select
+                    value={locationType}
+                    onValueChange={(v) => setLocationType(v as 'VIRTUAL' | 'PHYSICAL')}
+                  >
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="VIRTUAL">Virtual (Online Meeting)</SelectItem>
+                      <SelectItem value="PHYSICAL">Physical (In-Person Office)</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </FormField>
+              </div>
 
               <FormField label="Preferred Date" required>
                 <Input
@@ -194,31 +254,159 @@ function StudentAppointmentsPage() {
                 description="Select a date and available slot on the left to book a consultation."
               />
             ) : (
-              (appointmentsQuery.data ?? []).map((apt) => (
-                <div
-                  key={apt.id}
-                  className="rounded-xl border border-border p-4 space-y-2"
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <p className="font-semibold text-sm">{apt.type}</p>
-                    <StatusBadge status={apt.status} />
+              (appointmentsQuery.data ?? []).map((apt) => {
+                const isRescheduled = apt.status === 'RESCHEDULED'
+                const isPhysical =
+                  apt.locationType === 'PHYSICAL' || apt.locationType === 'IN_PERSON'
+                const isVirtual = apt.locationType === 'VIRTUAL'
+                const isRejecting = rejectingId === apt.id
+                const isUrl = Boolean(
+                  apt.locationDetails && /^https?:\/\//i.test(apt.locationDetails),
+                )
+
+                return (
+                  <div
+                    key={apt.id}
+                    className="rounded-xl border border-border p-4 space-y-2.5"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <p className="font-semibold text-sm">{apt.type}</p>
+                        {apt.locationType && (
+                          <Badge variant="outline" className="gap-1 text-[10px]">
+                            {isPhysical ? (
+                              <MapPin className="h-3 w-3" />
+                            ) : (
+                              <Video className="h-3 w-3" />
+                            )}
+                            {isPhysical ? 'Physical' : isVirtual ? 'Virtual' : apt.locationType}
+                          </Badge>
+                        )}
+                      </div>
+                      <StatusBadge status={apt.status} />
+                    </div>
+
+                    <p className="text-xs text-muted-foreground">
+                      {formatDateTime(apt.scheduledAt)} • Advisor: {apt.adminName ?? 'Unassigned'}
+                    </p>
+
+                    {apt.locationDetails && (
+                      <div className="text-xs">
+                        {isUrl ? (
+                          <a
+                            href={apt.locationDetails}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex items-center gap-1 font-medium text-accent hover:underline"
+                          >
+                            Join Virtual Meeting
+                            <ExternalLink className="h-3 w-3" />
+                          </a>
+                        ) : (
+                          <p className="text-muted-foreground">
+                            {isPhysical ? 'Physical Address' : 'Location'}:{' '}
+                            <span className="text-foreground">{apt.locationDetails}</span>
+                          </p>
+                        )}
+                      </div>
+                    )}
+
+                    {apt.notes && <p className="text-xs text-foreground">{apt.notes}</p>}
+
+                    {apt.rescheduleResponseNote && (
+                      <p className="text-xs text-muted-foreground">
+                        Your response: <span className="text-foreground">{apt.rescheduleResponseNote}</span>
+                      </p>
+                    )}
+
+                    {isRescheduled && (
+                      <div className="rounded-lg border border-sky-200 bg-sky-50/70 p-3 space-y-2.5">
+                        <p className="text-xs font-medium text-sky-950">
+                          Your advisor proposed a new time ({formatDateTime(apt.scheduledAt)}).
+                          Please accept, reject, or cancel this appointment.
+                        </p>
+
+                        {isRejecting ? (
+                          <div className="space-y-2">
+                            <Input
+                              value={rejectReason}
+                              onChange={(e) => setRejectReason(e.target.value)}
+                              placeholder="Optional reason (e.g. Time conflicts with class)"
+                              className="h-8 bg-white text-xs"
+                            />
+                            <div className="flex flex-wrap gap-2">
+                              <Button
+                                size="sm"
+                                variant="destructive"
+                                disabled={isMutating}
+                                onClick={() =>
+                                  handleRescheduleResponse(apt.id, 'REJECT', rejectReason)
+                                }
+                              >
+                                Confirm Reject
+                              </Button>
+                              <Button
+                                size="sm"
+                                variant="ghost"
+                                disabled={isMutating}
+                                onClick={() => {
+                                  setRejectingId(null)
+                                  setRejectReason('')
+                                }}
+                              >
+                                Back
+                              </Button>
+                            </div>
+                          </div>
+                        ) : (
+                          <div className="flex flex-wrap gap-2">
+                            <Button
+                              size="sm"
+                              variant="accent"
+                              disabled={isMutating}
+                              onClick={() => handleRescheduleResponse(apt.id, 'ACCEPT')}
+                            >
+                              <Check className="h-3.5 w-3.5" />
+                              Accept New Time
+                            </Button>
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              disabled={isMutating}
+                              onClick={() => {
+                                setRejectingId(apt.id)
+                                setRejectReason('')
+                              }}
+                            >
+                              <X className="h-3.5 w-3.5 text-destructive" />
+                              Reject Reschedule
+                            </Button>
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              disabled={isMutating}
+                              onClick={() => handleCancel(apt.id)}
+                            >
+                              Cancel Appointment
+                            </Button>
+                          </div>
+                        )}
+                      </div>
+                    )}
+
+                    {apt.status !== 'CANCELLED' && !isRescheduled && (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => handleCancel(apt.id)}
+                        disabled={isMutating}
+                      >
+                        Cancel Appointment
+                      </Button>
+                    )}
                   </div>
-                  <p className="text-xs text-muted-foreground">
-                    {formatDateTime(apt.scheduledAt)} • Advisor: {apt.adminName ?? 'Unassigned'}
-                  </p>
-                  {apt.notes && <p className="text-xs text-foreground">{apt.notes}</p>}
-                  {apt.status !== 'CANCELLED' && (
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() => handleCancel(apt.id)}
-                      disabled={cancelMutation.isPending}
-                    >
-                      Cancel Appointment
-                    </Button>
-                  )}
-                </div>
-              ))
+                )
+              })
             )}
           </CardContent>
         </Card>

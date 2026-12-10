@@ -219,6 +219,7 @@ export interface ApplicationRecord {
 }
 
 export type AppointmentStatus = 'PENDING' | 'CONFIRMED' | 'RESCHEDULED' | 'CANCELLED'
+export type AppointmentLocationType = 'VIRTUAL' | 'PHYSICAL'
 
 export interface Appointment {
   id: string
@@ -253,7 +254,7 @@ export interface Appointment {
     | 'Visa Guidance'
     | 'University Selection'
     | string
-  locationType?: 'VIRTUAL' | 'IN_PERSON' | string | null
+  locationType?: AppointmentLocationType | string | null
   locationDetails?: string | null
   notes: string
   rescheduleResponseNote?: string | null

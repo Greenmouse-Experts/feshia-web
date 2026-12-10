@@ -424,7 +424,7 @@ export function useBookAppointment(userId: string, _studentName?: string) {
     mutationFn: async (payload: {
       scheduledAt: string
       type: Appointment['type']
-      locationType?: 'VIRTUAL' | 'IN_PERSON'
+      locationType: 'VIRTUAL' | 'PHYSICAL'
       notes: string
     }) => {
       try {

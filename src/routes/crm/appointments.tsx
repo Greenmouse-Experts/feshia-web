@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
-import { CalendarClock, CheckCircle2, Search, XCircle } from 'lucide-react'
+import { CalendarClock, CheckCircle2, Search, Video, MapPin, XCircle } from 'lucide-react'
 import { toast } from 'sonner'
 import { z } from 'zod'
 import { extract_message } from '@/api/client'
@@ -17,9 +17,11 @@ import { EmptyState } from '@/components/layout/EmptyState'
 import { ErrorState } from '@/components/layout/ErrorState'
 import { StatusBadge } from '@/components/data-display/StatusBadge'
 import { Card } from '@/components/ui/card'
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import {
   Select,
   SelectContent,
@@ -44,6 +46,7 @@ import {
 } from '@/components/ui/table'
 import { FormField } from '@/components/forms/FormField'
 import { formatDateTime } from '@/lib/utils'
+import { AvailabilityManager } from './-components/AvailabilityManager'
 
 const APPOINTMENT_STATUSES: Array<'ALL' | AppointmentStatus> = [
   'ALL',
@@ -85,14 +88,13 @@ function CrmAppointmentsPage() {
   const adminsQuery = useApplicationAdmins()
   const updateMutation = useUpdateCrmAppointment()
 
-  const [rescheduleTarget, setRescheduleTarget] = useState<Appointment | null>(null)
+  const [activeTab, setActiveTab] = useState<'queue' | 'availability'>('queue')
+  const [modalMode, setModalMode] = useState<'confirm' | 'reschedule' | null>(null)
+  const [activeApt, setActiveApt] = useState<Appointment | null>(null)
   const [scheduledLocal, setScheduledLocal] = useState('')
   const [assignedAdminId, setAssignedAdminId] = useState('')
+  const [locationDetails, setLocationDetails] = useState('')
   const [notes, setNotes] = useState('')
-
-  if (appointmentsQuery.isLoading) {
-    return <PageLoader label="Loading consultation appointments..." />
-  }
 
   const appointments = appointmentsQuery.data?.items ?? []
   const meta = appointmentsQuery.data?.meta ?? {
@@ -103,49 +105,71 @@ function CrmAppointmentsPage() {
   }
   const admins = adminsQuery.data ?? []
 
-  const openReschedule = (apt: Appointment) => {
-    setRescheduleTarget(apt)
+  const openModal = (apt: Appointment, mode: 'confirm' | 'reschedule') => {
+    setActiveApt(apt)
+    setModalMode(mode)
     setScheduledLocal(toDatetimeLocalValue(apt.scheduledAt))
     setAssignedAdminId(apt.adminId ?? 'UNASSIGNED')
+    setLocationDetails(apt.locationDetails ?? '')
     setNotes(apt.notes ?? '')
   }
 
-  const handleQuickStatus = async (apt: Appointment, nextStatus: 'CONFIRMED' | 'CANCELLED') => {
+  const closeModal = () => {
+    setModalMode(null)
+    setActiveApt(null)
+  }
+
+  const handleCancel = async (apt: Appointment) => {
     try {
       await updateMutation.mutateAsync({
         appointmentId: apt.id,
-        status: nextStatus,
+        status: 'CANCELLED',
       })
-      toast.success(
-        nextStatus === 'CONFIRMED'
-          ? `Appointment for ${apt.studentName} confirmed.`
-          : `Appointment for ${apt.studentName} cancelled.`,
-      )
+      toast.success(`Appointment for ${apt.studentName} cancelled.`)
     } catch (err) {
-      toast.error(extract_message(err, 'Failed to update appointment'))
+      toast.error(extract_message(err, 'Failed to cancel appointment'))
     }
   }
 
-  const handleRescheduleSubmit = async (e: React.FormEvent) => {
+  const handleModalSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (!rescheduleTarget) return
-    const parsedDate = new Date(scheduledLocal)
-    if (!scheduledLocal || Number.isNaN(parsedDate.getTime())) {
-      toast.error('Please enter a valid date and time.')
+    if (!activeApt || !modalMode) return
+
+    if (modalMode === 'reschedule') {
+      const parsedDate = new Date(scheduledLocal)
+      if (!scheduledLocal || Number.isNaN(parsedDate.getTime())) {
+        toast.error('Please enter a valid date and time.')
+        return
+      }
+      try {
+        await updateMutation.mutateAsync({
+          appointmentId: activeApt.id,
+          status: 'RESCHEDULED',
+          scheduledAt: parsedDate.toISOString(),
+          adminId: assignedAdminId && assignedAdminId !== 'UNASSIGNED' ? assignedAdminId : undefined,
+          locationDetails: locationDetails.trim() || undefined,
+          notes: notes.trim(),
+        })
+        toast.success('Appointment rescheduled! Student can now accept or decline.')
+        closeModal()
+      } catch (err) {
+        toast.error(extract_message(err, 'Failed to reschedule appointment'))
+      }
       return
     }
+
     try {
       await updateMutation.mutateAsync({
-        appointmentId: rescheduleTarget.id,
-        status: 'RESCHEDULED',
-        scheduledAt: parsedDate.toISOString(),
+        appointmentId: activeApt.id,
+        status: 'CONFIRMED',
         adminId: assignedAdminId && assignedAdminId !== 'UNASSIGNED' ? assignedAdminId : undefined,
+        locationDetails: locationDetails.trim() || undefined,
         notes: notes.trim(),
       })
-      toast.success('Appointment rescheduled!')
-      setRescheduleTarget(null)
+      toast.success(`Appointment for ${activeApt.studentName} confirmed.`)
+      closeModal()
     } catch (err) {
-      toast.error(extract_message(err, 'Failed to reschedule appointment'))
+      toast.error(extract_message(err, 'Failed to confirm appointment'))
     }
   }
 
@@ -153,166 +177,282 @@ function CrmAppointmentsPage() {
     <div className="space-y-6">
       <PageHeader
         title="Consultation Appointments"
-        description="Review student consultation requests, confirm slots, reschedule meetings, or assign advisors."
+        description="Review student consultation requests, confirm or reschedule slots, and configure weekly availability."
       />
 
-      <div className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4 sm:flex-row">
-        <div className="relative flex-1">
-          <Search className="absolute top-3 left-3 h-4 w-4 text-muted-foreground" />
-          <Input
-            value={search}
-            onChange={(e) => {
-              navigate({
-                search: (prev) => ({
-                  ...prev,
-                  search: e.target.value,
-                  page: 1,
-                }),
-              })
-            }}
-            placeholder="Search by student, advisor, type, or notes..."
-            className="pl-9"
-          />
-        </div>
-        <div className="w-full sm:w-52">
-          <Select
-            value={statusFilter}
-            onValueChange={(v) => {
-              navigate({
-                search: (prev) => ({
-                  ...prev,
-                  status: v as 'ALL' | AppointmentStatus,
-                  page: 1,
-                }),
-              })
-            }}
-          >
-            <SelectTrigger>
-              <SelectValue placeholder="Filter by status" />
-            </SelectTrigger>
-            <SelectContent>
-              {APPOINTMENT_STATUSES.map((s) => (
-                <SelectItem key={s} value={s}>
-                  {s === 'ALL' ? 'All Statuses' : s}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-      </div>
+      <Tabs
+        value={activeTab}
+        onValueChange={(v) => setActiveTab(v as 'queue' | 'availability')}
+        className="space-y-6"
+      >
+        <TabsList className="h-auto max-w-full flex-wrap">
+          <TabsTrigger value="queue">Appointments ({meta.total})</TabsTrigger>
+          <TabsTrigger value="availability">Available Slots</TabsTrigger>
+        </TabsList>
 
-      {appointmentsQuery.isError ? (
-        <ErrorState
-          title="Unable to load appointments"
-          error={appointmentsQuery.error}
-          onRetry={() => appointmentsQuery.refetch()}
-        />
-      ) : appointments.length === 0 ? (
-        <EmptyState
-          title="No appointments found"
-          description="Student consultation bookings will appear here once scheduled or matching your filters."
-        />
-      ) : (
-        <Card>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Student</TableHead>
-                <TableHead>Consultation Type</TableHead>
-                <TableHead>Scheduled At</TableHead>
-                <TableHead>Advisor</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead>Notes</TableHead>
-                <TableHead className="text-right">Actions</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {appointments.map((apt) => {
-                const isCancelled = apt.status === 'CANCELLED'
-                const isConfirmed = apt.status === 'CONFIRMED'
-                return (
-                  <TableRow key={apt.id}>
-                    <TableCell>
-                      <p className="font-medium text-sm">{apt.studentName}</p>
-                      {apt.student?.email && (
-                        <p className="text-xs text-muted-foreground">{apt.student.email}</p>
-                      )}
-                    </TableCell>
-                    <TableCell className="text-sm">{apt.type}</TableCell>
-                    <TableCell className="text-xs text-muted-foreground whitespace-nowrap">
-                      {formatDateTime(apt.scheduledAt)}
-                    </TableCell>
-                    <TableCell className="text-sm text-muted-foreground">
-                      {apt.adminName ?? 'Unassigned'}
-                    </TableCell>
-                    <TableCell>
-                      <StatusBadge status={apt.status} />
-                    </TableCell>
-                    <TableCell className="max-w-xs truncate text-xs text-muted-foreground">
-                      {apt.notes || '—'}
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <div className="inline-flex flex-wrap justify-end gap-1.5">
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          disabled={isCancelled || isConfirmed || updateMutation.isPending}
-                          onClick={() => handleQuickStatus(apt, 'CONFIRMED')}
-                        >
-                          <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
-                          Confirm
-                        </Button>
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          disabled={isCancelled || updateMutation.isPending}
-                          onClick={() => openReschedule(apt)}
-                        >
-                          <CalendarClock className="h-3.5 w-3.5" />
-                          Reschedule
-                        </Button>
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          disabled={isCancelled || updateMutation.isPending}
-                          onClick={() => handleQuickStatus(apt, 'CANCELLED')}
-                        >
-                          <XCircle className="h-3.5 w-3.5 text-destructive" />
-                          Cancel
-                        </Button>
-                      </div>
-                    </TableCell>
+        <TabsContent value="queue" className="space-y-6">
+          <div className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4 sm:flex-row">
+            <div className="relative flex-1">
+              <Search className="absolute top-3 left-3 h-4 w-4 text-muted-foreground" />
+              <Input
+                value={search}
+                onChange={(e) => {
+                  navigate({
+                    search: (prev) => ({
+                      ...prev,
+                      search: e.target.value,
+                      page: 1,
+                    }),
+                  })
+                }}
+                placeholder="Search by student, advisor, type, or notes..."
+                className="pl-9"
+              />
+            </div>
+            <div className="w-full sm:w-52">
+              <Select
+                value={statusFilter}
+                onValueChange={(v) => {
+                  navigate({
+                    search: (prev) => ({
+                      ...prev,
+                      status: v as 'ALL' | AppointmentStatus,
+                      page: 1,
+                    }),
+                  })
+                }}
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="Filter by status" />
+                </SelectTrigger>
+                <SelectContent>
+                  {APPOINTMENT_STATUSES.map((s) => (
+                    <SelectItem key={s} value={s}>
+                      {s === 'ALL' ? 'All Statuses' : s}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+
+          {appointmentsQuery.isLoading ? (
+            <PageLoader label="Loading consultation appointments..." />
+          ) : appointmentsQuery.isError ? (
+            <ErrorState
+              title="Unable to load appointments"
+              error={appointmentsQuery.error}
+              onRetry={() => appointmentsQuery.refetch()}
+            />
+          ) : appointments.length === 0 ? (
+            <EmptyState
+              title="No appointments found"
+              description="Student consultation bookings will appear here once scheduled or matching your filters."
+            />
+          ) : (
+            <Card>
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Student</TableHead>
+                    <TableHead>Consultation &amp; Format</TableHead>
+                    <TableHead>Scheduled At</TableHead>
+                    <TableHead>Advisor</TableHead>
+                    <TableHead>Status</TableHead>
+                    <TableHead>Notes</TableHead>
+                    <TableHead className="text-right">Actions</TableHead>
                   </TableRow>
-                )
-              })}
-            </TableBody>
-          </Table>
-          <Pagination meta={meta} className="px-4 pb-4" />
-        </Card>
-      )}
+                </TableHeader>
+                <TableBody>
+                  {appointments.map((apt) => {
+                    const isCancelled = apt.status === 'CANCELLED'
+                    const isConfirmed = apt.status === 'CONFIRMED'
+                    const isPhysical =
+                      apt.locationType === 'PHYSICAL' || apt.locationType === 'IN_PERSON'
+                    const isVirtual = apt.locationType === 'VIRTUAL'
+                    const isUrl = Boolean(
+                      apt.locationDetails && /^https?:\/\//i.test(apt.locationDetails),
+                    )
+                    return (
+                      <TableRow key={apt.id}>
+                        <TableCell>
+                          <p className="font-medium text-sm">{apt.studentName}</p>
+                          {(apt.studentEmail || apt.student?.email) && (
+                            <p className="text-xs text-muted-foreground">
+                              {apt.studentEmail ?? apt.student?.email}
+                            </p>
+                          )}
+                        </TableCell>
+                        <TableCell className="text-sm space-y-1">
+                          <p>{apt.type}</p>
+                          {apt.locationType && (
+                            <Badge variant="outline" className="gap-1 text-[10px]">
+                              {isPhysical ? (
+                                <MapPin className="h-3 w-3" />
+                              ) : (
+                                <Video className="h-3 w-3" />
+                              )}
+                              {isPhysical ? 'Physical' : isVirtual ? 'Virtual' : apt.locationType}
+                            </Badge>
+                          )}
+                          {apt.locationDetails &&
+                            (isUrl ? (
+                              <a
+                                href={apt.locationDetails}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="block max-w-[220px] truncate text-xs text-accent hover:underline"
+                              >
+                                {apt.locationDetails}
+                              </a>
+                            ) : (
+                              <p className="max-w-[220px] truncate text-xs text-muted-foreground">
+                                {apt.locationDetails}
+                              </p>
+                            ))}
+                        </TableCell>
+                        <TableCell className="text-xs text-muted-foreground whitespace-nowrap">
+                          {formatDateTime(apt.scheduledAt)}
+                        </TableCell>
+                        <TableCell className="text-sm text-muted-foreground">
+                          {apt.adminName ?? 'Unassigned'}
+                        </TableCell>
+                        <TableCell>
+                          <StatusBadge status={apt.status} />
+                        </TableCell>
+                        <TableCell className="max-w-xs text-xs text-muted-foreground space-y-1">
+                          <p className="truncate">{apt.notes || '—'}</p>
+                          {apt.rescheduleResponseNote && (
+                            <p className="truncate text-foreground">
+                              Student note: {apt.rescheduleResponseNote}
+                            </p>
+                          )}
+                        </TableCell>
+                        <TableCell className="text-right">
+                          <div className="inline-flex flex-wrap justify-end gap-1.5">
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              disabled={isCancelled || isConfirmed || updateMutation.isPending}
+                              onClick={() => openModal(apt, 'confirm')}
+                            >
+                              <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
+                              Confirm
+                            </Button>
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              disabled={isCancelled || updateMutation.isPending}
+                              onClick={() => openModal(apt, 'reschedule')}
+                            >
+                              <CalendarClock className="h-3.5 w-3.5" />
+                              Reschedule
+                            </Button>
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              disabled={isCancelled || updateMutation.isPending}
+                              onClick={() => handleCancel(apt)}
+                            >
+                              <XCircle className="h-3.5 w-3.5 text-destructive" />
+                              Cancel
+                            </Button>
+                          </div>
+                        </TableCell>
+                      </TableRow>
+                    )
+                  })}
+                </TableBody>
+              </Table>
+              <Pagination meta={meta} className="px-4 pb-4" />
+            </Card>
+          )}
+        </TabsContent>
+
+        <TabsContent value="availability">
+          <AvailabilityManager />
+        </TabsContent>
+      </Tabs>
 
       <Dialog
-        open={Boolean(rescheduleTarget)}
+        open={Boolean(activeApt && modalMode)}
         onOpenChange={(open) => {
-          if (!open) setRescheduleTarget(null)
+          if (!open) closeModal()
         }}
       >
-        <DialogContent className="max-w-lg">
+        <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle>Reschedule Appointment</DialogTitle>
+            <DialogTitle>
+              {modalMode === 'reschedule' ? 'Reschedule Appointment' : 'Confirm Appointment'}
+            </DialogTitle>
             <DialogDescription>
-              Update the consultation date, assigned advisor, or notes for{' '}
-              {rescheduleTarget?.studentName}.
+              {modalMode === 'reschedule'
+                ? `Propose a new consultation date and time for ${activeApt?.studentName}. The student can accept, decline, or cancel.`
+                : activeApt?.locationType === 'PHYSICAL' || activeApt?.locationType === 'IN_PERSON'
+                  ? `Confirm the physical consultation for ${activeApt?.studentName} and provide the office / physical address.`
+                  : activeApt?.locationType === 'VIRTUAL'
+                    ? `Confirm the virtual consultation for ${activeApt?.studentName} and share the online meeting link.`
+                    : `Confirm the consultation for ${activeApt?.studentName} and share meeting link or physical address.`}
             </DialogDescription>
           </DialogHeader>
 
-          <form onSubmit={handleRescheduleSubmit} className="space-y-4">
-            <FormField label="New Date & Time" required>
+          <form onSubmit={handleModalSubmit} className="space-y-3">
+            {activeApt && (
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-secondary/40 px-3 py-2 text-xs">
+                <span className="text-muted-foreground">
+                  Requested format for <strong className="text-foreground">{activeApt.type}</strong>
+                </span>
+                <Badge variant="outline" className="gap-1">
+                  {activeApt.locationType === 'PHYSICAL' || activeApt.locationType === 'IN_PERSON' ? (
+                    <>
+                      <MapPin className="h-3 w-3" />
+                      Physical
+                    </>
+                  ) : (
+                    <>
+                      <Video className="h-3 w-3" />
+                      Virtual
+                    </>
+                  )}
+                </Badge>
+              </div>
+            )}
+
+            {modalMode === 'reschedule' && (
+              <FormField label="New Date & Time" required>
+                <Input
+                  type="datetime-local"
+                  value={scheduledLocal}
+                  onChange={(e) => setScheduledLocal(e.target.value)}
+                  required
+                />
+              </FormField>
+            )}
+
+            <FormField
+              label={
+                activeApt?.locationType === 'PHYSICAL' || activeApt?.locationType === 'IN_PERSON'
+                  ? 'Physical Address'
+                  : activeApt?.locationType === 'VIRTUAL'
+                    ? 'Meeting Link'
+                    : 'Location Details (Meeting Link or Physical Address)'
+              }
+              hint={
+                activeApt?.locationType === 'PHYSICAL' || activeApt?.locationType === 'IN_PERSON'
+                  ? 'Provide the office or physical meeting address for the student.'
+                  : activeApt?.locationType === 'VIRTUAL'
+                    ? 'Paste the Google Meet, Zoom, or video consultation link.'
+                    : 'Optional — meeting URL or physical office address'
+              }
+            >
               <Input
-                type="datetime-local"
-                value={scheduledLocal}
-                onChange={(e) => setScheduledLocal(e.target.value)}
-                required
+                value={locationDetails}
+                onChange={(e) => setLocationDetails(e.target.value)}
+                placeholder={
+                  activeApt?.locationType === 'PHYSICAL' || activeApt?.locationType === 'IN_PERSON'
+                    ? 'e.g. FESHIA Advisory Office, 14 Adeola Odeku St, Lagos'
+                    : 'https://meet.google.com/abc-defg-hij'
+                }
               />
             </FormField>
 
@@ -335,6 +475,12 @@ function CrmAppointmentsPage() {
                     </SelectTrigger>
                     <SelectContent>
                       <SelectItem value="UNASSIGNED">Unassigned</SelectItem>
+                      {activeApt?.adminId &&
+                        !admins.some((admin) => admin.id === activeApt.adminId) && (
+                          <SelectItem value={activeApt.adminId}>
+                            {activeApt.adminName ?? 'Current Advisor'}
+                          </SelectItem>
+                        )}
                       {admins.map((admin) => (
                         <SelectItem key={admin.id} value={admin.id}>
                           {admin.name} ({admin.email})
@@ -348,23 +494,27 @@ function CrmAppointmentsPage() {
 
             <FormField label="Notes">
               <Textarea
-                rows={3}
+                rows={2}
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
-                placeholder="Reason for rescheduling or meeting instructions..."
+                placeholder={
+                  modalMode === 'reschedule'
+                    ? 'Reason for rescheduling or meeting instructions...'
+                    : 'Confirmed consultation instructions...'
+                }
               />
             </FormField>
 
             <div className="flex justify-end gap-2">
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => setRescheduleTarget(null)}
-              >
+              <Button type="button" variant="outline" onClick={closeModal}>
                 Close
               </Button>
               <Button type="submit" variant="accent" disabled={updateMutation.isPending}>
-                {updateMutation.isPending ? 'Saving...' : 'Save Reschedule'}
+                {updateMutation.isPending
+                  ? 'Saving...'
+                  : modalMode === 'reschedule'
+                    ? 'Send Reschedule'
+                    : 'Confirm Appointment'}
               </Button>
             </div>
           </form>
