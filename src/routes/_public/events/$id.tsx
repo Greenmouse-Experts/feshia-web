@@ -1,12 +1,13 @@
 import { Link, createFileRoute } from '@tanstack/react-router'
-import { ArrowLeft, Calendar, MapPin, Video } from 'lucide-react'
+import { ArrowLeft, Calendar, ExternalLink, MapPin, Video } from 'lucide-react'
 import { usePublicEvent } from '@/api/publicApi'
 import { ErrorState } from '@/components/layout/ErrorState'
 import { PageLoader } from '@/components/layout/PageLoader'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
-import { formatDateTime } from '@/lib/utils'
+import { RichTextContent } from '@/components/data-display/RichTextContent'
+import { formatDateTime, toExternalUrl } from '@/lib/utils'
 import { useUiStore } from '@/store/uiStore'
 
 export const Route = createFileRoute('/_public/events/$id')({
@@ -39,6 +40,7 @@ function EventDetailPage() {
   const galleryImages = Array.from(
     new Set((evt.images ?? []).map((url) => url.trim()).filter(Boolean)),
   ).filter((url) => url !== evt.imageUrl)
+  const eventLink = toExternalUrl(evt.locationOrLink)
 
   return (
     <>
@@ -68,14 +70,29 @@ function EventDetailPage() {
             </span>
             <span className="flex items-center gap-2">
               {evt.isVirtual ? (
-                <Video className="h-4 w-4 text-accent" />
+                <Video className="h-4 w-4 shrink-0 text-accent" />
               ) : (
-                <MapPin className="h-4 w-4 text-accent" />
+                <MapPin className="h-4 w-4 shrink-0 text-accent" />
               )}
-              {evt.locationOrLink}
+              {eventLink ? (
+                <a
+                  href={eventLink}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 font-medium text-accent underline underline-offset-2 hover:opacity-85 break-all"
+                >
+                  <span>{evt.locationOrLink}</span>
+                  <ExternalLink className="h-3.5 w-3.5 shrink-0" />
+                </a>
+              ) : (
+                <span>{evt.locationOrLink}</span>
+              )}
             </span>
           </div>
-          <p className="text-sm leading-relaxed text-foreground">{evt.description}</p>
+          <RichTextContent
+            content={evt.description}
+            className="text-sm leading-relaxed text-foreground"
+          />
           {galleryImages.length > 0 && (
             <section
               aria-labelledby="event-gallery-heading"

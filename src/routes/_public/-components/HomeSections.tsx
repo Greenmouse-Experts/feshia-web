@@ -19,6 +19,7 @@ import {
   usePublicBlogs,
   usePublicEvents,
 } from '@/api/publicApi'
+import { stripRichText } from '@/lib/richText'
 import { formatDate } from '@/lib/utils'
 import { useUiStore } from '@/store/uiStore'
 
@@ -397,7 +398,9 @@ export function LatestUpdatesSection() {
                       <span>{formatDate(e.eventDate)}</span>
                     </div>
                     <h3 className="mt-2 font-semibold text-foreground">{e.title}</h3>
-                    <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">{e.description}</p>
+                    <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">
+                      {stripRichText(e.description)}
+                    </p>
                   </Link>
                 ))}
               </div>

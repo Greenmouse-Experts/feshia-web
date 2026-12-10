@@ -4,6 +4,7 @@ import { usePublicBlog } from '@/api/publicApi'
 import { ErrorState } from '@/components/layout/ErrorState'
 import { PageLoader } from '@/components/layout/PageLoader'
 import { Badge } from '@/components/ui/badge'
+import { RichTextContent } from '@/components/data-display/RichTextContent'
 import { formatDate } from '@/lib/utils'
 
 export const Route = createFileRoute('/_public/blogs/$slug')({
@@ -65,9 +66,9 @@ function BlogDetailPage() {
         <img src={post.coverImage} alt={post.title} className="h-full w-full object-cover" />
       </div>
 
-      <div className="prose prose-slate max-w-none space-y-4 text-base leading-relaxed text-foreground">
+      <div className="space-y-4 text-base leading-relaxed text-foreground">
         <p className="font-medium text-muted-foreground">{post.excerpt}</p>
-        <p>{post.content}</p>
+        <RichTextContent content={post.content} />
       </div>
 
       {galleryImages.length > 0 && (

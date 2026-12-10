@@ -18,7 +18,6 @@ import { StatusBadge } from '@/components/data-display/StatusBadge'
 import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { Textarea } from '@/components/ui/textarea'
 import {
   Dialog,
   DialogContent,
@@ -38,6 +37,8 @@ import {
   ImageGalleryUploadField,
   ImageUploadField,
 } from '@/components/forms/ImageUploadField'
+import { RichTextEditor } from '@/components/forms/RichTextEditor'
+import { isRichTextEmpty, sanitizeRichTextHtml } from '@/lib/richText'
 import { formatDate } from '@/lib/utils'
 
 export const Route = createFileRoute('/cms/')({
@@ -106,7 +107,12 @@ function CmsBlogsPage() {
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (isSaving || !title.trim() || !content.trim()) return
+    if (isSaving || !title.trim()) return
+    if (isRichTextEmpty(content)) {
+      toast.error('Article content is required')
+      return
+    }
+    const cleanContent = sanitizeRichTextHtml(content)
     const trimmedCover = coverImage.trim()
     const cleanImages = Array.from(
       new Set(images.map((url) => url.trim()).filter(Boolean)),
@@ -118,7 +124,7 @@ function CmsBlogsPage() {
           title,
           category,
           excerpt,
-          content,
+          content: cleanContent,
           coverImage: trimmedCover || undefined,
           images: cleanImages,
         })
@@ -128,7 +134,7 @@ function CmsBlogsPage() {
           title,
           category,
           excerpt,
-          content,
+          content: cleanContent,
           coverImage: trimmedCover || undefined,
           images: cleanImages.length > 0 ? cleanImages : undefined,
           status: 'APPROVED',
@@ -218,7 +224,7 @@ function CmsBlogsPage() {
       </Card>
 
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="max-w-xl">
+        <DialogContent className="max-w-2xl">
           <DialogHeader>
             <DialogTitle>
               {editing ? 'Edit Educational Article' : 'Publish Official Educational Article'}
@@ -234,8 +240,16 @@ function CmsBlogsPage() {
             <FormField label="Excerpt" required>
               <Input value={excerpt} onChange={(e) => setExcerpt(e.target.value)} required />
             </FormField>
-            <FormField label="Content" required>
-              <Textarea rows={5} value={content} onChange={(e) => setContent(e.target.value)} required />
+            <FormField label="Content" htmlFor="cms-blog-content" required>
+              <RichTextEditor
+                key={`blog-content-${editing?.id ?? 'new'}`}
+                id="cms-blog-content"
+                value={content}
+                onChange={setContent}
+                disabled={isSaving}
+                placeholder="Write the full educational article with headings, lists, and links..."
+                minHeightClassName="min-h-[180px]"
+              />
             </FormField>
             <FormField
               label="Cover Image"

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { createFileRoute } from '@tanstack/react-router'
-import { useForm } from 'react-hook-form'
+import { Controller, useForm } from 'react-hook-form'
 import { z } from 'zod'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { FilePlus2, ImageOff, Pencil, X } from 'lucide-react'
@@ -28,12 +28,19 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { FormField } from '@/components/forms/FormField'
+import { RichTextEditor } from '@/components/forms/RichTextEditor'
+import { sanitizeRichTextHtml, stripRichText } from '@/lib/richText'
 
 const blogSchema = z.object({
   title: z.string().min(5, 'Title must be at least 5 characters'),
   category: z.string().min(2, 'Category is required'),
   excerpt: z.string().min(10, 'Short excerpt is required'),
-  content: z.string().min(20, 'Article content must be at least 20 characters'),
+  content: z
+    .string()
+    .refine(
+      (val) => stripRichText(val).length >= 20,
+      'Article content must be at least 20 characters',
+    ),
 })
 
 type BlogFormValues = z.infer<typeof blogSchema>
@@ -135,17 +142,21 @@ function StudentBlogsPage() {
   }
 
   const submitBlog = async (values: BlogFormValues, submitForReview: boolean) => {
+    const cleanValues = {
+      ...values,
+      content: sanitizeRichTextHtml(values.content),
+    }
     try {
       if (editingBlog) {
         await updateMutation.mutateAsync({
           blogId: editingBlog.id,
-          ...values,
+          ...cleanValues,
           images: parsedImages,
         })
         toast.success('Blog submission updated!')
       } else {
         await createMutation.mutateAsync({
-          ...values,
+          ...cleanValues,
           images: parsedImages,
           submitForReview,
         })
@@ -216,7 +227,7 @@ function StudentBlogsPage() {
       )}
 
       <Dialog open={modalOpen} onOpenChange={setModalOpen}>
-        <DialogContent className="max-w-xl">
+        <DialogContent className="max-w-2xl">
           <DialogHeader>
             <DialogTitle>
               {editingBlog ? 'Update Student Blog' : 'Write a Student Blog'}
@@ -232,8 +243,28 @@ function StudentBlogsPage() {
             <FormField label="Short Excerpt" required error={form.formState.errors.excerpt?.message}>
               <Input placeholder="1-2 sentence summary..." {...form.register('excerpt')} />
             </FormField>
-            <FormField label="Article Content" required error={form.formState.errors.content?.message}>
-              <Textarea rows={6} placeholder="Write your story..." {...form.register('content')} />
+            <FormField
+              label="Article Content"
+              htmlFor="student-blog-content"
+              required
+              error={form.formState.errors.content?.message}
+            >
+              <Controller
+                name="content"
+                control={form.control}
+                render={({ field }) => (
+                  <RichTextEditor
+                    key={`student-blog-content-${editingBlog?.id ?? 'new'}`}
+                    id="student-blog-content"
+                    value={field.value}
+                    onChange={field.onChange}
+                    onBlur={field.onBlur}
+                    disabled={createMutation.isPending || updateMutation.isPending}
+                    placeholder="Write your story with headings, lists, and links..."
+                    minHeightClassName="min-h-[180px]"
+                  />
+                )}
+              />
             </FormField>
             <FormField
               label="Image URLs"

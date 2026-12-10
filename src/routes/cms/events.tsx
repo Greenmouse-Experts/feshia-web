@@ -19,7 +19,6 @@ import { Card } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { Textarea } from '@/components/ui/textarea'
 import { Checkbox } from '@/components/ui/checkbox'
 import {
   Dialog,
@@ -40,6 +39,8 @@ import {
   ImageGalleryUploadField,
   ImageUploadField,
 } from '@/components/forms/ImageUploadField'
+import { RichTextEditor } from '@/components/forms/RichTextEditor'
+import { isRichTextEmpty, sanitizeRichTextHtml } from '@/lib/richText'
 import { formatDateTime } from '@/lib/utils'
 
 export const Route = createFileRoute('/cms/events')({
@@ -113,6 +114,11 @@ function CmsEventsPage() {
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!title.trim()) return
+    if (isRichTextEmpty(description)) {
+      toast.error('Event description is required')
+      return
+    }
+    const cleanDescription = sanitizeRichTextHtml(description)
     const trimmedImageUrl = imageUrl.trim()
     const cleanImages = Array.from(
       new Set(images.map((url) => url.trim()).filter(Boolean)),
@@ -122,7 +128,7 @@ function CmsEventsPage() {
         await updateMutation.mutateAsync({
           eventId: editing.id,
           title,
-          description,
+          description: cleanDescription,
           eventDate: new Date(eventDate).toISOString(),
           locationOrLink,
           isVirtual,
@@ -133,7 +139,7 @@ function CmsEventsPage() {
       } else {
         await createMutation.mutateAsync({
           title,
-          description,
+          description: cleanDescription,
           eventDate: new Date(eventDate).toISOString(),
           locationOrLink,
           isVirtual,
@@ -243,7 +249,7 @@ function CmsEventsPage() {
       </Card>
 
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="max-w-xl">
+        <DialogContent className="max-w-2xl">
           <DialogHeader>
             <DialogTitle>{editing ? 'Edit Event' : 'Create Educational Event'}</DialogTitle>
           </DialogHeader>
@@ -261,8 +267,16 @@ function CmsEventsPage() {
               <Checkbox checked={isVirtual} onCheckedChange={(c) => setIsVirtual(c === true)} />
               Virtual / Online Event
             </label>
-            <FormField label="Description" required>
-              <Textarea rows={3} value={description} onChange={(e) => setDescription(e.target.value)} required />
+            <FormField label="Description" htmlFor="cms-event-description" required>
+              <RichTextEditor
+                key={`event-description-${editing?.id ?? 'new'}`}
+                id="cms-event-description"
+                value={description}
+                onChange={setDescription}
+                disabled={isSaving}
+                placeholder="Describe the event agenda, speakers, and registration details..."
+                minHeightClassName="min-h-[150px]"
+              />
             </FormField>
             <FormField
               label="Featured Image"

@@ -9,6 +9,7 @@ import { PageLoader } from '@/components/layout/PageLoader'
 import { EmptyState } from '@/components/layout/EmptyState'
 import { ErrorState } from '@/components/layout/ErrorState'
 import { StatusBadge } from '@/components/data-display/StatusBadge'
+import { RichTextContent } from '@/components/data-display/RichTextContent'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -70,9 +71,10 @@ function CmsModerationPage() {
               </CardHeader>
               <CardContent className="space-y-4">
                 <p className="text-sm font-medium">{post.excerpt}</p>
-                <p className="rounded-lg bg-secondary/50 p-3 text-sm text-muted-foreground">
-                  {post.content}
-                </p>
+                <RichTextContent
+                  content={post.content}
+                  className="rounded-lg bg-secondary/50 p-3 text-sm text-muted-foreground"
+                />
                 <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
                   <Input
                     placeholder="Rejection reason (required if rejecting)..."
