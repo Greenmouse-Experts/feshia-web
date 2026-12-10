@@ -3,7 +3,7 @@ import { createFileRoute } from '@tanstack/react-router'
 import { Controller, useForm } from 'react-hook-form'
 import { z } from 'zod'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { FilePlus2, Pencil } from 'lucide-react'
+import { Eye, FilePlus2, Pencil } from 'lucide-react'
 import { toast } from 'sonner'
 import { useAuth } from '@/store/authStore'
 import { extract_message } from '@/api/client'
@@ -17,12 +17,15 @@ import { PageHeader } from '@/components/layout/PageHeader'
 import { PageLoader } from '@/components/layout/PageLoader'
 import { ErrorState } from '@/components/layout/ErrorState'
 import { StatusBadge } from '@/components/data-display/StatusBadge'
+import { RichTextContent } from '@/components/data-display/RichTextContent'
+import { Badge } from '@/components/ui/badge'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
@@ -30,6 +33,7 @@ import { FormField } from '@/components/forms/FormField'
 import { ImageGalleryUploadField } from '@/components/forms/ImageUploadField'
 import { RichTextEditor } from '@/components/forms/RichTextEditor'
 import { sanitizeRichTextHtml, stripRichText } from '@/lib/richText'
+import { formatDate } from '@/lib/utils'
 
 const blogSchema = z.object({
   title: z.string().min(5, 'Title must be at least 5 characters'),
@@ -57,6 +61,7 @@ function StudentBlogsPage() {
   const updateMutation = useUpdateStudentBlog(user?.id ?? '')
   const [modalOpen, setModalOpen] = useState(false)
   const [editingBlog, setEditingBlog] = useState<BlogPost | null>(null)
+  const [viewingBlog, setViewingBlog] = useState<BlogPost | null>(null)
   const [images, setImages] = useState<string[]>([])
   const isSaving = createMutation.isPending || updateMutation.isPending
 
@@ -146,33 +151,61 @@ function StudentBlogsPage() {
         />
       ) : (
         <div className="grid gap-4 md:grid-cols-2">
-          {(blogs ?? []).map((post) => (
-            <Card key={post.id}>
-              <CardHeader className="flex flex-row items-start justify-between gap-2">
+          {(blogs ?? []).map((post) => {
+            const previewText = stripRichText(post.content) || post.excerpt
+            const isEditable =
+              post.status === 'PENDING_REVIEW' ||
+              post.status === 'REJECTED' ||
+              post.status === 'DRAFT'
+            return (
+              <Card key={post.id} className="flex flex-col justify-between">
                 <div>
-                  <p className="text-xs text-muted-foreground">{post.category}</p>
-                  <CardTitle className="mt-1">{post.title}</CardTitle>
+                  <CardHeader className="flex flex-row items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="text-xs text-muted-foreground">{post.category}</p>
+                      <CardTitle className="mt-1">
+                        <button
+                          type="button"
+                          onClick={() => setViewingBlog(post)}
+                          className="text-left transition-colors hover:text-accent cursor-pointer"
+                        >
+                          {post.title}
+                        </button>
+                      </CardTitle>
+                    </div>
+                    <StatusBadge status={post.status} />
+                  </CardHeader>
+                  <CardContent className="space-y-3">
+                    {post.excerpt && post.excerpt !== previewText && (
+                      <p className="text-xs font-medium text-foreground/85 line-clamp-2">
+                        {post.excerpt}
+                      </p>
+                    )}
+                    <p className="text-sm leading-relaxed text-muted-foreground line-clamp-5">
+                      {previewText}
+                    </p>
+                    {post.rejectionReason && (
+                      <p className="rounded-md bg-red-50 p-2 text-xs text-destructive">
+                        Rejection Note: {post.rejectionReason}
+                      </p>
+                    )}
+                  </CardContent>
                 </div>
-                <StatusBadge status={post.status} />
-              </CardHeader>
-              <CardContent className="space-y-3">
-                <p className="text-sm text-muted-foreground">{post.excerpt}</p>
-                {post.rejectionReason && (
-                  <p className="rounded-md bg-red-50 p-2 text-xs text-destructive">
-                    Rejection Note: {post.rejectionReason}
-                  </p>
-                )}
-                {(post.status === 'PENDING_REVIEW' ||
-                  post.status === 'REJECTED' ||
-                  post.status === 'DRAFT') && (
-                  <Button size="sm" variant="outline" onClick={() => openEdit(post)}>
-                    <Pencil className="h-3.5 w-3.5" />
-                    Edit & Resubmit
+                <div className="flex flex-wrap items-center gap-2 px-6 pb-6 pt-1">
+                  <Button size="sm" variant="outline" onClick={() => setViewingBlog(post)}>
+                    <Eye className="h-3.5 w-3.5" />
+                    Read Full
                   </Button>
-                )}
-              </CardContent>
-            </Card>
-          ))}
+                  {isEditable && (
+                    <Button size="sm" variant="outline" onClick={() => openEdit(post)}>
+                      <Pencil className="h-3.5 w-3.5" />
+                      Edit & Resubmit
+                    </Button>
+                  )}
+                </div>
+              </Card>
+            )
+          })}
         </div>
       )}
 
@@ -253,6 +286,99 @@ function StudentBlogsPage() {
               </Button>
             </div>
           </form>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog
+        open={Boolean(viewingBlog)}
+        onOpenChange={(isOpen) => {
+          if (!isOpen) setViewingBlog(null)
+        }}
+      >
+        <DialogContent className="max-h-[85vh] max-w-3xl overflow-y-auto">
+          {viewingBlog && (
+            <>
+              <DialogHeader className="space-y-2 text-left">
+                <div className="flex flex-wrap items-center gap-2">
+                  <Badge variant="secondary">{viewingBlog.category}</Badge>
+                  <StatusBadge status={viewingBlog.status} />
+                  {viewingBlog.publishedAt && (
+                    <span className="text-xs text-muted-foreground">
+                      {formatDate(viewingBlog.publishedAt)}
+                    </span>
+                  )}
+                </div>
+                <DialogTitle className="text-xl font-bold leading-snug">
+                  {viewingBlog.title}
+                </DialogTitle>
+                {viewingBlog.excerpt && (
+                  <DialogDescription className="text-sm text-muted-foreground">
+                    {viewingBlog.excerpt}
+                  </DialogDescription>
+                )}
+              </DialogHeader>
+
+              <div className="space-y-5">
+                {viewingBlog.rejectionReason && (
+                  <p className="rounded-lg border border-destructive/20 bg-red-50 p-3 text-xs text-destructive">
+                    Rejection Note: {viewingBlog.rejectionReason}
+                  </p>
+                )}
+
+                {(viewingBlog.coverImage || (viewingBlog.images && viewingBlog.images.length > 0)) && (
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    {Array.from(
+                      new Set(
+                        [viewingBlog.coverImage, ...(viewingBlog.images ?? [])]
+                          .map((u) => u?.trim())
+                          .filter((u): u is string => Boolean(u)),
+                      ),
+                    ).map((imgUrl, idx) => (
+                      <div
+                        key={imgUrl}
+                        className="aspect-video overflow-hidden rounded-xl border border-border bg-muted"
+                      >
+                        <img
+                          src={imgUrl}
+                          alt={`${viewingBlog.title} image ${idx + 1}`}
+                          className="h-full w-full object-cover"
+                        />
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                <div className="rounded-xl border border-border bg-secondary/20 p-4 sm:p-5">
+                  <RichTextContent
+                    content={viewingBlog.content}
+                    className="text-sm leading-relaxed"
+                  />
+                </div>
+
+                <div className="flex justify-end gap-2 pt-1">
+                  <Button type="button" variant="outline" onClick={() => setViewingBlog(null)}>
+                    Close
+                  </Button>
+                  {(viewingBlog.status === 'PENDING_REVIEW' ||
+                    viewingBlog.status === 'REJECTED' ||
+                    viewingBlog.status === 'DRAFT') && (
+                    <Button
+                      type="button"
+                      variant="accent"
+                      onClick={() => {
+                        const target = viewingBlog
+                        setViewingBlog(null)
+                        openEdit(target)
+                      }}
+                    >
+                      <Pencil className="h-3.5 w-3.5" />
+                      Edit & Resubmit
+                    </Button>
+                  )}
+                </div>
+              </div>
+            </>
+          )}
         </DialogContent>
       </Dialog>
     </div>
