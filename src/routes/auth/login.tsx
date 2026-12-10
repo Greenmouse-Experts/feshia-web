@@ -22,12 +22,14 @@ const loginSchema = z.object({
 
 type LoginValues = z.infer<typeof loginSchema>
 
-const TEST_ACCOUNTS = [
-  { label: 'Super Admin', ...super_auth },
-  { label: 'Customer Rep', ...rep },
-  { label: 'Admissions', ...admin },
-  { label: 'Editorial', ...editor },
-] as const
+const TEST_ACCOUNTS = import.meta.env.DEV
+  ? ([
+      { label: 'Super Admin', ...super_auth },
+      { label: 'Customer Rep', ...rep },
+      { label: 'Admissions', ...admin },
+      { label: 'Editorial', ...editor },
+    ] as const)
+  : ([] as const)
 
 export const Route = createFileRoute('/auth/login')({
   component: LoginPage,
@@ -120,25 +122,27 @@ function LoginPage() {
           </div>
         }
         extra={
-          <div className="mt-7 border-t border-white/10 pt-5">
-            <p className="mb-2.5 text-center text-xs font-medium text-zinc-400">
-              Quick demo
-            </p>
-            <div className="flex flex-wrap items-center justify-center gap-1.5">
-              {TEST_ACCOUNTS.map((acc) => (
-                <button
-                  key={acc.email}
-                  type="button"
-                  title={acc.email}
-                  disabled={loginMutation.isPending}
-                  onClick={() => quickLogin(acc.email, acc.password)}
-                  className="rounded-full border border-white/15 bg-white/[0.06] px-3 py-1 text-xs font-medium text-zinc-200 transition-colors hover:border-white/30 hover:bg-white/12 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50 cursor-pointer"
-                >
-                  {acc.label}
-                </button>
-              ))}
+          import.meta.env.DEV ? (
+            <div className="mt-7 border-t border-white/10 pt-5">
+              <p className="mb-2.5 text-center text-xs font-medium text-zinc-400">
+                Quick demo
+              </p>
+              <div className="flex flex-wrap items-center justify-center gap-1.5">
+                {TEST_ACCOUNTS.map((acc) => (
+                  <button
+                    key={acc.email}
+                    type="button"
+                    title={acc.email}
+                    disabled={loginMutation.isPending}
+                    onClick={() => quickLogin(acc.email, acc.password)}
+                    className="rounded-full border border-white/15 bg-white/[0.06] px-3 py-1 text-xs font-medium text-zinc-200 transition-colors hover:border-white/30 hover:bg-white/12 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50 cursor-pointer"
+                  >
+                    {acc.label}
+                  </button>
+                ))}
+              </div>
             </div>
-          </div>
+          ) : undefined
         }
       >
         <form onSubmit={form.handleSubmit(handleLogin)} className="space-y-4">
