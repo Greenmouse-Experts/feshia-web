@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { apiClient, extract_message, unwrapEnvelope } from './client'
+import { downloadPaymentReceipt } from '@/lib/paystack'
 import type {
   Appointment,
   BlogPost,
@@ -329,14 +330,14 @@ export function useStudentEnquiryDetail(userId: string, enquiryId: string) {
               applicationProgress?: RawStudentApplicationProgress | null
               application?: RawStudentApplicationProgress | null
               applicationRecord?: RawStudentApplicationProgress | null
-              payment?: RawStudentPayment | null
+              payment?: RawPaymentRecord | null
             }
-          | (RawStudentEnquiry & { payment?: RawStudentPayment | null })
+          | (RawStudentEnquiry & { payment?: RawPaymentRecord | null })
         >(res.data)
         const isWrapped = 'enquiry' in raw && Boolean(raw.enquiry)
         const enquirySource = isWrapped
-          ? (raw as { enquiry: RawStudentEnquiry & { payment?: RawStudentPayment | null } }).enquiry
-          : (raw as RawStudentEnquiry & { payment?: RawStudentPayment | null })
+          ? (raw as { enquiry: RawStudentEnquiry & { payment?: RawPaymentRecord | null } }).enquiry
+          : (raw as RawStudentEnquiry & { payment?: RawPaymentRecord | null })
         const rawProgress = isWrapped
           ? ((raw as {
               applicationProgress?: RawStudentApplicationProgress | null
@@ -361,7 +362,7 @@ export function useStudentEnquiryDetail(userId: string, enquiryId: string) {
           : (enquirySource.activities ?? enquirySource.updates ?? [])
 
         const rawPayment = isWrapped
-          ? ((raw as { payment?: RawStudentPayment | null }).payment ?? enquirySource.payment ?? null)
+          ? ((raw as { payment?: RawPaymentRecord | null }).payment ?? enquirySource.payment ?? null)
           : (enquirySource.payment ?? null)
 
         return {
@@ -370,7 +371,7 @@ export function useStudentEnquiryDetail(userId: string, enquiryId: string) {
             rawActivities.map((act) => normalizeStudentActivity(act, enquiry.id)),
           ),
           applicationProgress,
-          payment: rawPayment ? normalizeStudentPayment(rawPayment) : null,
+          payment: rawPayment ? normalizePaymentRecord(rawPayment) : null,
         }
       } catch (err) {
         throw new Error(extract_message(err, 'Failed to load enquiry details'))
@@ -646,17 +647,19 @@ export function useUpdateStudentBlog(userId: string) {
   })
 }
 
-type RawStudentPayment = Partial<StudentPayment> & {
-  enquiry?: { id?: string | null } | null
+export type RawPaymentRecord = Partial<StudentPayment> & {
   authorization_url?: string | null
   access_code?: string | null
 }
 
-function normalizeStudentPayment(raw: RawStudentPayment): StudentPayment {
+export function normalizePaymentRecord(raw: RawPaymentRecord): StudentPayment {
   return {
     id: raw.id ?? '',
     enquiryId: raw.enquiryId ?? raw.enquiry?.id ?? null,
-    studentId: raw.studentId ?? null,
+    enquiryReference: raw.enquiryReference ?? raw.enquiry?.referenceNumber ?? null,
+    studentId: raw.studentId ?? raw.student?.id ?? null,
+    studentName: raw.studentName ?? raw.student?.name ?? null,
+    studentEmail: raw.studentEmail ?? raw.student?.email ?? null,
     amount: typeof raw.amount === 'number' ? raw.amount : Number(raw.amount ?? 0),
     currency: raw.currency ?? 'NGN',
     status: raw.status ?? 'PENDING',
@@ -665,9 +668,13 @@ function normalizeStudentPayment(raw: RawStudentPayment): StudentPayment {
     customMessage: raw.customMessage ?? null,
     authorizationUrl: raw.authorizationUrl ?? raw.authorization_url ?? null,
     accessCode: raw.accessCode ?? raw.access_code ?? null,
+    channel: raw.channel ?? null,
+    gatewayResponse: raw.gatewayResponse ?? null,
     paidAt: raw.paidAt ?? null,
     createdAt: raw.createdAt ?? new Date().toISOString(),
     updatedAt: raw.updatedAt,
+    student: raw.student ?? null,
+    enquiry: raw.enquiry ?? null,
   }
 }
 
@@ -701,9 +708,9 @@ export function useStudentPayments(userId: string) {
     queryFn: async (): Promise<StudentPayment[]> => {
       try {
         const res = await apiClient.get('/student/payments')
-        const raw = unwrapEnvelope<RawStudentPayment[] | { items?: RawStudentPayment[]; payments?: RawStudentPayment[] }>(
-          res.data,
-        )
+        const raw = unwrapEnvelope<
+          RawPaymentRecord[] | { items?: RawPaymentRecord[]; payments?: RawPaymentRecord[] }
+        >(res.data)
         const list = Array.isArray(raw)
           ? raw
           : Array.isArray(raw?.items)
@@ -711,7 +718,7 @@ export function useStudentPayments(userId: string) {
             : Array.isArray(raw?.payments)
               ? raw.payments
               : []
-        return list.map(normalizeStudentPayment)
+        return list.map(normalizePaymentRecord)
       } catch (err) {
         throw new Error(extract_message(err, 'Failed to load payments'))
       }
@@ -732,7 +739,7 @@ export function useInitializeStudentPayment(userId: string) {
           accessCode?: string
           access_code?: string
           publicKey?: string
-          payment?: RawStudentPayment
+          payment?: RawPaymentRecord
         }>(res.data)
         return {
           reference: raw?.reference ?? raw?.payment?.reference ?? '',
@@ -768,7 +775,7 @@ export function useVerifyStudentPayment(userId: string) {
         const res = await apiClient.get(
           `/student/payments/verify/${encodeURIComponent(reference)}`,
         )
-        return normalizeStudentPayment(unwrapEnvelope<RawStudentPayment>(res.data))
+        return normalizePaymentRecord(unwrapEnvelope<RawPaymentRecord>(res.data))
       } catch (err) {
         throw new Error(extract_message(err, 'Failed to verify payment'))
       }
@@ -784,18 +791,8 @@ export function useVerifyStudentPayment(userId: string) {
 }
 
 export async function downloadStudentPaymentReceipt(paymentId: string, reference?: string) {
-  const res = await apiClient.get(`/student/payments/${paymentId}/receipt`, {
-    responseType: 'blob',
-  })
-  const contentType = String(res.headers?.['content-type'] ?? '')
-  const ext = contentType.includes('html') ? 'html' : 'pdf'
-  const blob = new Blob([res.data], { type: contentType || 'application/pdf' })
-  const url = URL.createObjectURL(blob)
-  const link = document.createElement('a')
-  link.href = url
-  link.download = `feshia-receipt-${reference || paymentId}.${ext}`
-  document.body.appendChild(link)
-  link.click()
-  link.remove()
-  URL.revokeObjectURL(url)
+  await downloadPaymentReceipt(
+    `/student/payments/${encodeURIComponent(paymentId)}/receipt`,
+    reference || paymentId,
+  )
 }

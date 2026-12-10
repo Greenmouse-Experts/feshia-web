@@ -37,8 +37,8 @@ import { ErrorState } from '@/components/layout/ErrorState'
 import { StatusBadge } from '@/components/data-display/StatusBadge'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
-import { launchPaystackCheckout } from '@/lib/paystack'
-import { formatDate, formatDateTime } from '@/lib/utils'
+import { isPaymentPaid, launchPaystackCheckout } from '@/lib/paystack'
+import { formatCurrency, formatDate, formatDateTime } from '@/lib/utils'
 
 const enquiryDetailSearchSchema = z.object({
   reference: z.string().optional(),
@@ -49,18 +49,6 @@ export const Route = createFileRoute('/student/enquiries/$id')({
   validateSearch: (search) => enquiryDetailSearchSchema.parse(search),
   component: StudentEnquiryDetailPage,
 })
-
-function formatCurrency(amount: number, currency = 'NGN'): string {
-  try {
-    return new Intl.NumberFormat('en-NG', {
-      style: 'currency',
-      currency: currency || 'NGN',
-      maximumFractionDigits: 0,
-    }).format(amount)
-  } catch {
-    return `${currency || 'NGN'} ${amount.toLocaleString()}`
-  }
-}
 
 const ADVISOR_TYPE_META: Record<
   Exclude<ActivityType, 'STATUS_CHANGE' | 'STUDENT_FOLLOWUP'>,
@@ -270,11 +258,7 @@ function StudentEnquiryDetailPage() {
     const forEnquiry = list.filter((item) => item.enquiryId === id)
     if (forEnquiry.length === 0) return null
     return (
-      forEnquiry.find((item) =>
-        ['PAID', 'SUCCESS', 'SUCCEEDED', 'COMPLETED', 'VERIFIED'].includes(
-          String(item.status).toUpperCase(),
-        ),
-      ) ?? forEnquiry[0]
+      forEnquiry.find((item) => isPaymentPaid(item.status)) ?? forEnquiry[0]
     )
   }, [embeddedPayment, paymentsQuery.data, id])
 
@@ -370,12 +354,7 @@ function StudentEnquiryDetailPage() {
   const isQualified =
     String(enquiry.leadStatus).toUpperCase() === 'QUALIFIED' ||
     enquiry.studentFacingStatus === 'Qualified for Application Support'
-  const isPaid = Boolean(
-    matchedPayment &&
-      ['PAID', 'SUCCESS', 'SUCCEEDED', 'COMPLETED', 'VERIFIED'].includes(
-        String(matchedPayment.status).toUpperCase(),
-      ),
-  )
+  const isPaid = Boolean(matchedPayment && isPaymentPaid(matchedPayment.status))
   const showPaymentSection =
     Boolean(matchedPayment) ||
     (isQualified && (paymentConfig?.enabled ?? true))

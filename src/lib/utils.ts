@@ -114,3 +114,16 @@ export function formatUniversityLocation(
   const unique = Array.from(new Set(parts))
   return unique.length > 0 ? unique.join(', ') : (options?.fallback ?? 'Location unavailable')
 }
+
+export function formatCurrency(amount: number, currency = 'NGN'): string {
+  const safeAmount = Number.isFinite(amount) ? amount : 0
+  try {
+    return new Intl.NumberFormat('en-NG', {
+      style: 'currency',
+      currency: currency || 'NGN',
+      maximumFractionDigits: 0,
+    }).format(safeAmount)
+  } catch {
+    return `${currency || 'NGN'} ${safeAmount.toLocaleString()}`
+  }
+}

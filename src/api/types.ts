@@ -438,7 +438,10 @@ export interface PaymentConfig {
 export interface StudentPayment {
   id: string
   enquiryId?: string | null
+  enquiryReference?: string | null
   studentId?: string | null
+  studentName?: string | null
+  studentEmail?: string | null
   amount: number
   currency: string
   status: PaymentStatus
@@ -447,9 +450,22 @@ export interface StudentPayment {
   customMessage?: string | null
   authorizationUrl?: string | null
   accessCode?: string | null
+  channel?: string | null
+  gatewayResponse?: string | null
   paidAt?: string | null
   createdAt: string
   updatedAt?: string
+  student?: {
+    id?: string
+    name?: string | null
+    email?: string | null
+  } | null
+  enquiry?: {
+    id?: string
+    referenceNumber?: string | null
+    programmeInterest?: string | null
+    destinationCountry?: string | null
+  } | null
 }
 
 export interface SystemSettings {

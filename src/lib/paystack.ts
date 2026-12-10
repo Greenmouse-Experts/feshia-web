@@ -1,3 +1,28 @@
+import { apiClient } from '@/api/client'
+
+const PAID_STATUSES = new Set(['PAID', 'SUCCESS', 'SUCCEEDED', 'COMPLETED', 'VERIFIED'])
+
+export function isPaymentPaid(status?: string | null): boolean {
+  return Boolean(status && PAID_STATUSES.has(String(status).trim().toUpperCase()))
+}
+
+export async function downloadPaymentReceipt(endpoint: string, fileId: string) {
+  const res = await apiClient.get(endpoint, {
+    responseType: 'blob',
+  })
+  const contentType = String(res.headers?.['content-type'] ?? '')
+  const ext = contentType.includes('html') ? 'html' : 'pdf'
+  const blob = new Blob([res.data], { type: contentType || 'application/pdf' })
+  const url = URL.createObjectURL(blob)
+  const link = document.createElement('a')
+  link.href = url
+  link.download = `feshia-receipt-${fileId}.${ext}`
+  document.body.appendChild(link)
+  link.click()
+  link.remove()
+  URL.revokeObjectURL(url)
+}
+
 interface PaystackResumeCallbacks {
   onSuccess?: (transaction: { reference?: string; trxref?: string; status?: string }) => void
   onCancel?: () => void

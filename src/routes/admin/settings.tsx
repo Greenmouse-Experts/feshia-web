@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react'
 import { createFileRoute } from '@tanstack/react-router'
-import { RefreshCw, Sparkles } from 'lucide-react'
+import { CreditCard, RefreshCw, Sparkles } from 'lucide-react'
 import { toast } from 'sonner'
 import {
+  usePaymentSettings,
   useReindexEmbeddings,
   useSystemSettings,
   useTriggerUniversitySync,
+  useUpdatePaymentSettings,
   useUpdateSystemSettings,
 } from '@/api/adminApi'
 import { extract_message } from '@/api/client'
@@ -13,10 +15,18 @@ import { PageHeader } from '@/components/layout/PageHeader'
 import { PageLoader } from '@/components/layout/PageLoader'
 import { ErrorState } from '@/components/layout/ErrorState'
 import { StatusBadge } from '@/components/data-display/StatusBadge'
+import { Badge } from '@/components/ui/badge'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Switch } from '@/components/ui/switch'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
 import { FormField } from '@/components/forms/FormField'
 import { CountryMultiSelect } from '@/components/forms/CountryMultiSelect'
 import { formatDateTime } from '@/lib/utils'
@@ -27,7 +37,9 @@ export const Route = createFileRoute('/admin/settings')({
 
 function AdminSettingsPage() {
   const { data: settings, isLoading, isError, error, refetch } = useSystemSettings()
+  const paymentSettingsQuery = usePaymentSettings()
   const updateMutation = useUpdateSystemSettings()
+  const updatePaymentMutation = useUpdatePaymentSettings()
   const syncMutation = useTriggerUniversitySync()
   const reindexMutation = useReindexEmbeddings()
 
@@ -42,12 +54,30 @@ function AdminSettingsPage() {
   ])
   const [forceReindex, setForceReindex] = useState(false)
 
+  const [paymentEnabled, setPaymentEnabled] = useState(true)
+  const [paymentAmount, setPaymentAmount] = useState(0)
+  const [paymentCurrency, setPaymentCurrency] = useState('NGN')
+  const [paymentDescription, setPaymentDescription] = useState(
+    'FESHIA Application Processing Fee',
+  )
+
   useEffect(() => {
     if (settings) {
       setExpiryHours(settings.invitation_token_expiry_hours)
       setSelectedCountries(settings.university_sync_countries)
     }
   }, [settings])
+
+  useEffect(() => {
+    if (paymentSettingsQuery.data) {
+      setPaymentEnabled(paymentSettingsQuery.data.enabled)
+      setPaymentAmount(paymentSettingsQuery.data.amount)
+      setPaymentCurrency(paymentSettingsQuery.data.currency || 'NGN')
+      setPaymentDescription(
+        paymentSettingsQuery.data.description || 'FESHIA Application Processing Fee',
+      )
+    }
+  }, [paymentSettingsQuery.data])
 
   if (isLoading) return <PageLoader label="Loading system settings..." />
   if (isError || !settings) {
@@ -79,11 +109,34 @@ function AdminSettingsPage() {
     }
   }
 
+  const handleSavePaymentSettings = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!Number.isFinite(paymentAmount) || paymentAmount < 0) {
+      toast.error('Please enter a valid fee amount.')
+      return
+    }
+    if (!paymentDescription.trim()) {
+      toast.error('Please enter a payment description.')
+      return
+    }
+    try {
+      await updatePaymentMutation.mutateAsync({
+        enabled: paymentEnabled,
+        amount: paymentAmount,
+        currency: paymentCurrency,
+        description: paymentDescription.trim(),
+      })
+      toast.success('Paystack payment settings saved!')
+    } catch (err) {
+      toast.error(extract_message(err, 'Failed to save payment settings'))
+    }
+  }
+
   return (
     <div className="space-y-6">
       <PageHeader
         title="System Settings & API Sync Health"
-        description="Configure registration invitation expiry, sync countries, university directory sync, and AI search embeddings."
+        description="Configure registration invitation expiry, Paystack application fee settings, university directory sync, and AI search embeddings."
       />
 
       <div className="grid items-start gap-6 lg:grid-cols-2">
@@ -118,6 +171,104 @@ function AdminSettingsPage() {
                   {updateMutation.isPending ? 'Saving...' : 'Save Configuration'}
                 </Button>
               </form>
+            </CardContent>
+          </Card>
+
+          <Card className="min-w-0">
+            <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2">
+              <CardTitle className="flex items-center gap-2 text-base">
+                <CreditCard className="h-4 w-4 shrink-0 text-accent" />
+                Paystack Application Fee
+              </CardTitle>
+              {paymentSettingsQuery.data && (
+                <Badge
+                  variant={paymentSettingsQuery.data.publicKeyConfigured ? 'success' : 'warning'}
+                >
+                  {paymentSettingsQuery.data.publicKeyConfigured
+                    ? 'Paystack Key Ready'
+                    : 'Public Key Missing'}
+                </Badge>
+              )}
+            </CardHeader>
+            <CardContent>
+              {paymentSettingsQuery.isLoading ? (
+                <p className="text-xs text-muted-foreground">Loading payment settings...</p>
+              ) : paymentSettingsQuery.isError ? (
+                <ErrorState
+                  title="Failed to load payment settings"
+                  error={paymentSettingsQuery.error}
+                  onRetry={() => paymentSettingsQuery.refetch()}
+                />
+              ) : (
+                <form onSubmit={handleSavePaymentSettings} className="space-y-4">
+                  <div className="flex items-center justify-between gap-4 rounded-lg border border-border p-3">
+                    <div className="min-w-0">
+                      <p className="text-sm font-medium">Require Application Processing Fee</p>
+                      <p className="text-xs text-muted-foreground">
+                        Charge qualified enquiries via Paystack before transferring to Application Admin.
+                      </p>
+                    </div>
+                    <Switch
+                      checked={paymentEnabled}
+                      onCheckedChange={setPaymentEnabled}
+                      disabled={updatePaymentMutation.isPending}
+                    />
+                  </div>
+
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <FormField label="Processing Fee Amount" required>
+                      <Input
+                        type="number"
+                        min={0}
+                        step="any"
+                        value={paymentAmount}
+                        onChange={(e) => setPaymentAmount(Number(e.target.value))}
+                        disabled={updatePaymentMutation.isPending}
+                      />
+                    </FormField>
+
+                    <FormField label="Currency" required>
+                      <Select
+                        value={paymentCurrency}
+                        onValueChange={setPaymentCurrency}
+                        disabled={updatePaymentMutation.isPending}
+                      >
+                        <SelectTrigger>
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="NGN">NGN — Nigerian Naira</SelectItem>
+                          <SelectItem value="USD">USD — US Dollar</SelectItem>
+                          <SelectItem value="GBP">GBP — British Pound</SelectItem>
+                          <SelectItem value="EUR">EUR — Euro</SelectItem>
+                          <SelectItem value="CAD">CAD — Canadian Dollar</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </FormField>
+                  </div>
+
+                  <FormField
+                    label="Fee Description"
+                    hint="Displayed to students during Paystack checkout and on receipts."
+                    required
+                  >
+                    <Input
+                      value={paymentDescription}
+                      onChange={(e) => setPaymentDescription(e.target.value)}
+                      placeholder="FESHIA Application Processing Fee"
+                      disabled={updatePaymentMutation.isPending}
+                    />
+                  </FormField>
+
+                  <Button
+                    type="submit"
+                    variant="accent"
+                    disabled={updatePaymentMutation.isPending}
+                  >
+                    {updatePaymentMutation.isPending ? 'Saving...' : 'Save Payment Settings'}
+                  </Button>
+                </form>
+              )}
             </CardContent>
           </Card>
 

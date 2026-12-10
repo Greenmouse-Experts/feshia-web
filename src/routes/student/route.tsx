@@ -2,6 +2,7 @@ import { Outlet, createFileRoute } from '@tanstack/react-router'
 import {
   Bell,
   Calendar,
+  CreditCard,
   FileText,
   LayoutDashboard,
   MessageSquare,
@@ -14,6 +15,7 @@ const NAV_ITEMS: SidebarNavItem[] = [
   { to: '/student', label: 'Overview', icon: LayoutDashboard, exact: true },
   { to: '/student/enquiries', label: 'My Enquiries', icon: MessageSquare },
   { to: '/student/appointments', label: 'Appointments', icon: Calendar },
+  { to: '/student/payments', label: 'Payments', icon: CreditCard },
   { to: '/student/blogs', label: 'Student Blogs', icon: FileText },
   { to: '/student/notifications', label: 'Notifications', icon: Bell },
   { to: '/student/profile', label: 'Profile Settings', icon: UserCog },

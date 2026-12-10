@@ -5,9 +5,13 @@ import {
   extract_message,
   unwrapEnvelope,
 } from './client'
+import { downloadPaymentReceipt } from '@/lib/paystack'
+import { normalizePaymentRecord, type RawPaymentRecord } from './studentApi'
 import type {
   AuditLog,
   PaginatedResult,
+  PaymentConfig,
+  StudentPayment,
   SyncProviderHealthItem,
   SyncProviderStatus,
   SyncRecentSourceItem,
@@ -35,6 +39,10 @@ export const adminKeys = {
     ['admin', 'audit-logs', filters] as const,
   reports: ['admin', 'reports'] as const,
   settings: ['admin', 'settings'] as const,
+  paymentSettings: ['admin', 'payment-settings'] as const,
+  payments: (filters?: { page?: number; limit?: number; search?: string; status?: string }) =>
+    ['admin', 'payments', filters] as const,
+  paymentDetail: (paymentId: string) => ['admin', 'payment', paymentId] as const,
 }
 
 export function useAdminUsers() {
@@ -608,4 +616,124 @@ export function useToggleUniversityFeatured() {
       queryClient.invalidateQueries({ queryKey: ['admin', 'audit-logs'] })
     },
   })
+}
+
+export function usePaymentSettings() {
+  return useQuery({
+    queryKey: adminKeys.paymentSettings,
+    queryFn: async (): Promise<PaymentConfig> => {
+      try {
+        const res = await apiClient.get('/admin/payment-settings')
+        const raw = unwrapEnvelope<Partial<PaymentConfig>>(res.data)
+        return {
+          enabled: Boolean(raw?.enabled),
+          amount: typeof raw?.amount === 'number' ? raw.amount : Number(raw?.amount ?? 0),
+          currency: raw?.currency ?? 'NGN',
+          description: raw?.description ?? 'FESHIA Application Processing Fee',
+          publicKeyConfigured: Boolean(raw?.publicKeyConfigured ?? raw?.publicKey),
+          publicKey: raw?.publicKey ?? null,
+        }
+      } catch (err) {
+        throw new Error(extract_message(err, 'Failed to load payment settings'))
+      }
+    },
+  })
+}
+
+export function useUpdatePaymentSettings() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (payload: {
+      enabled: boolean
+      amount: number
+      currency: string
+      description: string
+    }) => {
+      try {
+        const res = await apiClient.patch('/admin/payment-settings', {
+          enabled: payload.enabled,
+          amount: Number(payload.amount),
+          currency: payload.currency,
+          description: payload.description.trim(),
+        })
+        return unwrapEnvelope<PaymentConfig>(res.data)
+      } catch (err) {
+        throw new Error(extract_message(err, 'Failed to save payment settings'))
+      }
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: adminKeys.paymentSettings })
+      queryClient.invalidateQueries({ queryKey: ['payments', 'config'] })
+      queryClient.invalidateQueries({ queryKey: ['admin', 'audit-logs'] })
+    },
+  })
+}
+
+export function useAdminPayments(filters?: {
+  page?: number
+  limit?: number
+  search?: string
+  status?: string
+}) {
+  const page = filters?.page && filters.page >= 1 ? filters.page : 1
+  const limit = filters?.limit && filters.limit >= 1 ? filters.limit : 20
+  return useQuery({
+    queryKey: adminKeys.payments({ ...filters, page, limit }),
+    queryFn: async (): Promise<PaginatedResult<StudentPayment>> => {
+      try {
+        const res = await apiClient.get('/payments', {
+          params: {
+            page,
+            limit,
+            search: filters?.search?.trim() || undefined,
+            status: filters?.status && filters.status !== 'ALL' ? filters.status : undefined,
+          },
+        })
+        const raw = unwrapEnvelope<
+          RawPaymentRecord[] | { items?: RawPaymentRecord[]; payments?: RawPaymentRecord[] }
+        >(res.data)
+        const list = Array.isArray(raw)
+          ? raw
+          : Array.isArray(raw?.items)
+            ? raw.items
+            : Array.isArray(raw?.payments)
+              ? raw.payments
+              : []
+        const items = list.map(normalizePaymentRecord)
+        return {
+          items,
+          meta: extractPaginationMeta(res.data, page, limit, items.length),
+        }
+      } catch (err) {
+        throw new Error(extract_message(err, 'Failed to load payments'))
+      }
+    },
+  })
+}
+
+export function useAdminPaymentDetail(paymentId: string | null) {
+  return useQuery({
+    queryKey: adminKeys.paymentDetail(paymentId ?? ''),
+    enabled: Boolean(paymentId),
+    queryFn: async (): Promise<StudentPayment> => {
+      try {
+        const res = await apiClient.get(`/payments/${encodeURIComponent(paymentId ?? '')}`)
+        const raw = unwrapEnvelope<RawPaymentRecord | { payment?: RawPaymentRecord }>(res.data)
+        const source =
+          raw && typeof raw === 'object' && 'payment' in raw && raw.payment
+            ? raw.payment
+            : (raw as RawPaymentRecord)
+        return normalizePaymentRecord(source)
+      } catch (err) {
+        throw new Error(extract_message(err, 'Failed to load payment details'))
+      }
+    },
+  })
+}
+
+export async function downloadAdminPaymentReceipt(paymentId: string, reference?: string) {
+  await downloadPaymentReceipt(
+    `/payments/${encodeURIComponent(paymentId)}/receipt`,
+    reference || paymentId,
+  )
 }

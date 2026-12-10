@@ -25,6 +25,7 @@ import { Route as PublicTalkToConsultantRouteImport } from './routes/_public/tal
 import { Route as AdminIndexRouteImport } from './routes/admin/index'
 import { Route as AdminAuditLogsRouteImport } from './routes/admin/audit-logs'
 import { Route as AdminNotificationsRouteImport } from './routes/admin/notifications'
+import { Route as AdminPaymentsRouteImport } from './routes/admin/payments'
 import { Route as AdminProfileRouteImport } from './routes/admin/profile'
 import { Route as AdminSettingsRouteImport } from './routes/admin/settings'
 import { Route as AdminUniversitiesRouteImport } from './routes/admin/universities'
@@ -52,6 +53,7 @@ import { Route as StudentIndexRouteImport } from './routes/student/index'
 import { Route as StudentAppointmentsRouteImport } from './routes/student/appointments'
 import { Route as StudentBlogsRouteImport } from './routes/student/blogs'
 import { Route as StudentNotificationsRouteImport } from './routes/student/notifications'
+import { Route as StudentPaymentsRouteImport } from './routes/student/payments'
 import { Route as StudentProfileRouteImport } from './routes/student/profile'
 import { Route as PublicBlogsIndexRouteImport } from './routes/_public/blogs/index'
 import { Route as PublicBlogsSlugRouteImport } from './routes/_public/blogs/$slug'
@@ -142,6 +144,11 @@ const AdminAuditLogsRoute = AdminAuditLogsRouteImport.update({
 const AdminNotificationsRoute = AdminNotificationsRouteImport.update({
   id: '/notifications',
   path: '/notifications',
+  getParentRoute: () => AdminRouteRoute,
+} as any)
+const AdminPaymentsRoute = AdminPaymentsRouteImport.update({
+  id: '/payments',
+  path: '/payments',
   getParentRoute: () => AdminRouteRoute,
 } as any)
 const AdminProfileRoute = AdminProfileRouteImport.update({
@@ -280,6 +287,11 @@ const StudentNotificationsRoute = StudentNotificationsRouteImport.update({
   path: '/notifications',
   getParentRoute: () => StudentRouteRoute,
 } as any)
+const StudentPaymentsRoute = StudentPaymentsRouteImport.update({
+  id: '/payments',
+  path: '/payments',
+  getParentRoute: () => StudentRouteRoute,
+} as any)
 const StudentProfileRoute = StudentProfileRouteImport.update({
   id: '/profile',
   path: '/profile',
@@ -356,6 +368,7 @@ export interface FileRoutesByFullPath {
   '/talk-to-consultant': typeof PublicTalkToConsultantRoute
   '/admin/audit-logs': typeof AdminAuditLogsRoute
   '/admin/notifications': typeof AdminNotificationsRoute
+  '/admin/payments': typeof AdminPaymentsRoute
   '/admin/profile': typeof AdminProfileRoute
   '/admin/settings': typeof AdminSettingsRoute
   '/admin/universities': typeof AdminUniversitiesRoute
@@ -379,6 +392,7 @@ export interface FileRoutesByFullPath {
   '/student/appointments': typeof StudentAppointmentsRoute
   '/student/blogs': typeof StudentBlogsRoute
   '/student/notifications': typeof StudentNotificationsRoute
+  '/student/payments': typeof StudentPaymentsRoute
   '/student/profile': typeof StudentProfileRoute
   '/admin/': typeof AdminIndexRoute
   '/applications/': typeof ApplicationsIndexRoute
@@ -406,6 +420,7 @@ export interface FileRoutesByTo {
   '/talk-to-consultant': typeof PublicTalkToConsultantRoute
   '/admin/audit-logs': typeof AdminAuditLogsRoute
   '/admin/notifications': typeof AdminNotificationsRoute
+  '/admin/payments': typeof AdminPaymentsRoute
   '/admin/profile': typeof AdminProfileRoute
   '/admin/settings': typeof AdminSettingsRoute
   '/admin/universities': typeof AdminUniversitiesRoute
@@ -429,6 +444,7 @@ export interface FileRoutesByTo {
   '/student/appointments': typeof StudentAppointmentsRoute
   '/student/blogs': typeof StudentBlogsRoute
   '/student/notifications': typeof StudentNotificationsRoute
+  '/student/payments': typeof StudentPaymentsRoute
   '/student/profile': typeof StudentProfileRoute
   '/': typeof PublicIndexRoute
   '/admin': typeof AdminIndexRoute
@@ -464,6 +480,7 @@ export interface FileRoutesById {
   '/_public/talk-to-consultant': typeof PublicTalkToConsultantRoute
   '/admin/audit-logs': typeof AdminAuditLogsRoute
   '/admin/notifications': typeof AdminNotificationsRoute
+  '/admin/payments': typeof AdminPaymentsRoute
   '/admin/profile': typeof AdminProfileRoute
   '/admin/settings': typeof AdminSettingsRoute
   '/admin/universities': typeof AdminUniversitiesRoute
@@ -487,6 +504,7 @@ export interface FileRoutesById {
   '/student/appointments': typeof StudentAppointmentsRoute
   '/student/blogs': typeof StudentBlogsRoute
   '/student/notifications': typeof StudentNotificationsRoute
+  '/student/payments': typeof StudentPaymentsRoute
   '/student/profile': typeof StudentProfileRoute
   '/_public/': typeof PublicIndexRoute
   '/admin/': typeof AdminIndexRoute
@@ -523,6 +541,7 @@ export interface FileRouteTypes {
     | '/talk-to-consultant'
     | '/admin/audit-logs'
     | '/admin/notifications'
+    | '/admin/payments'
     | '/admin/profile'
     | '/admin/settings'
     | '/admin/universities'
@@ -546,6 +565,7 @@ export interface FileRouteTypes {
     | '/student/appointments'
     | '/student/blogs'
     | '/student/notifications'
+    | '/student/payments'
     | '/student/profile'
     | '/admin/'
     | '/applications/'
@@ -573,6 +593,7 @@ export interface FileRouteTypes {
     | '/talk-to-consultant'
     | '/admin/audit-logs'
     | '/admin/notifications'
+    | '/admin/payments'
     | '/admin/profile'
     | '/admin/settings'
     | '/admin/universities'
@@ -596,6 +617,7 @@ export interface FileRouteTypes {
     | '/student/appointments'
     | '/student/blogs'
     | '/student/notifications'
+    | '/student/payments'
     | '/student/profile'
     | '/'
     | '/admin'
@@ -630,6 +652,7 @@ export interface FileRouteTypes {
     | '/_public/talk-to-consultant'
     | '/admin/audit-logs'
     | '/admin/notifications'
+    | '/admin/payments'
     | '/admin/profile'
     | '/admin/settings'
     | '/admin/universities'
@@ -653,6 +676,7 @@ export interface FileRouteTypes {
     | '/student/appointments'
     | '/student/blogs'
     | '/student/notifications'
+    | '/student/payments'
     | '/student/profile'
     | '/_public/'
     | '/admin/'
@@ -795,6 +819,13 @@ declare module '@tanstack/react-router' {
       path: '/notifications'
       fullPath: '/admin/notifications'
       preLoaderRoute: typeof AdminNotificationsRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
+    '/admin/payments': {
+      id: '/admin/payments'
+      path: '/payments'
+      fullPath: '/admin/payments'
+      preLoaderRoute: typeof AdminPaymentsRouteImport
       parentRoute: typeof AdminRouteRoute
     }
     '/admin/profile': {
@@ -986,6 +1017,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof StudentNotificationsRouteImport
       parentRoute: typeof StudentRouteRoute
     }
+    '/student/payments': {
+      id: '/student/payments'
+      path: '/payments'
+      fullPath: '/student/payments'
+      preLoaderRoute: typeof StudentPaymentsRouteImport
+      parentRoute: typeof StudentRouteRoute
+    }
     '/student/profile': {
       id: '/student/profile'
       path: '/profile'
@@ -1076,6 +1114,7 @@ declare module '@tanstack/react-router' {
 interface AdminRouteRouteChildren {
   AdminAuditLogsRoute: typeof AdminAuditLogsRoute
   AdminNotificationsRoute: typeof AdminNotificationsRoute
+  AdminPaymentsRoute: typeof AdminPaymentsRoute
   AdminProfileRoute: typeof AdminProfileRoute
   AdminSettingsRoute: typeof AdminSettingsRoute
   AdminUniversitiesRoute: typeof AdminUniversitiesRoute
@@ -1086,6 +1125,7 @@ interface AdminRouteRouteChildren {
 const AdminRouteRouteChildren: AdminRouteRouteChildren = {
   AdminAuditLogsRoute: AdminAuditLogsRoute,
   AdminNotificationsRoute: AdminNotificationsRoute,
+  AdminPaymentsRoute: AdminPaymentsRoute,
   AdminProfileRoute: AdminProfileRoute,
   AdminSettingsRoute: AdminSettingsRoute,
   AdminUniversitiesRoute: AdminUniversitiesRoute,
@@ -1180,6 +1220,7 @@ interface StudentRouteRouteChildren {
   StudentAppointmentsRoute: typeof StudentAppointmentsRoute
   StudentBlogsRoute: typeof StudentBlogsRoute
   StudentNotificationsRoute: typeof StudentNotificationsRoute
+  StudentPaymentsRoute: typeof StudentPaymentsRoute
   StudentProfileRoute: typeof StudentProfileRoute
   StudentIndexRoute: typeof StudentIndexRoute
   StudentEnquiriesIdRoute: typeof StudentEnquiriesIdRoute
@@ -1190,6 +1231,7 @@ const StudentRouteRouteChildren: StudentRouteRouteChildren = {
   StudentAppointmentsRoute: StudentAppointmentsRoute,
   StudentBlogsRoute: StudentBlogsRoute,
   StudentNotificationsRoute: StudentNotificationsRoute,
+  StudentPaymentsRoute: StudentPaymentsRoute,
   StudentProfileRoute: StudentProfileRoute,
   StudentIndexRoute: StudentIndexRoute,
   StudentEnquiriesIdRoute: StudentEnquiriesIdRoute,

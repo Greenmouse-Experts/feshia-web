@@ -2,6 +2,7 @@ import { Outlet, createFileRoute } from '@tanstack/react-router'
 import {
   BarChart3,
   Bell,
+  CreditCard,
   GraduationCap,
   History,
   Settings,
@@ -15,6 +16,7 @@ const NAV_ITEMS: SidebarNavItem[] = [
   { to: '/admin', label: 'Analytics & Overview', icon: BarChart3, exact: true },
   { to: '/admin/users', label: 'Users & RBAC', icon: ShieldCheck },
   { to: '/admin/universities', label: 'Universities', icon: GraduationCap },
+  { to: '/admin/payments', label: 'Payments', icon: CreditCard },
   { to: '/admin/audit-logs', label: 'Audit Logs', icon: History },
   { to: '/admin/settings', label: 'Settings & API Sync', icon: Settings },
   { to: '/admin/notifications', label: 'Notifications', icon: Bell },
