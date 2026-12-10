@@ -48,13 +48,36 @@ interface ThreadEntry {
   isInitialEnquiry?: boolean
 }
 
-function formatMessageTime(dateStr: string): string {
+function formatMessageDateTime(dateStr: string): string {
   const date = new Date(dateStr)
   if (Number.isNaN(date.getTime())) return dateStr
   return new Intl.DateTimeFormat('en-GB', {
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
     hour: '2-digit',
     minute: '2-digit',
   }).format(date)
+}
+
+function formatChatDayHeader(dateStr: string): string {
+  const date = new Date(dateStr)
+  if (Number.isNaN(date.getTime())) return dateStr
+
+  const formatted = new Intl.DateTimeFormat('en-GB', {
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  }).format(date)
+
+  const todayKey = getDateKey(new Date().toISOString())
+  const yesterdayKey = getDateKey(new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString())
+  const targetKey = getDateKey(dateStr)
+
+  if (targetKey === todayKey) return `Today · ${formatted}`
+  if (targetKey === yesterdayKey) return `Yesterday · ${formatted}`
+  return formatted
 }
 
 function getDateKey(dateStr: string): string {
@@ -73,11 +96,11 @@ function getInitials(name: string): string {
 function SystemStatusPill({ entry }: { entry: ThreadEntry }) {
   return (
     <div className="flex justify-center py-1">
-      <div className="inline-flex max-w-[92%] items-center gap-2 rounded-full border border-border bg-card px-3.5 py-1 text-xs text-muted-foreground shadow-2xs">
+      <div className="inline-flex max-w-[92%] flex-wrap items-center justify-center gap-x-2 gap-y-0.5 rounded-full border border-border bg-card px-3.5 py-1 text-xs text-muted-foreground shadow-2xs">
         <GitCommitHorizontal className="h-3.5 w-3.5 shrink-0 text-accent" />
         <span className="text-foreground/90">{entry.notes}</span>
         <span className="shrink-0 tabular-nums text-[11px] text-muted-foreground">
-          {formatMessageTime(entry.createdAt)}
+          {formatMessageDateTime(entry.createdAt)}
         </span>
       </div>
     </div>
@@ -87,14 +110,14 @@ function SystemStatusPill({ entry }: { entry: ThreadEntry }) {
 function StudentMessageBubble({ entry }: { entry: ThreadEntry }) {
   return (
     <div className="flex flex-col items-end">
-      <div className="mb-1 flex items-center gap-2 px-1 text-[11px] text-muted-foreground">
+      <div className="mb-1 flex flex-wrap items-center justify-end gap-2 px-1 text-[11px] text-muted-foreground">
         {entry.isInitialEnquiry && (
           <span className="rounded bg-secondary px-1.5 py-0.5 text-[10px] font-medium text-secondary-foreground">
             Initial enquiry
           </span>
         )}
         <span className="font-semibold text-secondary-foreground">You</span>
-        <span className="tabular-nums">{formatMessageTime(entry.createdAt)}</span>
+        <span className="tabular-nums">{formatMessageDateTime(entry.createdAt)}</span>
       </div>
       <div className="max-w-[85%] rounded-2xl rounded-br-sm border border-pink-200/90 bg-secondary px-4 py-2.5 text-sm leading-relaxed text-foreground shadow-2xs sm:max-w-[75%]">
         <p className="whitespace-pre-wrap break-words">{entry.notes}</p>
@@ -130,7 +153,7 @@ function AdvisorMessageBubble({
             <TypeIcon className="h-3 w-3 text-muted-foreground" />
             {meta.label}
           </span>
-          <span className="tabular-nums">{formatMessageTime(entry.createdAt)}</span>
+          <span className="tabular-nums">{formatMessageDateTime(entry.createdAt)}</span>
         </div>
         <div className="rounded-2xl rounded-tl-sm border border-border bg-card px-4 py-2.5 text-sm leading-relaxed text-foreground shadow-2xs">
           <p className="whitespace-pre-wrap break-words">{entry.notes}</p>
@@ -174,7 +197,12 @@ function buildThreadEntries(
     })
   }
 
-  return entries
+  return [...entries].sort((a, b) => {
+    const timeA = new Date(a.createdAt).getTime()
+    const timeB = new Date(b.createdAt).getTime()
+    if (Number.isNaN(timeA) || Number.isNaN(timeB)) return 0
+    return timeB - timeA
+  })
 }
 
 function StudentEnquiryDetailPage() {
@@ -185,7 +213,7 @@ function StudentEnquiryDetailPage() {
 
   const [message, setMessage] = useState('')
   const textareaRef = useRef<HTMLTextAreaElement>(null)
-  const bottomAnchorRef = useRef<HTMLDivElement>(null)
+  const threadScrollRef = useRef<HTMLDivElement>(null)
   const hasInitializedScrollRef = useRef(false)
   const prevEntryCountRef = useRef(0)
 
@@ -206,13 +234,13 @@ function StudentEnquiryDetailPage() {
   useEffect(() => {
     if (threadEntries.length === 0) return
     if (!hasInitializedScrollRef.current) {
-      bottomAnchorRef.current?.scrollIntoView({ behavior: 'auto', block: 'end' })
+      threadScrollRef.current?.scrollTo({ top: 0, behavior: 'auto' })
       hasInitializedScrollRef.current = true
       prevEntryCountRef.current = threadEntries.length
       return
     }
     if (threadEntries.length > prevEntryCountRef.current) {
-      bottomAnchorRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' })
+      threadScrollRef.current?.scrollTo({ top: 0, behavior: 'smooth' })
       prevEntryCountRef.current = threadEntries.length
     }
   }, [threadEntries.length])
@@ -310,10 +338,14 @@ function StudentEnquiryDetailPage() {
                 </p>
               </div>
             </div>
-            <StatusBadge status={enquiry.studentFacingStatus} className="shrink-0" />
+            <StatusBadge
+              status={applicationProgress?.processingStatus ?? enquiry.studentFacingStatus}
+              className="shrink-0"
+            />
           </header>
 
           <div
+            ref={threadScrollRef}
             className="flex-1 space-y-4 overflow-y-auto bg-background/60 px-4 py-5 sm:px-6"
             role="log"
             aria-label="Advisor conversation"
@@ -339,7 +371,7 @@ function StudentEnquiryDetailPage() {
                     {showDateDivider && (
                       <div className="flex justify-center py-1">
                         <span className="rounded-full bg-muted px-3 py-0.5 text-[11px] font-medium text-muted-foreground">
-                          {formatDate(entry.createdAt)}
+                          {formatChatDayHeader(entry.createdAt)}
                         </span>
                       </div>
                     )}
@@ -357,7 +389,6 @@ function StudentEnquiryDetailPage() {
                 )
               })
             )}
-            <div ref={bottomAnchorRef} />
           </div>
 
           <form

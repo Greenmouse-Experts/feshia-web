@@ -299,6 +299,7 @@ export function useAcceptHandover() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: applicationsKeys.all })
       queryClient.invalidateQueries({ queryKey: ['crm'] })
+      queryClient.invalidateQueries({ queryKey: ['student'] })
     },
   })
 }
@@ -328,6 +329,7 @@ export function useUpdateApplicationStatus(applicationId: string) {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: applicationsKeys.all })
+      queryClient.invalidateQueries({ queryKey: ['student'] })
     },
   })
 }
