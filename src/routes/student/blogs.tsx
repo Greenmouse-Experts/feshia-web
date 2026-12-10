@@ -3,7 +3,7 @@ import { createFileRoute } from '@tanstack/react-router'
 import { Controller, useForm } from 'react-hook-form'
 import { z } from 'zod'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { FilePlus2, ImageOff, Pencil, X } from 'lucide-react'
+import { FilePlus2, Pencil } from 'lucide-react'
 import { toast } from 'sonner'
 import { useAuth } from '@/store/authStore'
 import { extract_message } from '@/api/client'
@@ -20,7 +20,6 @@ import { StatusBadge } from '@/components/data-display/StatusBadge'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { Textarea } from '@/components/ui/textarea'
 import {
   Dialog,
   DialogContent,
@@ -28,6 +27,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { FormField } from '@/components/forms/FormField'
+import { ImageGalleryUploadField } from '@/components/forms/ImageUploadField'
 import { RichTextEditor } from '@/components/forms/RichTextEditor'
 import { sanitizeRichTextHtml, stripRichText } from '@/lib/richText'
 
@@ -49,56 +49,6 @@ export const Route = createFileRoute('/student/blogs')({
   component: StudentBlogsPage,
 })
 
-function parseImageUrls(raw: string): string[] {
-  return Array.from(
-    new Set(
-      raw
-        .split(/\r?\n/)
-        .map((url) => url.trim())
-        .filter(Boolean),
-    ),
-  )
-}
-
-function ImagePreviewThumb({
-  url,
-  alt,
-  onRemove,
-}: {
-  url: string
-  alt: string
-  onRemove?: () => void
-}) {
-  const [failed, setFailed] = useState(false)
-  return (
-    <div className="group relative aspect-video overflow-hidden rounded-md border border-border bg-muted">
-      {failed ? (
-        <div className="flex h-full w-full flex-col items-center justify-center gap-1 p-1 text-center text-[10px] text-muted-foreground">
-          <ImageOff className="h-3.5 w-3.5" />
-          <span className="w-full truncate px-1">Preview unavailable</span>
-        </div>
-      ) : (
-        <img
-          src={url}
-          alt={alt}
-          onError={() => setFailed(true)}
-          className="h-full w-full object-cover"
-        />
-      )}
-      {onRemove && (
-        <button
-          type="button"
-          onClick={onRemove}
-          aria-label={`Remove ${alt}`}
-          className="absolute top-1 right-1 rounded-full bg-slate-950/75 p-0.5 text-white opacity-90 transition-opacity hover:bg-slate-950 focus:opacity-100 sm:opacity-0 sm:group-hover:opacity-100"
-        >
-          <X className="h-3 w-3" />
-        </button>
-      )}
-    </div>
-  )
-}
-
 function StudentBlogsPage() {
   const { user } = useAuth()
   const blogsQuery = useStudentBlogs(user?.id ?? '')
@@ -107,7 +57,8 @@ function StudentBlogsPage() {
   const updateMutation = useUpdateStudentBlog(user?.id ?? '')
   const [modalOpen, setModalOpen] = useState(false)
   const [editingBlog, setEditingBlog] = useState<BlogPost | null>(null)
-  const [imagesText, setImagesText] = useState('')
+  const [images, setImages] = useState<string[]>([])
+  const isSaving = createMutation.isPending || updateMutation.isPending
 
   const form = useForm<BlogFormValues>({
     resolver: zodResolver(blogSchema),
@@ -119,7 +70,7 @@ function StudentBlogsPage() {
   const openCreate = () => {
     setEditingBlog(null)
     form.reset({ title: '', category: 'Student Stories', excerpt: '', content: '' })
-    setImagesText('')
+    setImages([])
     setModalOpen(true)
   }
 
@@ -131,14 +82,10 @@ function StudentBlogsPage() {
       excerpt: post.excerpt,
       content: post.content,
     })
-    setImagesText((post.images ?? []).filter(Boolean).join('\n'))
+    setImages(
+      Array.from(new Set((post.images ?? []).map((url) => url.trim()).filter(Boolean))),
+    )
     setModalOpen(true)
-  }
-
-  const parsedImages = parseImageUrls(imagesText)
-
-  const handleRemoveImage = (targetUrl: string) => {
-    setImagesText(parsedImages.filter((url) => url !== targetUrl).join('\n'))
   }
 
   const submitBlog = async (values: BlogFormValues, submitForReview: boolean) => {
@@ -146,18 +93,21 @@ function StudentBlogsPage() {
       ...values,
       content: sanitizeRichTextHtml(values.content),
     }
+    const cleanImages = Array.from(
+      new Set(images.map((url) => url.trim()).filter(Boolean)),
+    )
     try {
       if (editingBlog) {
         await updateMutation.mutateAsync({
           blogId: editingBlog.id,
           ...cleanValues,
-          images: parsedImages,
+          images: cleanImages,
         })
         toast.success('Blog submission updated!')
       } else {
         await createMutation.mutateAsync({
           ...cleanValues,
-          images: parsedImages,
+          images: cleanImages,
           submitForReview,
         })
         toast.success(
@@ -168,7 +118,7 @@ function StudentBlogsPage() {
       }
       form.reset()
       setEditingBlog(null)
-      setImagesText('')
+      setImages([])
       setModalOpen(false)
     } catch (err) {
       toast.error(extract_message(err, 'Failed to save blog'))
@@ -259,7 +209,7 @@ function StudentBlogsPage() {
                     value={field.value}
                     onChange={field.onChange}
                     onBlur={field.onBlur}
-                    disabled={createMutation.isPending || updateMutation.isPending}
+                    disabled={isSaving}
                     placeholder="Write your story with headings, lists, and links..."
                     minHeightClassName="min-h-[180px]"
                   />
@@ -267,36 +217,27 @@ function StudentBlogsPage() {
               />
             </FormField>
             <FormField
-              label="Image URLs"
+              label="Article Images"
               htmlFor="student-blog-images"
-              hint="Optional. Enter one image URL per line (the first image is used as the cover if no cover is set)."
+              hint="Optional. Upload photos for your article (the first image is used as the cover if no cover is set)."
             >
-              <Textarea
+              <ImageGalleryUploadField
+                key={`student-blog-images-${editingBlog?.id ?? 'new'}`}
                 id="student-blog-images"
-                rows={3}
-                placeholder={'https://example.com/photo-1.jpg\nhttps://example.com/photo-2.jpg'}
-                value={imagesText}
-                onChange={(e) => setImagesText(e.target.value)}
+                folder="blogs"
+                value={images}
+                onChange={setImages}
+                disabled={isSaving}
+                previewAlt="Blog image"
+                placeholder="Drag and drop article photos, or click to upload"
               />
-              {parsedImages.length > 0 && (
-                <div className="mt-2 grid grid-cols-3 gap-2 sm:grid-cols-4">
-                  {parsedImages.map((url, idx) => (
-                    <ImagePreviewThumb
-                      key={url}
-                      url={url}
-                      alt={`Blog image ${idx + 1}`}
-                      onRemove={() => handleRemoveImage(url)}
-                    />
-                  ))}
-                </div>
-              )}
             </FormField>
             <div className="flex justify-end gap-2">
               {!editingBlog && (
                 <Button
                   type="button"
                   variant="outline"
-                  disabled={createMutation.isPending}
+                  disabled={isSaving}
                   onClick={form.handleSubmit((v) => submitBlog(v, false))}
                 >
                   Save Draft
@@ -305,7 +246,7 @@ function StudentBlogsPage() {
               <Button
                 type="button"
                 variant="accent"
-                disabled={createMutation.isPending || updateMutation.isPending}
+                disabled={isSaving}
                 onClick={form.handleSubmit((v) => submitBlog(v, true))}
               >
                 {editingBlog ? 'Save Changes' : 'Submit for Review'}
