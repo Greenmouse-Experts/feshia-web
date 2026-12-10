@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { createFileRoute } from '@tanstack/react-router'
-import { ImageOff, Pencil, Plus, Trash2, X } from 'lucide-react'
+import { Pencil, Plus, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 import {
   useCmsBlogs,
@@ -34,61 +34,15 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { FormField } from '@/components/forms/FormField'
+import {
+  ImageGalleryUploadField,
+  ImageUploadField,
+} from '@/components/forms/ImageUploadField'
 import { formatDate } from '@/lib/utils'
 
 export const Route = createFileRoute('/cms/')({
   component: CmsBlogsPage,
 })
-
-function parseImageUrls(raw: string): string[] {
-  return Array.from(
-    new Set(
-      raw
-        .split(/\r?\n/)
-        .map((url) => url.trim())
-        .filter(Boolean),
-    ),
-  )
-}
-
-function ImagePreviewThumb({
-  url,
-  alt,
-  onRemove,
-}: {
-  url: string
-  alt: string
-  onRemove?: () => void
-}) {
-  const [failed, setFailed] = useState(false)
-  return (
-    <div className="group relative aspect-video overflow-hidden rounded-md border border-border bg-muted">
-      {failed ? (
-        <div className="flex h-full w-full flex-col items-center justify-center gap-1 p-1 text-center text-[10px] text-muted-foreground">
-          <ImageOff className="h-3.5 w-3.5" />
-          <span className="w-full truncate px-1">Preview unavailable</span>
-        </div>
-      ) : (
-        <img
-          src={url}
-          alt={alt}
-          onError={() => setFailed(true)}
-          className="h-full w-full object-cover"
-        />
-      )}
-      {onRemove && (
-        <button
-          type="button"
-          onClick={onRemove}
-          aria-label={`Remove ${alt}`}
-          className="absolute top-1 right-1 rounded-full bg-slate-950/75 p-0.5 text-white opacity-90 transition-opacity hover:bg-slate-950 focus:opacity-100 sm:opacity-0 sm:group-hover:opacity-100"
-        >
-          <X className="h-3 w-3" />
-        </button>
-      )}
-    </div>
-  )
-}
 
 function CmsBlogsPage() {
   const { user } = useAuth()
@@ -104,7 +58,8 @@ function CmsBlogsPage() {
   const [excerpt, setExcerpt] = useState('')
   const [content, setContent] = useState('')
   const [coverImage, setCoverImage] = useState('')
-  const [imagesText, setImagesText] = useState('')
+  const [images, setImages] = useState<string[]>([])
+  const isSaving = saveMutation.isPending || updateMutation.isPending
 
   if (isLoading) return <PageLoader label="Loading blogs..." />
   if (isError) {
@@ -130,7 +85,7 @@ function CmsBlogsPage() {
     setExcerpt('')
     setContent('')
     setCoverImage('')
-    setImagesText('')
+    setImages([])
     setOpen(true)
   }
 
@@ -140,21 +95,22 @@ function CmsBlogsPage() {
     setCategory(post.category)
     setExcerpt(post.excerpt)
     setContent(post.content)
-    setCoverImage(post.coverImage ?? '')
-    setImagesText((post.images ?? []).filter(Boolean).join('\n'))
+    setCoverImage((post.coverImage ?? '').trim())
+    setImages(
+      Array.from(
+        new Set((post.images ?? []).map((url) => url.trim()).filter(Boolean)),
+      ),
+    )
     setOpen(true)
-  }
-
-  const parsedImages = parseImageUrls(imagesText)
-
-  const handleRemoveGalleryImage = (targetUrl: string) => {
-    setImagesText(parsedImages.filter((url) => url !== targetUrl).join('\n'))
   }
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (!title.trim() || !content.trim()) return
+    if (isSaving || !title.trim() || !content.trim()) return
     const trimmedCover = coverImage.trim()
+    const cleanImages = Array.from(
+      new Set(images.map((url) => url.trim()).filter(Boolean)),
+    )
     try {
       if (editing) {
         await updateMutation.mutateAsync({
@@ -164,7 +120,7 @@ function CmsBlogsPage() {
           excerpt,
           content,
           coverImage: trimmedCover || undefined,
-          images: parsedImages,
+          images: cleanImages,
         })
         toast.success('Article updated!')
       } else {
@@ -174,7 +130,7 @@ function CmsBlogsPage() {
           excerpt,
           content,
           coverImage: trimmedCover || undefined,
-          images: parsedImages.length > 0 ? parsedImages : undefined,
+          images: cleanImages.length > 0 ? cleanImages : undefined,
           status: 'APPROVED',
           authorId: user?.id ?? 'usr-art-1',
           authorName: user?.name ?? 'Article Admin',
@@ -186,7 +142,7 @@ function CmsBlogsPage() {
       setExcerpt('')
       setContent('')
       setCoverImage('')
-      setImagesText('')
+      setImages([])
       setOpen(false)
     } catch (err) {
       toast.error(extract_message(err, 'Failed to save article'))
@@ -282,63 +238,43 @@ function CmsBlogsPage() {
               <Textarea rows={5} value={content} onChange={(e) => setContent(e.target.value)} required />
             </FormField>
             <FormField
-              label="Cover Image URL"
+              label="Cover Image"
               htmlFor="cms-blog-cover-image"
-              hint="Optional. Paste a direct image URL for the article banner."
+              hint="Optional. Upload a cover image for the article banner or paste an image URL."
             >
-              <Input
+              <ImageUploadField
                 id="cms-blog-cover-image"
-                type="text"
-                inputMode="url"
-                placeholder="https://example.com/cover.jpg"
+                folder="blogs"
                 value={coverImage}
-                onChange={(e) => setCoverImage(e.target.value)}
+                onChange={setCoverImage}
+                disabled={isSaving}
+                previewAlt="Cover image preview"
               />
-              {coverImage.trim() && (
-                <div className="mt-2 max-w-[180px]">
-                  <ImagePreviewThumb
-                    key={coverImage.trim()}
-                    url={coverImage.trim()}
-                    alt="Cover image preview"
-                    onRemove={() => setCoverImage('')}
-                  />
-                </div>
-              )}
             </FormField>
             <FormField
-              label="Gallery Image URLs"
+              label="Gallery Images"
               htmlFor="cms-blog-gallery-images"
-              hint="Optional. Enter one image URL per line."
+              hint="Optional. Upload, reorder, or remove gallery images for this article."
             >
-              <Textarea
+              <ImageGalleryUploadField
                 id="cms-blog-gallery-images"
-                rows={3}
-                placeholder={'https://example.com/photo-1.jpg\nhttps://example.com/photo-2.jpg'}
-                value={imagesText}
-                onChange={(e) => setImagesText(e.target.value)}
+                folder="blogs"
+                value={images}
+                onChange={setImages}
+                disabled={isSaving}
+                previewAlt="Gallery image"
               />
-              {parsedImages.length > 0 && (
-                <div className="mt-2 grid grid-cols-3 gap-2 sm:grid-cols-4">
-                  {parsedImages.map((url, idx) => (
-                    <ImagePreviewThumb
-                      key={url}
-                      url={url}
-                      alt={`Gallery image ${idx + 1}`}
-                      onRemove={() => handleRemoveGalleryImage(url)}
-                    />
-                  ))}
-                </div>
-              )}
             </FormField>
             <div className="flex justify-end gap-2">
-              <Button type="button" variant="outline" onClick={() => setOpen(false)}>
+              <Button
+                type="button"
+                variant="outline"
+                disabled={isSaving}
+                onClick={() => setOpen(false)}
+              >
                 Cancel
               </Button>
-              <Button
-                type="submit"
-                variant="accent"
-                disabled={saveMutation.isPending || updateMutation.isPending}
-              >
+              <Button type="submit" variant="accent" disabled={isSaving}>
                 {editing ? 'Save Changes' : 'Publish Article'}
               </Button>
             </div>
