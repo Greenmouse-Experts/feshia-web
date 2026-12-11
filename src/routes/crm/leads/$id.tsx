@@ -78,7 +78,7 @@ function CrmLeadDetailPage() {
   }
 
   const { lead, activities, emails, invitation, transfer } = leadQuery.data
-  const isTransferred = lead.leadStatus === 'Transferred to Application Admin'
+  const isTransferred = lead.leadStatus === 'Transferred'
   const isClaimed = Boolean(lead.isClaimed || lead.assignedRepId)
   const isOwnedByMe = Boolean(user?.id && lead.assignedRepId === user.id)
 

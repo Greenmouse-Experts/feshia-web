@@ -7,21 +7,26 @@ import {
   Compass,
   CreditCard,
   Download,
+  ExternalLink,
   FileText,
   GitCommitHorizontal,
+  Image as ImageIcon,
   Loader2,
   Mail,
   MessageSquare,
+  Paperclip,
   Phone,
   RefreshCw,
   Send,
   ShieldCheck,
+  X,
   type LucideIcon,
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { z } from 'zod'
 import { useAuth } from '@/store/authStore'
 import { extract_message } from '@/api/client'
+import { uploadMediaFile } from '@/api/uploadsApi'
 import {
   downloadStudentPaymentReceipt,
   useInitializeStudentPayment,
@@ -31,7 +36,7 @@ import {
   useStudentPayments,
   useVerifyStudentPayment,
 } from '@/api/studentApi'
-import type { ActivityType, LeadActivity } from '@/api/types'
+import type { ActivityAttachment, ActivityType, LeadActivity } from '@/api/types'
 import { PageLoader } from '@/components/layout/PageLoader'
 import { ErrorState } from '@/components/layout/ErrorState'
 import { StatusBadge } from '@/components/data-display/StatusBadge'
@@ -64,9 +69,46 @@ interface ThreadEntry {
   id: string
   type: ActivityType
   notes: string
+  attachments?: ActivityAttachment[]
   createdAt: string
   adminName: string | null
   isInitialEnquiry?: boolean
+}
+
+function formatFileSize(bytes?: number): string {
+  if (!bytes || !Number.isFinite(bytes) || bytes <= 0) return ''
+  if (bytes < 1024) return `${bytes} B`
+  if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
+}
+
+function AttachmentList({ attachments }: { attachments?: ActivityAttachment[] }) {
+  if (!attachments || attachments.length === 0) return null
+  return (
+    <div className="mt-2 flex flex-wrap gap-1.5">
+      {attachments.map((att, idx) => {
+        const isImage = Boolean(att.mimeType?.startsWith('image/'))
+        const Icon = isImage ? ImageIcon : FileText
+        const sizeLabel = formatFileSize(att.size)
+        return (
+          <a
+            key={`${att.url}-${idx}`}
+            href={att.url}
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex max-w-full items-center gap-1.5 rounded-lg border border-border bg-background/80 px-2.5 py-1.5 text-xs text-foreground transition-colors hover:border-accent/60 hover:bg-background"
+          >
+            <Icon className="h-3.5 w-3.5 shrink-0 text-accent" />
+            <span className="truncate max-w-[180px] font-medium">{att.name}</span>
+            {sizeLabel && (
+              <span className="shrink-0 text-[10px] text-muted-foreground">({sizeLabel})</span>
+            )}
+            <ExternalLink className="h-3 w-3 shrink-0 text-muted-foreground" />
+          </a>
+        )
+      })}
+    </div>
+  )
 }
 
 function formatMessageDateTime(dateStr: string): string {
@@ -141,7 +183,8 @@ function StudentMessageBubble({ entry }: { entry: ThreadEntry }) {
         <span className="tabular-nums">{formatMessageDateTime(entry.createdAt)}</span>
       </div>
       <div className="max-w-[85%] rounded-2xl rounded-br-sm border border-pink-200/90 bg-secondary px-4 py-2.5 text-sm leading-relaxed text-foreground shadow-2xs sm:max-w-[75%]">
-        <p className="whitespace-pre-wrap break-words">{entry.notes}</p>
+        {entry.notes && <p className="whitespace-pre-wrap break-words">{entry.notes}</p>}
+        <AttachmentList attachments={entry.attachments} />
       </div>
     </div>
   )
@@ -177,7 +220,8 @@ function AdvisorMessageBubble({
           <span className="tabular-nums">{formatMessageDateTime(entry.createdAt)}</span>
         </div>
         <div className="rounded-2xl rounded-tl-sm border border-border bg-card px-4 py-2.5 text-sm leading-relaxed text-foreground shadow-2xs">
-          <p className="whitespace-pre-wrap break-words">{entry.notes}</p>
+          {entry.notes && <p className="whitespace-pre-wrap break-words">{entry.notes}</p>}
+          <AttachmentList attachments={entry.attachments} />
         </div>
       </div>
     </div>
@@ -213,6 +257,7 @@ function buildThreadEntries(
       id: act.id,
       type: act.type,
       notes: act.notes,
+      attachments: act.attachments,
       createdAt: act.createdAt,
       adminName: act.adminName,
     })
@@ -239,8 +284,11 @@ function StudentEnquiryDetailPage() {
   const verifyPaymentMutation = useVerifyStudentPayment(user?.id ?? '')
 
   const [message, setMessage] = useState('')
+  const [attachments, setAttachments] = useState<ActivityAttachment[]>([])
+  const [uploadingCount, setUploadingCount] = useState(0)
   const [isLaunchingPaystack, setIsLaunchingPaystack] = useState(false)
   const [isDownloadingReceipt, setIsDownloadingReceipt] = useState(false)
+  const fileInputRef = useRef<HTMLInputElement>(null)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
   const threadScrollRef = useRef<HTMLDivElement>(null)
   const hasInitializedScrollRef = useRef(false)
@@ -309,12 +357,61 @@ function StudentEnquiryDetailPage() {
     el.style.height = `${Math.min(el.scrollHeight, 144)}px`
   }
 
+  const handleFilesSelected = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files ?? [])
+    e.target.value = ''
+    if (files.length === 0) return
+
+    setUploadingCount((c) => c + files.length)
+    try {
+      const results = await Promise.allSettled(
+        files.map(async (file) => {
+          const uploaded = await uploadMediaFile(file, {
+            folder: 'documents',
+            resourceType: 'auto',
+          })
+          return {
+            url: uploaded.secure_url,
+            name: file.name,
+            mimeType: file.type || undefined,
+            size: file.size || uploaded.bytes || undefined,
+          } satisfies ActivityAttachment
+        }),
+      )
+
+      const succeeded: ActivityAttachment[] = []
+      let failed = 0
+      for (const r of results) {
+        if (r.status === 'fulfilled') {
+          succeeded.push(r.value)
+        } else {
+          failed += 1
+        }
+      }
+
+      if (succeeded.length > 0) {
+        setAttachments((prev) => [...prev, ...succeeded])
+      }
+      if (failed > 0) {
+        toast.error(`${failed} file${failed > 1 ? 's' : ''} failed to upload. Please try again.`)
+      }
+    } finally {
+      setUploadingCount((c) => Math.max(0, c - files.length))
+    }
+  }
+
   const sendFollowUp = async () => {
     const trimmed = message.trim()
-    if (!trimmed || followUpMutation.isPending) return
+    if ((!trimmed && attachments.length === 0) || followUpMutation.isPending || uploadingCount > 0) {
+      return
+    }
     try {
-      await followUpMutation.mutateAsync(trimmed)
+      await followUpMutation.mutateAsync({
+        message: trimmed || 'Shared document attachment(s).',
+        attachments,
+      })
       setMessage('')
+      setAttachments([])
       if (textareaRef.current) {
         textareaRef.current.style.height = 'auto'
       }
@@ -556,7 +653,60 @@ function StudentEnquiryDetailPage() {
             onSubmit={handleSubmit}
             className="shrink-0 border-t border-border bg-card p-3 sm:p-4"
           >
+            {attachments.length > 0 && (
+              <div className="mb-2 flex flex-wrap gap-1.5">
+                {attachments.map((att, idx) => (
+                  <span
+                    key={`${att.url}-${idx}`}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-secondary/60 px-2.5 py-1 text-xs text-foreground"
+                  >
+                    <FileText className="h-3.5 w-3.5 shrink-0 text-accent" />
+                    <span className="max-w-[160px] truncate font-medium">{att.name}</span>
+                    {att.size ? (
+                      <span className="text-[10px] text-muted-foreground">
+                        ({formatFileSize(att.size)})
+                      </span>
+                    ) : null}
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setAttachments((prev) => prev.filter((_, i) => i !== idx))
+                      }
+                      aria-label={`Remove ${att.name}`}
+                      className="rounded p-0.5 text-muted-foreground hover:bg-background hover:text-foreground"
+                    >
+                      <X className="h-3 w-3" />
+                    </button>
+                  </span>
+                ))}
+              </div>
+            )}
+
             <div className="flex items-end gap-2 rounded-xl border border-input bg-background px-3 py-2 transition-shadow focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/20">
+              <input
+                ref={fileInputRef}
+                type="file"
+                multiple
+                accept="image/*,.pdf,.doc,.docx,.txt,.csv"
+                className="hidden"
+                onChange={(e) => void handleFilesSelected(e)}
+              />
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                disabled={followUpMutation.isPending || uploadingCount > 0}
+                onClick={() => fileInputRef.current?.click()}
+                aria-label="Attach documents or images"
+                title="Attach documents or images"
+                className="h-9 w-9 shrink-0 rounded-lg text-muted-foreground hover:text-foreground"
+              >
+                {uploadingCount > 0 ? (
+                  <Loader2 className="h-4 w-4 animate-spin text-accent" />
+                ) : (
+                  <Paperclip className="h-4 w-4" />
+                )}
+              </Button>
               <textarea
                 ref={textareaRef}
                 rows={1}
@@ -568,14 +718,18 @@ function StudentEnquiryDetailPage() {
                 onKeyDown={handleKeyDown}
                 disabled={followUpMutation.isPending}
                 aria-label="Follow-up message"
-                placeholder="Write a follow-up message to your FESHIA advisor..."
+                placeholder="Write a follow-up message or attach documents..."
                 className="max-h-36 min-h-[24px] flex-1 resize-none bg-transparent py-1.5 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none disabled:cursor-not-allowed disabled:opacity-60"
               />
               <Button
                 type="submit"
                 variant="accent"
                 size="sm"
-                disabled={!message.trim() || followUpMutation.isPending}
+                disabled={
+                  (!message.trim() && attachments.length === 0) ||
+                  followUpMutation.isPending ||
+                  uploadingCount > 0
+                }
                 aria-label="Send follow-up message"
                 className="h-9 shrink-0 rounded-lg px-3.5"
               >
@@ -593,7 +747,9 @@ function StudentEnquiryDetailPage() {
               </Button>
             </div>
             <p className="mt-1.5 px-1 text-[11px] text-muted-foreground">
-              Press Enter to send, Shift+Enter for a new line
+              {uploadingCount > 0
+                ? `Uploading ${uploadingCount} file${uploadingCount > 1 ? 's' : ''}...`
+                : 'Attach PDFs, Word docs, or images • Enter to send, Shift+Enter for new line'}
             </p>
           </form>
         </Card>

@@ -138,7 +138,7 @@ export type LeadStatus =
   | 'Follow-up Required'
   | 'Interested'
   | 'Qualified'
-  | 'Transferred to Application Admin'
+  | 'Transferred'
   | 'Not Interested'
   | 'Closed'
 
@@ -189,6 +189,13 @@ export type ActivityType =
   | 'STATUS_CHANGE'
   | 'STUDENT_FOLLOWUP'
 
+export interface ActivityAttachment {
+  url: string
+  name: string
+  mimeType?: string
+  size?: number
+}
+
 export interface LeadActivity {
   id: string
   enquiryId: string
@@ -197,6 +204,7 @@ export interface LeadActivity {
   studentId: string | null
   type: ActivityType
   notes: string
+  attachments?: ActivityAttachment[]
   isInternal: boolean
   followUpAt: string | null
   createdAt: string

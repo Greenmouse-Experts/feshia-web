@@ -46,6 +46,7 @@ const LEAD_STATUS_TO_API: Record<string, string> = {
   'Follow-up Required': 'FOLLOW_UP',
   Interested: 'FOLLOW_UP',
   Qualified: 'QUALIFIED',
+  Transferred: 'TRANSFERRED',
   'Transferred to Application Admin': 'TRANSFERRED',
   'Not Interested': 'UNQUALIFIED',
   Closed: 'CLOSED',
@@ -56,7 +57,7 @@ const LEAD_STATUS_FROM_API: Record<string, LeadStatus> = {
   CONTACTED: 'Contacted',
   FOLLOW_UP: 'Follow-up Required',
   QUALIFIED: 'Qualified',
-  TRANSFERRED: 'Transferred to Application Admin',
+  TRANSFERRED: 'Transferred',
   UNQUALIFIED: 'Not Interested',
   CLOSED: 'Closed',
 }
@@ -134,6 +135,7 @@ export function useCrmStats() {
           transferred:
             raw.transferred ??
             byStatus.TRANSFERRED ??
+            byStatus.Transferred ??
             byStatus['Transferred to Application Admin'] ??
             0,
           registered: raw.registered ?? raw.registeredStudents ?? 0,

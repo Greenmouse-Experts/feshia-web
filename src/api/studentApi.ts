@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { apiClient, extract_message, unwrapEnvelope } from './client'
 import { downloadPaymentReceipt } from '@/lib/paystack'
 import type {
+  ActivityAttachment,
   Appointment,
   BlogPost,
   Enquiry,
@@ -124,6 +125,16 @@ function normalizeStudentActivity(
     studentId: raw.studentId ?? null,
     type: (raw.type ?? 'NOTE') as LeadActivity['type'],
     notes: raw.notes ?? '',
+    attachments: Array.isArray(raw.attachments)
+      ? raw.attachments
+          .filter((att): att is ActivityAttachment => Boolean(att && att.url))
+          .map((att) => ({
+            url: att.url,
+            name: att.name || 'Attachment',
+            mimeType: att.mimeType,
+            size: att.size,
+          }))
+      : [],
     isInternal: raw.isInternal ?? false,
     followUpAt: raw.followUpAt ?? null,
     createdAt: raw.createdAt ?? new Date().toISOString(),
@@ -383,11 +394,20 @@ export function useStudentEnquiryDetail(userId: string, enquiryId: string) {
 export function usePostStudentFollowUp(userId: string, enquiryId: string) {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: async (message: string) => {
+    mutationFn: async (
+      payload: string | { message: string; attachments?: ActivityAttachment[] },
+    ) => {
       try {
-        const res = await apiClient.post(`/student/enquiries/${enquiryId}/follow-ups`, {
+        const message = typeof payload === 'string' ? payload : payload.message
+        const attachments =
+          typeof payload === 'string' ? undefined : payload.attachments
+        const body: { message: string; attachments?: ActivityAttachment[] } = {
           message,
-        })
+        }
+        if (attachments && attachments.length > 0) {
+          body.attachments = attachments
+        }
+        const res = await apiClient.post(`/student/enquiries/${enquiryId}/follow-ups`, body)
         return unwrapEnvelope<LeadActivity>(res.data)
       } catch (err) {
         throw new Error(extract_message(err, 'Failed to send follow-up'))

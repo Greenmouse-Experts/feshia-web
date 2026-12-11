@@ -24,7 +24,7 @@ const LEAD_STATUSES = [
   'Follow-up Required',
   'Interested',
   'Qualified',
-  'Transferred to Application Admin',
+  'Transferred',
   'Not Interested',
   'Closed',
 ]

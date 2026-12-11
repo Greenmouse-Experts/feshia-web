@@ -8,6 +8,7 @@ const STATUS_VARIANTS: Record<string, BadgeProps['variant']> = {
   'Follow-up Required': 'warning',
   Interested: 'info',
   Qualified: 'success',
+  Transferred: 'default',
   'Transferred to Application Admin': 'default',
   'Not Interested': 'destructive',
   Closed: 'secondary',
@@ -53,11 +54,16 @@ const STATUS_VARIANTS: Record<string, BadgeProps['variant']> = {
   'In Application Review': 'info',
 }
 
+const STATUS_LABELS: Record<string, string> = {
+  'Transferred to Application Admin': 'Transferred',
+}
+
 export function StatusBadge({ status, className }: { status: string; className?: string }) {
   const variant = STATUS_VARIANTS[status] ?? 'secondary'
+  const label = STATUS_LABELS[status] ?? status
   return (
     <Badge variant={variant} className={className}>
-      {status}
+      {label}
     </Badge>
   )
 }
