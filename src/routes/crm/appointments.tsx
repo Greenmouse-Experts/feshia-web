@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
-import { CalendarClock, CheckCircle2, Eye, Search, Video, MapPin, XCircle } from 'lucide-react'
+import { CalendarClock, CheckCircle2, Eye, MoreHorizontal, Search, Video, MapPin, XCircle } from 'lucide-react'
 import { toast } from 'sonner'
 import { z } from 'zod'
 import { extract_message } from '@/api/client'
@@ -92,6 +92,7 @@ function CrmAppointmentsPage() {
   const [locationDetails, setLocationDetails] = useState('')
   const [notes, setNotes] = useState('')
   const [detailsApt, setDetailsApt] = useState<Appointment | null>(null)
+  const [openMenuId, setOpenMenuId] = useState<string | null>(null)
 
   const appointments = appointmentsQuery.data?.items ?? []
   const meta = appointmentsQuery.data?.meta ?? {
@@ -330,54 +331,62 @@ function CrmAppointmentsPage() {
                           )}
                         </TableCell>
                         <TableCell className="text-right">
-                          <div className="inline-flex flex-wrap justify-end gap-1.5">
+                          <div className="relative inline-block" onClick={(e) => e.stopPropagation()}>
                             <Button
                               size="sm"
                               variant="outline"
-                              onClick={(e) => {
-                                e.stopPropagation()
-                                setDetailsApt(apt)
-                              }}
+                              onClick={() => setOpenMenuId(openMenuId === apt.id ? null : apt.id)}
                             >
-                              <Eye className="h-3.5 w-3.5" />
-                              View
+                              <MoreHorizontal className="h-4 w-4" />
+                              Actions
                             </Button>
-                            <Button
-                              size="sm"
-                              variant="outline"
-                              disabled={isCancelled || isConfirmed || updateMutation.isPending}
-                              onClick={(e) => {
-                                e.stopPropagation()
-                                openModal(apt, 'confirm')
-                              }}
-                            >
-                              <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
-                              Confirm
-                            </Button>
-                            <Button
-                              size="sm"
-                              variant="outline"
-                              disabled={isCancelled || updateMutation.isPending}
-                              onClick={(e) => {
-                                e.stopPropagation()
-                                openModal(apt, 'reschedule')
-                              }}
-                            >
-                              <CalendarClock className="h-3.5 w-3.5" />
-                              Reschedule
-                            </Button>
-                            <Button
-                              size="sm"
-                              variant="outline"
-                              disabled={isCancelled || updateMutation.isPending}
-                              onClick={(e) => {
-                                e.stopPropagation()
-                                handleCancel(apt)
-                              }}
-                            >
-                              <XCircle className="h-3.5 w-3.5 text-destructive" />
-                              Cancel
-                            </Button>
+                            {openMenuId === apt.id && (
+                              <div className="absolute right-0 z-20 mt-1 w-44 rounded-lg border border-border bg-popover p-1 text-sm shadow-md">
+                                <button
+                                  type="button"
+                                  className="flex w-full items-center gap-2 rounded-md px-2.5 py-2 text-left hover:bg-accent"
+                                  onClick={() => {
+                                    setOpenMenuId(null)
+                                    setDetailsApt(apt)
+                                  }}
+                                >
+                                  <Eye className="h-4 w-4" /> View details
+                                </button>
+                                <button
+                                  type="button"
+                                  disabled={isCancelled || isConfirmed || updateMutation.isPending}
+                                  className="flex w-full items-center gap-2 rounded-md px-2.5 py-2 text-left hover:bg-accent disabled:opacity-50 disabled:pointer-events-none"
+                                  onClick={() => {
+                                    setOpenMenuId(null)
+                                    openModal(apt, 'confirm')
+                                  }}
+                                >
+                                  <CheckCircle2 className="h-4 w-4 text-emerald-600" /> Confirm
+                                </button>
+                                <button
+                                  type="button"
+                                  disabled={isCancelled || updateMutation.isPending}
+                                  className="flex w-full items-center gap-2 rounded-md px-2.5 py-2 text-left hover:bg-accent disabled:opacity-50 disabled:pointer-events-none"
+                                  onClick={() => {
+                                    setOpenMenuId(null)
+                                    openModal(apt, 'reschedule')
+                                  }}
+                                >
+                                  <CalendarClock className="h-4 w-4" /> Reschedule
+                                </button>
+                                <button
+                                  type="button"
+                                  disabled={isCancelled || updateMutation.isPending}
+                                  className="flex w-full items-center gap-2 rounded-md px-2.5 py-2 text-left text-destructive hover:bg-accent disabled:opacity-50 disabled:pointer-events-none"
+                                  onClick={() => {
+                                    setOpenMenuId(null)
+                                    handleCancel(apt)
+                                  }}
+                                >
+                                  <XCircle className="h-4 w-4" /> Cancel
+                                </button>
+                              </div>
+                            )}
                           </div>
                         </TableCell>
                       </TableRow>
