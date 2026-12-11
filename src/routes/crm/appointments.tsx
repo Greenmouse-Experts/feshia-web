@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
-import { CalendarClock, CheckCircle2, Search, Video, MapPin, XCircle } from 'lucide-react'
+import { CalendarClock, CheckCircle2, Eye, Search, Video, MapPin, XCircle } from 'lucide-react'
 import { toast } from 'sonner'
 import { z } from 'zod'
 import { extract_message } from '@/api/client'
@@ -91,6 +91,7 @@ function CrmAppointmentsPage() {
   const [assignedAdminId, setAssignedAdminId] = useState('')
   const [locationDetails, setLocationDetails] = useState('')
   const [notes, setNotes] = useState('')
+  const [detailsApt, setDetailsApt] = useState<Appointment | null>(null)
 
   const appointments = appointmentsQuery.data?.items ?? []
   const meta = appointmentsQuery.data?.meta ?? {
@@ -270,7 +271,11 @@ function CrmAppointmentsPage() {
                       apt.locationDetails && /^https?:\/\//i.test(apt.locationDetails),
                     )
                     return (
-                      <TableRow key={apt.id}>
+                      <TableRow
+                        key={apt.id}
+                        className="cursor-pointer"
+                        onClick={() => setDetailsApt(apt)}
+                      >
                         <TableCell>
                           <p className="font-medium text-sm">{apt.studentName}</p>
                           {(apt.studentEmail || apt.student?.email) && (
@@ -329,8 +334,22 @@ function CrmAppointmentsPage() {
                             <Button
                               size="sm"
                               variant="outline"
+                              onClick={(e) => {
+                                e.stopPropagation()
+                                setDetailsApt(apt)
+                              }}
+                            >
+                              <Eye className="h-3.5 w-3.5" />
+                              View
+                            </Button>
+                            <Button
+                              size="sm"
+                              variant="outline"
                               disabled={isCancelled || isConfirmed || updateMutation.isPending}
-                              onClick={() => openModal(apt, 'confirm')}
+                              onClick={(e) => {
+                                e.stopPropagation()
+                                openModal(apt, 'confirm')
+                              }}
                             >
                               <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
                               Confirm
@@ -339,7 +358,10 @@ function CrmAppointmentsPage() {
                               size="sm"
                               variant="outline"
                               disabled={isCancelled || updateMutation.isPending}
-                              onClick={() => openModal(apt, 'reschedule')}
+                              onClick={(e) => {
+                                e.stopPropagation()
+                                openModal(apt, 'reschedule')
+                              }}
                             >
                               <CalendarClock className="h-3.5 w-3.5" />
                               Reschedule
@@ -348,7 +370,10 @@ function CrmAppointmentsPage() {
                               size="sm"
                               variant="outline"
                               disabled={isCancelled || updateMutation.isPending}
-                              onClick={() => handleCancel(apt)}
+                              onClick={(e) => {
+                                e.stopPropagation()
+                                handleCancel(apt)
+                              }}
                             >
                               <XCircle className="h-3.5 w-3.5 text-destructive" />
                               Cancel
@@ -514,6 +539,125 @@ function CrmAppointmentsPage() {
               </Button>
             </div>
           </form>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog
+        open={Boolean(detailsApt)}
+        onOpenChange={(open) => {
+          if (!open) setDetailsApt(null)
+        }}
+      >
+        <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Appointment Details</DialogTitle>
+            <DialogDescription>
+              Full consultation request details for {detailsApt?.studentName}.
+            </DialogDescription>
+          </DialogHeader>
+          {detailsApt && (
+            <div className="space-y-4 text-sm">
+              <div className="flex items-center justify-between rounded-lg border border-border bg-secondary/40 p-3">
+                <div>
+                  <p className="text-xs text-muted-foreground">Scheduled</p>
+                  <p className="font-semibold text-foreground">
+                    {formatAppointmentDateTime(detailsApt.scheduledAt)}
+                  </p>
+                </div>
+                <StatusBadge status={detailsApt.status} />
+              </div>
+              <dl className="divide-y divide-border text-xs">
+                <div className="flex justify-between gap-4 py-2">
+                  <dt className="text-muted-foreground">Student</dt>
+                  <dd className="text-right font-medium text-foreground">
+                    {detailsApt.studentName}
+                    {(detailsApt.studentEmail ?? detailsApt.student?.email)
+                      ? ` (${detailsApt.studentEmail ?? detailsApt.student?.email})`
+                      : ''}
+                  </dd>
+                </div>
+                {(detailsApt.studentPhone ?? detailsApt.student?.phone) && (
+                  <div className="flex justify-between gap-4 py-2">
+                    <dt className="text-muted-foreground">Phone</dt>
+                    <dd className="text-right font-medium text-foreground">
+                      {detailsApt.studentPhone ?? detailsApt.student?.phone}
+                    </dd>
+                  </div>
+                )}
+                <div className="flex justify-between gap-4 py-2">
+                  <dt className="text-muted-foreground">Type</dt>
+                  <dd className="text-right font-medium text-foreground">{detailsApt.type}</dd>
+                </div>
+                <div className="flex justify-between gap-4 py-2">
+                  <dt className="text-muted-foreground">Format</dt>
+                  <dd className="text-right font-medium text-foreground">
+                    {detailsApt.locationType ?? '—'}
+                  </dd>
+                </div>
+                {detailsApt.locationDetails && (
+                  <div className="flex justify-between gap-4 py-2">
+                    <dt className="text-muted-foreground">Location</dt>
+                    <dd className="text-right text-foreground break-all">
+                      {/^https?:\/\//i.test(detailsApt.locationDetails) ? (
+                        <a
+                          href={detailsApt.locationDetails}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="text-accent hover:underline"
+                        >
+                          {detailsApt.locationDetails}
+                        </a>
+                      ) : (
+                        detailsApt.locationDetails
+                      )}
+                    </dd>
+                  </div>
+                )}
+                <div className="flex justify-between gap-4 py-2">
+                  <dt className="text-muted-foreground">Advisor</dt>
+                  <dd className="text-right font-medium text-foreground">
+                    {detailsApt.adminName ?? detailsApt.admin?.name ?? 'Unassigned'}
+                    {detailsApt.admin?.email ? ` (${detailsApt.admin.email})` : ''}
+                  </dd>
+                </div>
+                {detailsApt.createdAt && (
+                  <div className="flex justify-between gap-4 py-2">
+                    <dt className="text-muted-foreground">Requested</dt>
+                    <dd className="text-right text-foreground">
+                      {formatAppointmentDateTime(detailsApt.createdAt)}
+                    </dd>
+                  </div>
+                )}
+                {detailsApt.updatedAt && (
+                  <div className="flex justify-between gap-4 py-2">
+                    <dt className="text-muted-foreground">Updated</dt>
+                    <dd className="text-right text-foreground">
+                      {formatAppointmentDateTime(detailsApt.updatedAt)}
+                    </dd>
+                  </div>
+                )}
+              </dl>
+              {detailsApt.notes && (
+                <div className="rounded-lg border border-border bg-muted/40 p-3 text-xs">
+                  <p className="font-semibold text-muted-foreground mb-1">Notes</p>
+                  <p className="text-foreground whitespace-pre-wrap">{detailsApt.notes}</p>
+                </div>
+              )}
+              {detailsApt.rescheduleResponseNote && (
+                <div className="rounded-lg border border-border bg-muted/40 p-3 text-xs">
+                  <p className="font-semibold text-muted-foreground mb-1">Student Response</p>
+                  <p className="text-foreground whitespace-pre-wrap">
+                    {detailsApt.rescheduleResponseNote}
+                  </p>
+                </div>
+              )}
+              <div className="flex justify-end gap-2 pt-2">
+                <Button variant="outline" onClick={() => setDetailsApt(null)}>
+                  Close
+                </Button>
+              </div>
+            </div>
+          )}
         </DialogContent>
       </Dialog>
     </div>
