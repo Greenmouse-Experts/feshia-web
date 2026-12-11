@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, createFileRoute } from '@tanstack/react-router'
-import { ArrowLeft, ArrowRightLeft, CreditCard, Mail, Plus, RefreshCw, UserCheck } from 'lucide-react'
+import { ArrowLeft, ArrowRightLeft, CreditCard, Download, Mail, Plus, RefreshCw, UserCheck } from 'lucide-react'
 import { toast } from 'sonner'
 import { extract_message } from '@/api/client'
 import {
@@ -28,7 +28,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-import { formatDateTime } from '@/lib/utils'
+import { downloadAdminPaymentReceipt } from '@/api/adminApi'
+import { isPaymentPaid } from '@/lib/paystack'
+import { formatCurrency, formatDateTime } from '@/lib/utils'
 import { EmailComposerModal } from '../-components/EmailComposerModal'
 import { HandoverModal } from '../-components/HandoverModal'
 
@@ -63,6 +65,7 @@ function CrmLeadDetailPage() {
   const [activityType, setActivityType] = useState<ActivityType>('CALL')
   const [activityNote, setActivityNote] = useState('')
   const [isInternal, setIsInternal] = useState(true)
+  const [downloadingReceipt, setDownloadingReceipt] = useState(false)
 
   if (leadQuery.isLoading) return <PageLoader label="Loading prospect profile..." />
   if (leadQuery.isError || !leadQuery.data) {
@@ -421,6 +424,56 @@ function CrmLeadDetailPage() {
               </div>
             </CardContent>
           </Card>
+
+          {lead.payment && (
+            <Card>
+              <CardHeader>
+                <CardTitle>Application Payment</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-3 text-sm">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs text-muted-foreground">Status</span>
+                  <StatusBadge status={lead.payment.status ?? ''} />
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-xs text-muted-foreground">Amount</span>
+                  <span className="font-medium">
+                    {formatCurrency(lead.payment.amount ?? 0, lead.payment.currency ?? 'NGN')}
+                  </span>
+                </div>
+                {lead.payment.reference && (
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs text-muted-foreground">Reference</span>
+                    <span className="font-mono text-xs">{lead.payment.reference}</span>
+                  </div>
+                )}
+                {isPaymentPaid(lead.payment.status ?? '') && (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="w-full"
+                    disabled={downloadingReceipt}
+                    onClick={async () => {
+                      setDownloadingReceipt(true)
+                      try {
+                        await downloadAdminPaymentReceipt(
+                          lead.payment!.id!,
+                          lead.payment!.reference!,
+                        )
+                      } catch (err) {
+                        toast.error(extract_message(err, 'Failed to download receipt'))
+                      } finally {
+                        setDownloadingReceipt(false)
+                      }
+                    }}
+                  >
+                    <Download className="h-3.5 w-3.5" />
+                    {downloadingReceipt ? 'Downloading...' : 'Download Receipt'}
+                  </Button>
+                )}
+              </CardContent>
+            </Card>
+          )}
         </div>
       </div>
 
