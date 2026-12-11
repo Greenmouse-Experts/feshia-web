@@ -3768,6 +3768,69 @@
           "response": []
         },
         {
+          "name": "Payment & revenue statistics (Super Admin). Filter by period preset, year/month, or custom startDate/endDate; includes status counts, revenue, outstanding amount, previous-period growth and a timeseries. Cached in Redis.",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/payments/stats",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "payments",
+                "stats"
+              ],
+              "query": [
+                {
+                  "key": "period",
+                  "value": "",
+                  "description": "Preset period (UTC). Cannot be combined with year/month or startDate/endDate. Defaults to all_time when no filter is given.",
+                  "disabled": true
+                },
+                {
+                  "key": "year",
+                  "value": "",
+                  "description": "Calendar year filter (UTC). Combine with month for a single month.",
+                  "disabled": true
+                },
+                {
+                  "key": "month",
+                  "value": "",
+                  "description": "Calendar month (1-12). Defaults to the current year if year is omitted.",
+                  "disabled": true
+                },
+                {
+                  "key": "startDate",
+                  "value": "",
+                  "description": "Custom range start (inclusive). YYYY-MM-DD or ISO 8601.",
+                  "disabled": true
+                },
+                {
+                  "key": "endDate",
+                  "value": "",
+                  "description": "Custom range end. A date-only value (YYYY-MM-DD) includes that whole day.",
+                  "disabled": true
+                },
+                {
+                  "key": "groupBy",
+                  "value": "",
+                  "description": "Timeseries granularity. Auto-selected from the range when omitted (month → day, year → month).",
+                  "disabled": true
+                },
+                {
+                  "key": "currency",
+                  "value": "",
+                  "description": "Restrict all figures to one currency. Defaults to the configured fee currency for headline revenue.",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Payment & revenue statistics (Super Admin). Filter by period preset, year/month, or custom startDate/endDate; includes status counts, revenue, outstanding amount, previous-period growth and a timeseries. Cached in Redis."
+          },
+          "response": []
+        },
+        {
           "name": "Get a single payment record by ID (staff/admin)",
           "request": {
             "method": "GET",

@@ -1,8 +1,9 @@
 import { useState } from 'react'
 import { Link, createFileRoute } from '@tanstack/react-router'
-import { ArrowLeft, ArrowRightLeft, CreditCard, Download, Mail, Plus, RefreshCw, UserCheck } from 'lucide-react'
+import { ArrowLeft, ArrowRightLeft, CreditCard, Download, Mail, Paperclip, Plus, RefreshCw, UserCheck, X } from 'lucide-react'
 import { toast } from 'sonner'
 import { extract_message } from '@/api/client'
+import { useUploadMedia } from '@/api/uploadsApi'
 import {
   useAddLeadActivity,
   useClaimLead,
@@ -65,7 +66,9 @@ function CrmLeadDetailPage() {
   const [activityType, setActivityType] = useState<ActivityType>('CALL')
   const [activityNote, setActivityNote] = useState('')
   const [isInternal, setIsInternal] = useState(true)
+  const [activityFiles, setActivityFiles] = useState<File[]>([])
   const [downloadingReceipt, setDownloadingReceipt] = useState(false)
+  const uploadMedia = useUploadMedia()
 
   if (leadQuery.isLoading) return <PageLoader label="Loading prospect profile..." />
   if (leadQuery.isError || !leadQuery.data) {
@@ -111,14 +114,30 @@ function CrmLeadDetailPage() {
     e.preventDefault()
     if (!activityNote.trim()) return
     try {
+      const attachments =
+        activityFiles.length > 0
+          ? (
+              await uploadMedia.uploadFiles(activityFiles, {
+                folder: 'documents',
+                resourceType: 'auto',
+              })
+            ).map((r, i) => ({
+              url: r.secure_url,
+              name: activityFiles[i]?.name ?? r.original_filename ?? 'attachment',
+              mimeType: activityFiles[i]?.type || undefined,
+              size: r.bytes ?? activityFiles[i]?.size,
+            }))
+          : undefined
       await addActivityMutation.mutateAsync({
         type: activityType,
         notes: activityNote.trim(),
         isInternal,
+        attachments,
         adminId: user?.id ?? 'usr-rep-1',
         adminName: user?.name ?? 'Customer Rep',
       })
       setActivityNote('')
+      setActivityFiles([])
       toast.success('Activity logged')
     } catch (err) {
       toast.error(extract_message(err, 'Failed to log activity'))
@@ -296,9 +315,45 @@ function CrmLeadDetailPage() {
                     onChange={(e) => setActivityNote(e.target.value)}
                     placeholder="Record call outcome, meeting notes, or qualification details..."
                   />
-                  <Button type="submit" size="sm" variant="accent" disabled={addActivityMutation.isPending}>
+                  <div className="space-y-2">
+                    <label className="inline-flex cursor-pointer items-center gap-1.5 text-xs font-medium text-muted-foreground hover:text-foreground">
+                      <Paperclip className="h-3.5 w-3.5" />
+                      Attach files
+                      <input
+                        type="file"
+                        multiple
+                        className="hidden"
+                        onChange={(e) => {
+                          setActivityFiles(Array.from(e.target.files ?? []))
+                          e.target.value = ''
+                        }}
+                      />
+                    </label>
+                    {activityFiles.length > 0 && (
+                      <div className="flex flex-wrap gap-1.5">
+                        {activityFiles.map((f, i) => (
+                          <span
+                            key={`${f.name}-${i}`}
+                            className="inline-flex items-center gap-1 rounded-full bg-secondary px-2.5 py-1 text-xs"
+                          >
+                            {f.name}
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setActivityFiles((prev) => prev.filter((_, j) => j !== i))
+                              }
+                              aria-label={`Remove ${f.name}`}
+                            >
+                              <X className="h-3 w-3" />
+                            </button>
+                          </span>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                  <Button type="submit" size="sm" variant="accent" disabled={addActivityMutation.isPending || uploadMedia.isPending}>
                     <Plus className="h-3.5 w-3.5" />
-                    Log Activity
+                    {uploadMedia.isPending ? 'Uploading...' : 'Log Activity'}
                   </Button>
                 </form>
               )}
@@ -314,6 +369,22 @@ function CrmLeadDetailPage() {
                       <span>{formatDateTime(act.createdAt)}</span>
                     </div>
                     <p>{act.notes}</p>
+                    {act.attachments && act.attachments.length > 0 && (
+                      <div className="mt-2 flex flex-wrap gap-1.5">
+                        {act.attachments.map((att, i) => (
+                          <a
+                            key={`${att.url}-${i}`}
+                            href={att.url}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex items-center gap-1 rounded-full bg-secondary px-2.5 py-1 text-xs font-medium hover:bg-secondary/80"
+                          >
+                            <Paperclip className="h-3 w-3" />
+                            {att.name}
+                          </a>
+                        ))}
+                      </div>
+                    )}
                   </div>
                 ))}
               </div>

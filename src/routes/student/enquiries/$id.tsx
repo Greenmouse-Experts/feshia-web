@@ -19,6 +19,7 @@ import {
   RefreshCw,
   Send,
   ShieldCheck,
+  User,
   X,
   type LucideIcon,
 } from 'lucide-react'
@@ -57,12 +58,12 @@ export const Route = createFileRoute('/student/enquiries/$id')({
 
 const ADVISOR_TYPE_META: Record<
   Exclude<ActivityType, 'STATUS_CHANGE' | 'STUDENT_FOLLOWUP'>,
-  { label: string; icon: LucideIcon }
+  { label: string; icon: LucideIcon; pillClass: string }
 > = {
-  CALL: { label: 'Call', icon: Phone },
-  EMAIL: { label: 'Email', icon: Mail },
-  MEETING: { label: 'Meeting', icon: Calendar },
-  NOTE: { label: 'Note', icon: FileText },
+  CALL: { label: 'Call', icon: Phone, pillClass: 'bg-emerald-600 text-white' },
+  EMAIL: { label: 'Email', icon: Mail, pillClass: 'bg-sky-600 text-white' },
+  MEETING: { label: 'Meeting', icon: Calendar, pillClass: 'bg-violet-600 text-white' },
+  NOTE: { label: 'Note', icon: FileText, pillClass: 'bg-amber-400 text-amber-950' },
 }
 
 interface ThreadEntry {
@@ -82,8 +83,15 @@ function formatFileSize(bytes?: number): string {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
 }
 
-function AttachmentList({ attachments }: { attachments?: ActivityAttachment[] }) {
+function AttachmentList({
+  attachments,
+  variant = 'default',
+}: {
+  attachments?: ActivityAttachment[]
+  variant?: 'default' | 'inverse'
+}) {
   if (!attachments || attachments.length === 0) return null
+  const inverse = variant === 'inverse'
   return (
     <div className="mt-2 flex flex-wrap gap-1.5">
       {attachments.map((att, idx) => {
@@ -96,14 +104,24 @@ function AttachmentList({ attachments }: { attachments?: ActivityAttachment[] })
             href={att.url}
             target="_blank"
             rel="noreferrer"
-            className="inline-flex max-w-full items-center gap-1.5 rounded-lg border border-border bg-background/80 px-2.5 py-1.5 text-xs text-foreground transition-colors hover:border-accent/60 hover:bg-background"
+            className={`inline-flex max-w-full items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs transition-colors ${
+              inverse
+                ? 'border-white/40 bg-white/15 text-white hover:border-white/70 hover:bg-white/25'
+                : 'border-border bg-background/80 text-foreground hover:border-accent/60 hover:bg-background'
+            }`}
           >
-            <Icon className="h-3.5 w-3.5 shrink-0 text-accent" />
+            <Icon className={`h-3.5 w-3.5 shrink-0 ${inverse ? 'text-white' : 'text-accent'}`} />
             <span className="truncate max-w-[180px] font-medium">{att.name}</span>
             {sizeLabel && (
-              <span className="shrink-0 text-[10px] text-muted-foreground">({sizeLabel})</span>
+              <span
+                className={`shrink-0 text-[10px] ${inverse ? 'text-white/75' : 'text-muted-foreground'}`}
+              >
+                ({sizeLabel})
+              </span>
             )}
-            <ExternalLink className="h-3 w-3 shrink-0 text-muted-foreground" />
+            <ExternalLink
+              className={`h-3 w-3 shrink-0 ${inverse ? 'text-white/75' : 'text-muted-foreground'}`}
+            />
           </a>
         )
       })}
@@ -159,10 +177,10 @@ function getInitials(name: string): string {
 function SystemStatusPill({ entry }: { entry: ThreadEntry }) {
   return (
     <div className="flex justify-center py-1">
-      <div className="inline-flex max-w-[92%] flex-wrap items-center justify-center gap-x-2 gap-y-0.5 rounded-full border border-border bg-card px-3.5 py-1 text-xs text-muted-foreground shadow-2xs">
-        <GitCommitHorizontal className="h-3.5 w-3.5 shrink-0 text-accent" />
-        <span className="text-foreground/90">{entry.notes}</span>
-        <span className="shrink-0 tabular-nums text-[11px] text-muted-foreground">
+      <div className="inline-flex max-w-[92%] flex-wrap items-center justify-center gap-x-2 gap-y-0.5 rounded-full border border-amber-500 bg-amber-400 px-3.5 py-1.5 text-xs text-amber-950 shadow-md shadow-amber-500/25">
+        <GitCommitHorizontal className="h-3.5 w-3.5 shrink-0 text-amber-950" />
+        <span className="font-semibold">{entry.notes}</span>
+        <span className="shrink-0 tabular-nums text-[11px] text-amber-900/75">
           {formatMessageDateTime(entry.createdAt)}
         </span>
       </div>
@@ -172,19 +190,27 @@ function SystemStatusPill({ entry }: { entry: ThreadEntry }) {
 
 function StudentMessageBubble({ entry }: { entry: ThreadEntry }) {
   return (
-    <div className="flex flex-col items-end">
-      <div className="mb-1 flex flex-wrap items-center justify-end gap-2 px-1 text-[11px] text-muted-foreground">
-        {entry.isInitialEnquiry && (
-          <span className="rounded bg-secondary px-1.5 py-0.5 text-[10px] font-medium text-secondary-foreground">
-            Initial enquiry
-          </span>
-        )}
-        <span className="font-semibold text-secondary-foreground">You</span>
-        <span className="tabular-nums">{formatMessageDateTime(entry.createdAt)}</span>
+    <div className="flex items-start justify-end gap-2.5">
+      <div className="flex min-w-0 max-w-[85%] flex-col items-end sm:max-w-[75%]">
+        <div className="mb-1 flex flex-wrap items-center justify-end gap-2 px-1 text-[11px] text-muted-foreground">
+          {entry.isInitialEnquiry && (
+            <span className="rounded-full bg-accent px-2 py-0.5 text-[10px] font-semibold text-accent-foreground shadow-sm">
+              Initial enquiry
+            </span>
+          )}
+          <span className="font-bold text-accent">You</span>
+          <span className="tabular-nums">{formatMessageDateTime(entry.createdAt)}</span>
+        </div>
+        <div className="w-fit max-w-full rounded-2xl rounded-br-sm border border-pink-700/40 bg-gradient-to-br from-pink-600 to-pink-800 px-4 py-3 text-sm leading-relaxed text-white shadow-md shadow-pink-600/30">
+          {entry.notes && <p className="whitespace-pre-wrap break-words">{entry.notes}</p>}
+          <AttachmentList attachments={entry.attachments} variant="inverse" />
+        </div>
       </div>
-      <div className="max-w-[85%] rounded-2xl rounded-br-sm border border-pink-200/90 bg-secondary px-4 py-2.5 text-sm leading-relaxed text-foreground shadow-2xs sm:max-w-[75%]">
-        {entry.notes && <p className="whitespace-pre-wrap break-words">{entry.notes}</p>}
-        <AttachmentList attachments={entry.attachments} />
+      <div
+        className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-pink-600 to-pink-800 text-white shadow-md shadow-pink-600/30 ring-2 ring-pink-600/15"
+        aria-hidden="true"
+      >
+        <User className="h-4 w-4" />
       </div>
     </div>
   )
@@ -205,23 +231,25 @@ function AdvisorMessageBubble({
   return (
     <div className="flex max-w-[88%] items-start gap-2.5 sm:max-w-[78%]">
       <div
-        className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary text-[11px] font-semibold text-primary-foreground"
+        className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-primary to-zinc-600 text-[11px] font-bold text-primary-foreground shadow-md ring-2 ring-primary/15"
         aria-hidden="true"
       >
         {getInitials(advisorName)}
       </div>
       <div className="min-w-0 flex-1">
         <div className="mb-1 flex flex-wrap items-center gap-1.5 px-0.5 text-[11px] text-muted-foreground">
-          <span className="font-semibold text-foreground">{advisorName}</span>
-          <span className="inline-flex items-center gap-1 rounded-full border border-border bg-muted/80 px-2 py-0.5 text-[10px] font-medium text-foreground">
-            <TypeIcon className="h-3 w-3 text-muted-foreground" />
+          <span className="font-bold text-foreground">{advisorName}</span>
+          <span
+            className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold shadow-sm ${meta.pillClass}`}
+          >
+            <TypeIcon className="h-3 w-3" />
             {meta.label}
           </span>
           <span className="tabular-nums">{formatMessageDateTime(entry.createdAt)}</span>
         </div>
-        <div className="rounded-2xl rounded-tl-sm border border-border bg-card px-4 py-2.5 text-sm leading-relaxed text-foreground shadow-2xs">
+        <div className="rounded-2xl rounded-tl-sm border border-primary bg-primary px-4 py-3 text-sm leading-relaxed text-white shadow-md shadow-primary/25">
           {entry.notes && <p className="whitespace-pre-wrap break-words">{entry.notes}</p>}
-          <AttachmentList attachments={entry.attachments} />
+          <AttachmentList attachments={entry.attachments} variant="inverse" />
         </div>
       </div>
     </div>
@@ -555,7 +583,7 @@ function StudentEnquiryDetailPage() {
         <Card className="flex h-[620px] flex-col overflow-hidden lg:h-[calc(100vh-11.5rem)] lg:min-h-[560px] lg:max-h-[820px]">
           <header className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-border bg-card px-5 py-3.5">
             <div className="flex min-w-0 items-center gap-3">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-pink-600 to-pink-800 text-white shadow-md shadow-pink-600/30">
                 <MessageSquare className="h-4 w-4" />
               </div>
               <div className="min-w-0">
@@ -604,13 +632,13 @@ function StudentEnquiryDetailPage() {
 
           <div
             ref={threadScrollRef}
-            className="flex-1 space-y-4 overflow-y-auto bg-background/60 px-4 py-5 sm:px-6"
+            className="flex-1 space-y-4 overflow-y-auto bg-gradient-to-b from-secondary/80 via-background to-background px-4 py-5 sm:px-6"
             role="log"
             aria-label="Advisor conversation"
           >
             {threadEntries.length === 0 ? (
               <div className="flex h-full flex-col items-center justify-center text-center">
-                <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-full bg-secondary text-accent">
+                <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-full bg-gradient-to-br from-pink-600 to-pink-800 text-white shadow-md shadow-pink-600/30">
                   <MessageSquare className="h-5 w-5" />
                 </div>
                 <p className="text-sm font-medium text-foreground">No updates yet</p>
@@ -628,7 +656,7 @@ function StudentEnquiryDetailPage() {
                   <div key={entry.id} className="space-y-3">
                     {showDateDivider && (
                       <div className="flex justify-center py-1">
-                        <span className="rounded-full bg-muted px-3 py-0.5 text-[11px] font-medium text-muted-foreground">
+                        <span className="rounded-full bg-primary px-3.5 py-1 text-[11px] font-semibold text-primary-foreground shadow-sm">
                           {formatChatDayHeader(entry.createdAt)}
                         </span>
                       </div>
@@ -658,7 +686,7 @@ function StudentEnquiryDetailPage() {
                 {attachments.map((att, idx) => (
                   <span
                     key={`${att.url}-${idx}`}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-secondary/60 px-2.5 py-1 text-xs text-foreground"
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-pink-200 bg-secondary px-2.5 py-1 text-xs font-medium text-secondary-foreground"
                   >
                     <FileText className="h-3.5 w-3.5 shrink-0 text-accent" />
                     <span className="max-w-[160px] truncate font-medium">{att.name}</span>
@@ -682,7 +710,7 @@ function StudentEnquiryDetailPage() {
               </div>
             )}
 
-            <div className="flex items-end gap-2 rounded-xl border border-input bg-background px-3 py-2 transition-shadow focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/20">
+            <div className="flex items-end gap-2 rounded-xl border border-input bg-background px-3 py-2 shadow-sm transition-shadow focus-within:border-accent focus-within:ring-2 focus-within:ring-accent/25">
               <input
                 ref={fileInputRef}
                 type="file"

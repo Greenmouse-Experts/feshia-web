@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { apiClient, extractPaginationMeta, extract_message, unwrapEnvelope } from './client'
 import type {
+  ActivityAttachment,
   ActivityType,
   Appointment,
   AppointmentAvailability,
@@ -531,6 +532,7 @@ export function useAddLeadActivity(leadId: string) {
       notes: string
       isInternal: boolean
       followUpAt?: string | null
+      attachments?: ActivityAttachment[]
       adminId?: string
       adminName?: string
     }) => {
@@ -540,6 +542,9 @@ export function useAddLeadActivity(leadId: string) {
           notes: payload.notes,
           isInternal: payload.isInternal,
           followUpAt: payload.followUpAt ?? undefined,
+          ...(payload.attachments && payload.attachments.length > 0
+            ? { attachments: payload.attachments }
+            : {}),
         })
         return unwrapEnvelope<LeadActivity>(res.data)
       } catch (err) {
