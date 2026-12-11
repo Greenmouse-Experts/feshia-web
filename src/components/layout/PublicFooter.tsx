@@ -1,8 +1,11 @@
 import { Link } from '@tanstack/react-router'
-import { Mail, MapPin, Phone } from 'lucide-react'
+import { Instagram, Mail, MapPin, Phone } from 'lucide-react'
 
 const FESHIA_LOGO =
   'https://res.cloudinary.com/greenmouse-tech/image/upload/v1750848536/feshia%20Images/Frame_1_puzgs4.png'
+
+const INSTAGRAM_URL =
+  'https://www.instagram.com/reel/DgtMNprpqd-/?lqvp=dWQ5MGVrYzdiNHZz'
 
 export function PublicFooter() {
   return (
@@ -34,6 +37,18 @@ export function PublicFooter() {
                 <span>admissions@feshia.com</span>
               </li>
             </ul>
+            <a
+              href={INSTAGRAM_URL}
+              target="_blank"
+              rel="noreferrer"
+              aria-label="FESHIA on Instagram"
+              className="inline-flex items-center gap-2.5 text-sm text-zinc-300 transition-colors hover:text-[#ED268F]"
+            >
+              <span className="flex h-8 w-8 items-center justify-center rounded-full border border-white/15 bg-white/5">
+                <Instagram className="h-4 w-4" />
+              </span>
+              Instagram
+            </a>
           </div>
 
           <div>
