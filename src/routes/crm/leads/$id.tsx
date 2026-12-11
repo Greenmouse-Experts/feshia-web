@@ -169,7 +169,7 @@ function CrmLeadDetailPage() {
             <Mail className="h-4 w-4" />
             Send Email + Invite Link
           </Button>
-          {lead.leadStatus === 'Qualified' && !isTransferred && (
+           {lead.leadStatus === 'Qualified' && lead.payment?.status !== 'PAID' && !isTransferred && (
             <Button
               variant="outline"
               disabled={requestPaymentMutation.isPending}

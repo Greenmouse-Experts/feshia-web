@@ -178,6 +178,7 @@ export interface Enquiry {
   } | null
   isClaimed?: boolean
   consentGiven: boolean
+  payment?: { status?: string } | null
   createdAt: string
 }
 
