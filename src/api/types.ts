@@ -483,6 +483,46 @@ export interface StudentPayment {
   } | null
 }
 
+export type PaymentStatsPeriod =
+  | 'all_time'
+  | 'today'
+  | 'this_week'
+  | 'last_7_days'
+  | 'last_30_days'
+  | 'this_month'
+  | 'last_month'
+  | 'this_year'
+  | 'last_year'
+
+export interface PaymentStatsTimeseriesPoint {
+  period: string
+  revenue: number
+  paidCount: number
+  transactions: number
+}
+
+export interface PaymentStats {
+  totalTransactions: number
+  paidCount: number
+  pendingCount: number
+  failedCount: number
+  paidRate: number
+  revenueAmount: number
+  revenueCurrency: string
+  revenuePaidCount: number
+  averagePaymentAmount: number | null
+  outstandingAmount: number
+  outstandingCount: number
+  growthPercent: number | null
+  configuredFee: {
+    enabled: boolean
+    amount: number
+    currency: string
+  }
+  timeseries: PaymentStatsTimeseriesPoint[]
+  generatedAt: string | null
+}
+
 export interface SystemSettings {
   invitationExpiryHours: number
   apiSyncIntervalHours: number

@@ -11,6 +11,8 @@ import type {
   AuditLog,
   PaginatedResult,
   PaymentConfig,
+  PaymentStats,
+  PaymentStatsPeriod,
   StudentPayment,
   SyncProviderHealthItem,
   SyncProviderStatus,
@@ -43,6 +45,7 @@ export const adminKeys = {
   payments: (filters?: { page?: number; limit?: number; search?: string; status?: string }) =>
     ['admin', 'payments', filters] as const,
   paymentDetail: (paymentId: string) => ['admin', 'payment', paymentId] as const,
+  paymentStats: (period: PaymentStatsPeriod) => ['admin', 'payment-stats', period] as const,
 }
 
 export function useAdminUsers() {
@@ -665,6 +668,77 @@ export function useUpdatePaymentSettings() {
       queryClient.invalidateQueries({ queryKey: adminKeys.paymentSettings })
       queryClient.invalidateQueries({ queryKey: ['payments', 'config'] })
       queryClient.invalidateQueries({ queryKey: ['admin', 'audit-logs'] })
+    },
+  })
+}
+
+export function useAdminPaymentStats(period: PaymentStatsPeriod = 'all_time') {
+  return useQuery({
+    queryKey: adminKeys.paymentStats(period),
+    queryFn: async (): Promise<PaymentStats> => {
+      try {
+        const res = await apiClient.get('/payments/stats', {
+          params: { period },
+        })
+        const raw = unwrapEnvelope<{
+          configuredFee?: { enabled?: boolean; amount?: number; currency?: string }
+          transactions?: {
+            total?: number
+            byStatus?: Record<string, number>
+            paidRate?: number
+          }
+          revenue?: {
+            currency?: string
+            amount?: number
+            paidCount?: number
+            averagePayment?: { amount?: number } | null
+            outstanding?: { amount?: number; pendingCount?: number }
+            growthPercent?: number | null
+          }
+          timeseries?: Array<{
+            period?: string
+            revenue?: number
+            paidCount?: number
+            transactions?: number
+          }>
+          generatedAt?: string
+        }>(res.data)
+        const byStatus = raw.transactions?.byStatus ?? {}
+        const toNumber = (value: unknown) =>
+          typeof value === 'number' && Number.isFinite(value) ? value : 0
+        return {
+          totalTransactions: toNumber(raw.transactions?.total),
+          paidCount: toNumber(byStatus.PAID ?? byStatus.SUCCESS ?? raw.revenue?.paidCount),
+          pendingCount: toNumber(byStatus.PENDING ?? raw.revenue?.outstanding?.pendingCount),
+          failedCount: toNumber(byStatus.FAILED ?? byStatus.CANCELLED),
+          paidRate: toNumber(raw.transactions?.paidRate),
+          revenueAmount: toNumber(raw.revenue?.amount),
+          revenueCurrency: raw.revenue?.currency ?? raw.configuredFee?.currency ?? 'NGN',
+          revenuePaidCount: toNumber(raw.revenue?.paidCount),
+          averagePaymentAmount:
+            typeof raw.revenue?.averagePayment?.amount === 'number'
+              ? raw.revenue.averagePayment.amount
+              : null,
+          outstandingAmount: toNumber(raw.revenue?.outstanding?.amount),
+          outstandingCount: toNumber(raw.revenue?.outstanding?.pendingCount),
+          growthPercent:
+            typeof raw.revenue?.growthPercent === 'number' ? raw.revenue.growthPercent : null,
+          configuredFee: {
+            enabled: Boolean(raw.configuredFee?.enabled),
+            amount: toNumber(raw.configuredFee?.amount),
+            currency: raw.configuredFee?.currency ?? 'NGN',
+          },
+          timeseries: (raw.timeseries ?? []).map((point) => ({
+            period: point.period ?? '',
+            revenue: toNumber(point.revenue),
+            paidCount: toNumber(point.paidCount),
+            transactions: toNumber(point.transactions),
+          })),
+          generatedAt: raw.generatedAt ?? null,
+        }
+      } catch (err) {
+        throw new Error(extract_message(err, 'Failed to load payment statistics'))
+      }
     },
   })
 }

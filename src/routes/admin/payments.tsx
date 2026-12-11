@@ -8,6 +8,7 @@ import {
   Eye,
   Search,
   Settings,
+  Wallet,
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { z } from 'zod'
@@ -15,10 +16,10 @@ import {
   downloadAdminPaymentReceipt,
   useAdminPaymentDetail,
   useAdminPayments,
-  usePaymentSettings,
+  useAdminPaymentStats,
 } from '@/api/adminApi'
 import { extract_message } from '@/api/client'
-import type { StudentPayment } from '@/api/types'
+import type { PaymentStatsPeriod, StudentPayment } from '@/api/types'
 import { Pagination } from '@/components/data-display/Pagination'
 import { StatCard } from '@/components/data-display/StatCard'
 import { StatusBadge } from '@/components/data-display/StatusBadge'
@@ -56,9 +57,34 @@ import { formatCurrency, formatDateTime } from '@/lib/utils'
 
 const PAYMENT_STATUSES = ['ALL', 'PENDING', 'PAID', 'FAILED', 'CANCELLED'] as const
 
+const PAYMENT_STATS_PERIODS = [
+  'all_time',
+  'today',
+  'this_week',
+  'last_7_days',
+  'last_30_days',
+  'this_month',
+  'last_month',
+  'this_year',
+  'last_year',
+] as const satisfies readonly PaymentStatsPeriod[]
+
+const PAYMENT_STATS_PERIOD_LABELS: Record<PaymentStatsPeriod, string> = {
+  all_time: 'All Time',
+  today: 'Today',
+  this_week: 'This Week',
+  last_7_days: 'Last 7 Days',
+  last_30_days: 'Last 30 Days',
+  this_month: 'This Month',
+  last_month: 'Last Month',
+  this_year: 'This Year',
+  last_year: 'Last Year',
+}
+
 const searchSchema = z.object({
   search: z.string().optional(),
   status: z.enum(PAYMENT_STATUSES).optional().catch('ALL'),
+  period: z.enum(PAYMENT_STATS_PERIODS).optional().catch('all_time'),
   page: z.coerce.number().int().min(1).optional().catch(1),
 })
 
@@ -68,7 +94,12 @@ export const Route = createFileRoute('/admin/payments')({
 })
 
 function AdminPaymentsPage() {
-  const { search = '', status: statusFilter = 'ALL', page = 1 } = Route.useSearch()
+  const {
+    search = '',
+    status: statusFilter = 'ALL',
+    period: statsPeriod = 'all_time',
+    page = 1,
+  } = Route.useSearch()
   const navigate = useNavigate({ from: Route.fullPath })
 
   const paymentsQuery = useAdminPayments({
@@ -77,7 +108,7 @@ function AdminPaymentsPage() {
     search,
     status: statusFilter,
   })
-  const paymentSettingsQuery = usePaymentSettings()
+  const paymentStatsQuery = useAdminPaymentStats(statsPeriod)
 
   const [selectedPaymentId, setSelectedPaymentId] = useState<string | null>(null)
   const [downloadingId, setDownloadingId] = useState<string | null>(null)
@@ -102,11 +133,15 @@ function AdminPaymentsPage() {
     limit: 20,
     totalPages: 1,
   }
-  const paidOnPage = payments.filter((p) => isPaymentPaid(p.status)).length
-  const pendingOnPage = payments.filter(
-    (p) => String(p.status).toUpperCase() === 'PENDING',
-  ).length
-  const cfg = paymentSettingsQuery.data
+  const stats = paymentStatsQuery.data
+  const growthPercent = stats?.growthPercent ?? null
+  const revenueHint = stats
+    ? growthPercent !== null
+      ? `${growthPercent > 0 ? '+' : ''}${growthPercent.toFixed(1)}% vs previous period`
+      : stats.configuredFee.enabled
+        ? `Fee: ${formatCurrency(stats.configuredFee.amount, stats.configuredFee.currency)} per application`
+        : 'Fee collection disabled'
+    : undefined
 
   return (
     <div className="space-y-6">
@@ -124,19 +159,46 @@ function AdminPaymentsPage() {
       />
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <StatCard label="Total Transactions" value={meta.total} icon={CreditCard} />
-        <StatCard label="Paid (This Page)" value={paidOnPage} icon={CheckCircle2} />
-        <StatCard label="Pending (This Page)" value={pendingOnPage} icon={Clock} />
         <StatCard
-          label="Configured Fee"
-          value={
-            cfg
-              ? cfg.enabled
-                ? formatCurrency(cfg.amount, cfg.currency)
-                : 'Disabled'
-              : '—'
-          }
+          label="Total Transactions"
+          value={stats?.totalTransactions ?? '—'}
+          hint={stats ? `${Number(stats.paidRate.toFixed(1))}% paid rate` : undefined}
           icon={CreditCard}
+        />
+        <StatCard
+          label="Paid"
+          value={stats?.paidCount ?? '—'}
+          hint={
+            stats
+              ? `${formatCurrency(stats.revenueAmount, stats.revenueCurrency)} collected`
+              : undefined
+          }
+          icon={CheckCircle2}
+        />
+        <StatCard
+          label="Pending"
+          value={stats?.pendingCount ?? '—'}
+          hint={
+            stats
+              ? `${formatCurrency(stats.outstandingAmount, stats.revenueCurrency)} outstanding`
+              : undefined
+          }
+          icon={Clock}
+        />
+        <StatCard
+          label="Revenue Collected"
+          value={
+            stats ? formatCurrency(stats.revenueAmount, stats.revenueCurrency) : '—'
+          }
+          hint={revenueHint}
+          trendClassName={
+            growthPercent !== null
+              ? growthPercent >= 0
+                ? 'text-emerald-600'
+                : 'text-destructive'
+              : undefined
+          }
+          icon={Wallet}
         />
       </div>
 
@@ -178,6 +240,30 @@ function AdminPaymentsPage() {
               {PAYMENT_STATUSES.map((s) => (
                 <SelectItem key={s} value={s}>
                   {s === 'ALL' ? 'All Statuses' : s}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+        <div className="w-full sm:w-44">
+          <Select
+            value={statsPeriod}
+            onValueChange={(v) => {
+              navigate({
+                search: (prev) => ({
+                  ...prev,
+                  period: v as (typeof PAYMENT_STATS_PERIODS)[number],
+                }),
+              })
+            }}
+          >
+            <SelectTrigger aria-label="Stats period">
+              <SelectValue placeholder="Stats period" />
+            </SelectTrigger>
+            <SelectContent>
+              {PAYMENT_STATS_PERIODS.map((p) => (
+                <SelectItem key={p} value={p}>
+                  {PAYMENT_STATS_PERIOD_LABELS[p]}
                 </SelectItem>
               ))}
             </SelectContent>
