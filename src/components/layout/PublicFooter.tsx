@@ -1,11 +1,10 @@
-import { Link } from '@tanstack/react-router'
-import { Instagram, Mail, MapPin, Phone } from 'lucide-react'
+import { Link } from "@tanstack/react-router";
+import { Instagram, Mail, MapPin, Phone } from "lucide-react";
 
-const FESHIA_LOGO =
-  'https://res.cloudinary.com/greenmouse-tech/image/upload/v1750848536/feshia%20Images/Frame_1_puzgs4.png'
+const FESHIA_LOGO = "/logo.png";
 
 const INSTAGRAM_URL =
-  'https://www.instagram.com/reel/DgtMNprpqd-/?lqvp=dWQ5MGVrYzdiNHZz'
+  "https://www.instagram.com/reel/DgtMNprpqd-/?lqvp=dWQ5MGVrYzdiNHZz";
 
 export function PublicFooter() {
   return (
@@ -21,12 +20,16 @@ export function PublicFooter() {
               draggable={false}
             />
             <p className="max-w-sm text-sm text-zinc-400 leading-relaxed">
-              International study abroad discovery, AI-assisted university research, and dedicated admission advisory by FESHIA.
+              International study abroad discovery, AI-assisted university
+              research, and dedicated admission advisory by FESHIA.
             </p>
             <ul className="space-y-2.5 text-xs text-zinc-300 pt-1">
               <li className="flex items-start gap-2">
                 <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#ED268F]" />
-                <span>7 Ikorodu Road, Maryland, Lagos — Nigeria • Box 221, Flinders Lane, VIC 8009 Australia</span>
+                <span>
+                  7 Ikorodu Road, Maryland, Lagos — Nigeria • Box 221, Flinders
+                  Lane, VIC 8009 Australia
+                </span>
               </li>
               <li className="flex items-center gap-2">
                 <Phone className="h-4 w-4 shrink-0 text-[#ED268F]" />
@@ -56,10 +59,38 @@ export function PublicFooter() {
               Discover
             </h4>
             <ul className="space-y-2.5 text-sm text-zinc-400">
-              <li><Link to="/universities" className="hover:text-[#ED268F] transition-colors">University Directory</Link></li>
-              <li><Link to="/destinations" className="hover:text-[#ED268F] transition-colors">Study Destinations</Link></li>
-              <li><Link to="/ai-search" className="hover:text-[#ED268F] transition-colors">AI Deep Search</Link></li>
-              <li><Link to="/talk-to-consultant" className="hover:text-[#ED268F] transition-colors">Talk to a Consultant</Link></li>
+              <li>
+                <Link
+                  to="/universities"
+                  className="hover:text-[#ED268F] transition-colors"
+                >
+                  University Directory
+                </Link>
+              </li>
+              <li>
+                <Link
+                  to="/destinations"
+                  className="hover:text-[#ED268F] transition-colors"
+                >
+                  Study Destinations
+                </Link>
+              </li>
+              <li>
+                <Link
+                  to="/ai-search"
+                  className="hover:text-[#ED268F] transition-colors"
+                >
+                  AI Deep Search
+                </Link>
+              </li>
+              <li>
+                <Link
+                  to="/talk-to-consultant"
+                  className="hover:text-[#ED268F] transition-colors"
+                >
+                  Talk to a Consultant
+                </Link>
+              </li>
             </ul>
           </div>
 
@@ -68,10 +99,38 @@ export function PublicFooter() {
               Resources
             </h4>
             <ul className="space-y-2.5 text-sm text-zinc-400">
-              <li><Link to="/blogs" className="hover:text-[#ED268F] transition-colors">Blogs & Student Stories</Link></li>
-              <li><Link to="/events" className="hover:text-[#ED268F] transition-colors">Events & Webinars</Link></li>
-              <li><Link to="/faqs" className="hover:text-[#ED268F] transition-colors">FAQs</Link></li>
-              <li><Link to="/about" className="hover:text-[#ED268F] transition-colors">About Us</Link></li>
+              <li>
+                <Link
+                  to="/blogs"
+                  className="hover:text-[#ED268F] transition-colors"
+                >
+                  Blogs & Student Stories
+                </Link>
+              </li>
+              <li>
+                <Link
+                  to="/events"
+                  className="hover:text-[#ED268F] transition-colors"
+                >
+                  Events & Webinars
+                </Link>
+              </li>
+              <li>
+                <Link
+                  to="/faqs"
+                  className="hover:text-[#ED268F] transition-colors"
+                >
+                  FAQs
+                </Link>
+              </li>
+              <li>
+                <Link
+                  to="/about"
+                  className="hover:text-[#ED268F] transition-colors"
+                >
+                  About Us
+                </Link>
+              </li>
             </ul>
           </div>
 
@@ -80,15 +139,30 @@ export function PublicFooter() {
               Portals
             </h4>
             <ul className="space-y-2.5 text-sm text-zinc-400">
-              <li><Link to="/auth/login" className="hover:text-[#ED268F] transition-colors">Student & Admin Sign In</Link></li>
-              <li><Link to="/contact" className="hover:text-[#ED268F] transition-colors">Contact Us</Link></li>
+              <li>
+                <Link
+                  to="/auth/login"
+                  className="hover:text-[#ED268F] transition-colors"
+                >
+                  Student & Admin Sign In
+                </Link>
+              </li>
+              <li>
+                <Link
+                  to="/contact"
+                  className="hover:text-[#ED268F] transition-colors"
+                >
+                  Contact Us
+                </Link>
+              </li>
             </ul>
             <p className="mt-5 text-[11px] text-zinc-500 leading-relaxed">
-              University records cached with provenance from Hipo, Univs, DEQAR & Edlink.
+              University records cached with provenance from Hipo, Univs, DEQAR
+              & Edlink.
             </p>
           </div>
         </div>
       </div>
     </footer>
-  )
+  );
 }

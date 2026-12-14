@@ -1,52 +1,51 @@
-import { useEffect, useRef, useState } from 'react'
-import { Link } from '@tanstack/react-router'
-import { ChevronDown, Menu, Sparkles, X } from 'lucide-react'
-import { Button } from '@/components/ui/button'
-import { useAuth } from '@/store/authStore'
-import { useUiStore } from '@/store/uiStore'
-import { getDashboardRouteForRole } from '@/api/authApi'
+import { useEffect, useRef, useState } from "react";
+import { Link } from "@tanstack/react-router";
+import { ChevronDown, Menu, Sparkles, X } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { useAuth } from "@/store/authStore";
+import { useUiStore } from "@/store/uiStore";
+import { getDashboardRouteForRole } from "@/api/authApi";
 
-type DropdownKey = 'discover' | 'resources' | 'about' | null
+type DropdownKey = "discover" | "resources" | "about" | null;
 
-const FESHIA_LOGO =
-  'https://res.cloudinary.com/greenmouse-tech/image/upload/v1750848536/feshia%20Images/Frame_1_puzgs4.png'
+const FESHIA_LOGO = "/logo.png";
 
 export function PublicNavbar() {
-  const [mobileOpen, setMobileOpen] = useState(false)
-  const [openMenu, setOpenMenu] = useState<DropdownKey>(null)
-  const [scrolled, setScrolled] = useState(false)
-  const navRef = useRef<HTMLDivElement>(null)
-  const { user, logout } = useAuth()
-  const openChat = useUiStore((s) => s.openChat)
-  const openEnquiryModal = useUiStore((s) => s.openEnquiryModal)
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const [openMenu, setOpenMenu] = useState<DropdownKey>(null);
+  const [scrolled, setScrolled] = useState(false);
+  const navRef = useRef<HTMLDivElement>(null);
+  const { user, logout } = useAuth();
+  const openChat = useUiStore((s) => s.openChat);
+  const openEnquiryModal = useUiStore((s) => s.openEnquiryModal);
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 24)
-    onScroll()
-    window.addEventListener('scroll', onScroll, { passive: true })
-    return () => window.removeEventListener('scroll', onScroll)
-  }, [])
+    const onScroll = () => setScrolled(window.scrollY > 24);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
 
   useEffect(() => {
     function handleOutside(e: MouseEvent) {
       if (navRef.current && !navRef.current.contains(e.target as Node)) {
-        setOpenMenu(null)
+        setOpenMenu(null);
       }
     }
-    document.addEventListener('mousedown', handleOutside)
-    return () => document.removeEventListener('mousedown', handleOutside)
-  }, [])
+    document.addEventListener("mousedown", handleOutside);
+    return () => document.removeEventListener("mousedown", handleOutside);
+  }, []);
 
   const toggleMenu = (key: Exclude<DropdownKey, null>) => {
-    setOpenMenu((prev) => (prev === key ? null : key))
-  }
+    setOpenMenu((prev) => (prev === key ? null : key));
+  };
 
   return (
     <header
       className={`fixed top-0 inset-x-0 z-40 text-white transition-all duration-300 ${
         scrolled
-          ? 'border-b border-white/10 bg-[#111115]/90 backdrop-blur-md shadow-sm'
-          : 'bg-transparent'
+          ? "border-b border-white/10 bg-[#111115]/90 backdrop-blur-md shadow-sm"
+          : "bg-transparent"
       }`}
     >
       <div
@@ -68,7 +67,7 @@ export function PublicNavbar() {
           <Link
             to="/"
             activeOptions={{ exact: true }}
-            activeProps={{ className: 'text-[#ED268F] bg-white/10' }}
+            activeProps={{ className: "text-[#ED268F] bg-white/10" }}
             className="rounded-full px-4 py-1.5 text-sm font-medium text-zinc-100 transition-colors hover:bg-white/10 hover:text-[#ED268F]"
           >
             Home
@@ -78,31 +77,39 @@ export function PublicNavbar() {
           <div className="relative">
             <button
               type="button"
-              onClick={() => toggleMenu('discover')}
+              onClick={() => toggleMenu("discover")}
               className="inline-flex items-center gap-1 rounded-full px-4 py-1.5 text-sm font-medium text-zinc-100 transition-colors hover:bg-white/10 hover:text-[#ED268F] cursor-pointer"
             >
               Discover
               <ChevronDown
-                className={`h-4 w-4 transition-transform ${openMenu === 'discover' ? 'rotate-180 text-[#ED268F]' : ''}`}
+                className={`h-4 w-4 transition-transform ${openMenu === "discover" ? "rotate-180 text-[#ED268F]" : ""}`}
               />
             </button>
-            {openMenu === 'discover' && (
+            {openMenu === "discover" && (
               <div className="absolute top-full left-0 mt-3 w-60 rounded-xl border border-border bg-white p-1.5 text-foreground shadow-xl">
                 <Link
                   to="/universities"
                   onClick={() => setOpenMenu(null)}
                   className="block rounded-lg px-3 py-2.5 text-sm hover:bg-secondary"
                 >
-                  <p className="font-semibold text-foreground">University Directory</p>
-                  <p className="text-xs text-muted-foreground">Search global cached institutions</p>
+                  <p className="font-semibold text-foreground">
+                    University Directory
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    Search global cached institutions
+                  </p>
                 </Link>
                 <Link
                   to="/destinations"
                   onClick={() => setOpenMenu(null)}
                   className="block rounded-lg px-3 py-2.5 text-sm hover:bg-secondary"
                 >
-                  <p className="font-semibold text-foreground">Study Destinations</p>
-                  <p className="text-xs text-muted-foreground">UK, USA, Canada, Germany & more</p>
+                  <p className="font-semibold text-foreground">
+                    Study Destinations
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    UK, USA, Canada, Germany & more
+                  </p>
                 </Link>
                 <Link
                   to="/ai-search"
@@ -112,7 +119,9 @@ export function PublicNavbar() {
                   <p className="flex items-center gap-1.5 font-semibold text-accent">
                     <Sparkles className="h-3.5 w-3.5" /> AI Deep Search
                   </p>
-                  <p className="text-xs text-muted-foreground">Natural-language admission research</p>
+                  <p className="text-xs text-muted-foreground">
+                    Natural-language admission research
+                  </p>
                 </Link>
               </div>
             )}
@@ -122,31 +131,39 @@ export function PublicNavbar() {
           <div className="relative">
             <button
               type="button"
-              onClick={() => toggleMenu('resources')}
+              onClick={() => toggleMenu("resources")}
               className="inline-flex items-center gap-1 rounded-full px-4 py-1.5 text-sm font-medium text-zinc-100 transition-colors hover:bg-white/10 hover:text-[#ED268F] cursor-pointer"
             >
               Resources
               <ChevronDown
-                className={`h-4 w-4 transition-transform ${openMenu === 'resources' ? 'rotate-180 text-[#ED268F]' : ''}`}
+                className={`h-4 w-4 transition-transform ${openMenu === "resources" ? "rotate-180 text-[#ED268F]" : ""}`}
               />
             </button>
-            {openMenu === 'resources' && (
+            {openMenu === "resources" && (
               <div className="absolute top-full left-0 mt-3 w-56 rounded-xl border border-border bg-white p-1.5 text-foreground shadow-xl">
                 <Link
                   to="/blogs"
                   onClick={() => setOpenMenu(null)}
                   className="block rounded-lg px-3 py-2.5 text-sm hover:bg-secondary"
                 >
-                  <p className="font-semibold text-foreground">Blogs & Student Stories</p>
-                  <p className="text-xs text-muted-foreground">Guides & lived experiences</p>
+                  <p className="font-semibold text-foreground">
+                    Blogs & Student Stories
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    Guides & lived experiences
+                  </p>
                 </Link>
                 <Link
                   to="/events"
                   onClick={() => setOpenMenu(null)}
                   className="block rounded-lg px-3 py-2.5 text-sm hover:bg-secondary"
                 >
-                  <p className="font-semibold text-foreground">Events & Webinars</p>
-                  <p className="text-xs text-muted-foreground">Upcoming fairs & clinics</p>
+                  <p className="font-semibold text-foreground">
+                    Events & Webinars
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    Upcoming fairs & clinics
+                  </p>
                 </Link>
                 <Link
                   to="/faqs"
@@ -154,7 +171,9 @@ export function PublicNavbar() {
                   className="block rounded-lg px-3 py-2.5 text-sm hover:bg-secondary"
                 >
                   <p className="font-semibold text-foreground">FAQs</p>
-                  <p className="text-xs text-muted-foreground">Admissions, visas & platform</p>
+                  <p className="text-xs text-muted-foreground">
+                    Admissions, visas & platform
+                  </p>
                 </Link>
               </div>
             )}
@@ -164,15 +183,15 @@ export function PublicNavbar() {
           <div className="relative">
             <button
               type="button"
-              onClick={() => toggleMenu('about')}
+              onClick={() => toggleMenu("about")}
               className="inline-flex items-center gap-1 rounded-full px-4 py-1.5 text-sm font-medium text-zinc-100 transition-colors hover:bg-white/10 hover:text-[#ED268F] cursor-pointer"
             >
               About
               <ChevronDown
-                className={`h-4 w-4 transition-transform ${openMenu === 'about' ? 'rotate-180 text-[#ED268F]' : ''}`}
+                className={`h-4 w-4 transition-transform ${openMenu === "about" ? "rotate-180 text-[#ED268F]" : ""}`}
               />
             </button>
-            {openMenu === 'about' && (
+            {openMenu === "about" && (
               <div className="absolute top-full left-0 mt-3 w-52 rounded-xl border border-border bg-white p-1.5 text-foreground shadow-xl">
                 <Link
                   to="/about"
@@ -235,7 +254,7 @@ export function PublicNavbar() {
             variant="accent"
             size="sm"
             className="rounded-full px-5 shadow-md"
-            onClick={() => openEnquiryModal({ source: 'TALK_TO_CONSULTANT' })}
+            onClick={() => openEnquiryModal({ source: "TALK_TO_CONSULTANT" })}
           >
             Talk to a Consultant
           </Button>
@@ -248,7 +267,11 @@ export function PublicNavbar() {
           onClick={() => setMobileOpen((prev) => !prev)}
           aria-label="Toggle navigation menu"
         >
-          {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+          {mobileOpen ? (
+            <X className="h-5 w-5" />
+          ) : (
+            <Menu className="h-5 w-5" />
+          )}
         </button>
       </div>
 
@@ -257,16 +280,16 @@ export function PublicNavbar() {
         <div className="border-t border-white/10 bg-[#111115]/95 px-4 py-5 text-white backdrop-blur-md lg:hidden">
           <div className="grid grid-cols-2 gap-2">
             {[
-              { to: '/', label: 'Home' },
-              { to: '/universities', label: 'Universities' },
-              { to: '/destinations', label: 'Destinations' },
-              { to: '/ai-search', label: 'AI Deep Search' },
-              { to: '/blogs', label: 'Blogs' },
-              { to: '/events', label: 'Events' },
-              { to: '/faqs', label: 'FAQs' },
-              { to: '/about', label: 'About Us' },
-              { to: '/talk-to-consultant', label: 'Consultancy' },
-              { to: '/contact', label: 'Contact' },
+              { to: "/", label: "Home" },
+              { to: "/universities", label: "Universities" },
+              { to: "/destinations", label: "Destinations" },
+              { to: "/ai-search", label: "AI Deep Search" },
+              { to: "/blogs", label: "Blogs" },
+              { to: "/events", label: "Events" },
+              { to: "/faqs", label: "FAQs" },
+              { to: "/about", label: "About Us" },
+              { to: "/talk-to-consultant", label: "Consultancy" },
+              { to: "/contact", label: "Contact" },
             ].map((item) => (
               <Link
                 key={item.to}
@@ -283,8 +306,8 @@ export function PublicNavbar() {
               variant="outline"
               className="border-white/25 bg-white/5 text-white hover:bg-white/15"
               onClick={() => {
-                setMobileOpen(false)
-                openChat()
+                setMobileOpen(false);
+                openChat();
               }}
             >
               <Sparkles className="h-4 w-4 text-[#ED268F]" />
@@ -293,8 +316,8 @@ export function PublicNavbar() {
             <Button
               variant="accent"
               onClick={() => {
-                setMobileOpen(false)
-                openEnquiryModal({ source: 'TALK_TO_CONSULTANT' })
+                setMobileOpen(false);
+                openEnquiryModal({ source: "TALK_TO_CONSULTANT" });
               }}
             >
               Talk to a Consultant
@@ -306,7 +329,9 @@ export function PublicNavbar() {
                 className="border-white/25 bg-white/5 text-white hover:bg-white/15"
                 onClick={() => setMobileOpen(false)}
               >
-                <Link to={getDashboardRouteForRole(user.role)}>Go to Dashboard</Link>
+                <Link to={getDashboardRouteForRole(user.role)}>
+                  Go to Dashboard
+                </Link>
               </Button>
             ) : (
               <Button
@@ -322,5 +347,5 @@ export function PublicNavbar() {
         </div>
       )}
     </header>
-  )
+  );
 }
