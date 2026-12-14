@@ -205,18 +205,7 @@ function ForgotPasswordPage() {
           </>
         }
         footer={backToSignIn}
-      >
-        {/*<Button
-          variant="accent"
-          className="w-full"
-          onClick={() => {
-            setSent(false);
-            setMode("reset");
-          }}
-        >
-          Enter reset token
-        </Button>*/}
-      </AuthCard>
+      />
     );
   }
 
@@ -226,17 +215,6 @@ function ForgotPasswordPage() {
       description="We’ll send a reset link to your email."
       footer={
         <div className="flex items-center justify-center gap-3">
-          {/*<button
-            type="button"
-            onClick={() => {
-              setEmailError("");
-              setMode("reset");
-            }}
-            className="font-medium text-white underline underline-offset-4 decoration-white/30 transition-colors hover:text-[#f472b6] hover:decoration-[#f472b6] cursor-pointer"
-          >
-            I have a token
-          </button>*/}
-
           {backToSignIn}
         </div>
       }

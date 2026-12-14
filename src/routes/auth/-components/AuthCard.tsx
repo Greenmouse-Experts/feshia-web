@@ -4,7 +4,7 @@ import { cn } from '@/lib/utils'
 interface AuthCardProps {
   title: string
   description?: ReactNode
-  children: ReactNode
+  children?: ReactNode
   footer?: ReactNode
   extra?: ReactNode
   className?: string
