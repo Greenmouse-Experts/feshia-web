@@ -329,7 +329,7 @@ export function buildThreadEntries(
     const timeA = new Date(a.createdAt).getTime();
     const timeB = new Date(b.createdAt).getTime();
     if (Number.isNaN(timeA) || Number.isNaN(timeB)) return 0;
-    return timeB - timeA;
+    return timeA - timeB;
   });
 }
 
@@ -361,15 +361,16 @@ export function EnquiryChatThread({
   const prevEntryCountRef = useRef(0);
 
   useEffect(() => {
-    if (entries.length === 0) return;
+    const el = threadScrollRef.current;
+    if (!el || entries.length === 0) return;
     if (!hasInitializedScrollRef.current) {
-      threadScrollRef.current?.scrollTo({ top: 0, behavior: "auto" });
+      el.scrollTo({ top: el.scrollHeight, behavior: "auto" });
       hasInitializedScrollRef.current = true;
       prevEntryCountRef.current = entries.length;
       return;
     }
     if (entries.length > prevEntryCountRef.current) {
-      threadScrollRef.current?.scrollTo({ top: 0, behavior: "smooth" });
+      el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
       prevEntryCountRef.current = entries.length;
     }
   }, [entries.length]);
