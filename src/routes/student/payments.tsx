@@ -6,7 +6,9 @@ import {
   CreditCard,
   Download,
   ExternalLink,
+  Eye,
   Loader2,
+  MoreHorizontal,
   RefreshCw,
   ShieldCheck,
 } from 'lucide-react'
@@ -29,6 +31,13 @@ import { PageHeader } from '@/components/layout/PageHeader'
 import { PageLoader } from '@/components/layout/PageLoader'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
 import {
   Table,
   TableBody,
@@ -64,6 +73,8 @@ function StudentPaymentsPage() {
   const [activePayId, setActivePayId] = useState<string | null>(null)
   const [verifyingRef, setVerifyingRef] = useState<string | null>(null)
   const [downloadingId, setDownloadingId] = useState<string | null>(null)
+  const [openMenuId, setOpenMenuId] = useState<string | null>(null)
+  const [selectedPaymentId, setSelectedPaymentId] = useState<string | null>(null)
   const verifiedCallbackRef = useRef<string | null>(null)
 
   useEffect(() => {
@@ -146,6 +157,8 @@ function StudentPaymentsPage() {
     (p) => String(p.status).toUpperCase() === 'PENDING',
   ).length
   const cfg = paymentConfigQuery.data
+  const selectedPayment = payments.find((p) => p.id === selectedPaymentId) ?? null
+  const selectedPaid = selectedPayment ? isPaymentPaid(selectedPayment.status) : false
 
   return (
     <div className="space-y-6">
@@ -217,7 +230,14 @@ function StudentPaymentsPage() {
                 const isDownloadingThis = downloadingId === payment.id
 
                 return (
-                  <TableRow key={payment.id}>
+                  <TableRow
+                    key={payment.id}
+                    className="cursor-pointer"
+                    onClick={() => {
+                      setOpenMenuId(null)
+                      setSelectedPaymentId(payment.id)
+                    }}
+                  >
                     <TableCell className="text-sm max-w-xs">
                       <p className="font-medium">
                         {payment.description || cfg?.description || 'Application Processing Fee'}
@@ -233,6 +253,7 @@ function StudentPaymentsPage() {
                         <Link
                           to="/student/enquiries/$id"
                           params={{ id: payment.enquiryId }}
+                          onClick={(e) => e.stopPropagation()}
                           className="inline-flex items-center gap-1 font-mono font-medium text-accent hover:underline"
                         >
                           {payment.enquiryReference || 'View Enquiry'}
@@ -257,51 +278,78 @@ function StudentPaymentsPage() {
                       {formatDateTime(payment.paidAt ?? payment.createdAt)}
                     </TableCell>
                     <TableCell className="text-right">
-                      <div className="inline-flex flex-wrap justify-end gap-1.5">
-                        {paid ? (
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            disabled={isDownloadingThis}
-                            onClick={() => void handleDownloadReceipt(payment)}
-                          >
-                            <Download className="h-3.5 w-3.5" />
-                            {isDownloadingThis ? 'Downloading...' : 'Receipt'}
-                          </Button>
-                        ) : (
-                          <>
-                            <Button
-                              size="sm"
-                              variant="accent"
-                              disabled={isPayingThis || initializeMutation.isPending}
-                              onClick={() => void handlePayWithPaystack(payment)}
+                      <div
+                        className="relative inline-block"
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          aria-label="Payment actions"
+                          onClick={() =>
+                            setOpenMenuId(openMenuId === payment.id ? null : payment.id)
+                          }
+                        >
+                          <MoreHorizontal className="h-4 w-4" />
+                        </Button>
+                        {openMenuId === payment.id && (
+                          <div className="absolute right-0 z-20 mt-1 w-48 rounded-lg border border-border bg-popover p-1 text-sm shadow-md">
+                            <button
+                              type="button"
+                              className="flex w-full items-center gap-2 rounded-md px-2.5 py-2 text-left hover:bg-accent"
+                              onClick={() => {
+                                setOpenMenuId(null)
+                                setSelectedPaymentId(payment.id)
+                              }}
                             >
-                              {isPayingThis ? (
-                                <>
-                                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                                  Opening...
-                                </>
-                              ) : (
-                                <>
-                                  <ShieldCheck className="h-3.5 w-3.5" />
-                                  Pay with Paystack
-                                </>
-                              )}
-                            </Button>
-                            {payment.reference && (
-                              <Button
-                                size="sm"
-                                variant="outline"
-                                disabled={isVerifyingThis || verifyMutation.isPending}
-                                onClick={() => void handleVerify(payment.reference)}
+                              <Eye className="h-4 w-4" /> View details
+                            </button>
+                            {paid ? (
+                              <button
+                                type="button"
+                                disabled={isDownloadingThis}
+                                className="flex w-full items-center gap-2 rounded-md px-2.5 py-2 text-left hover:bg-accent disabled:pointer-events-none disabled:opacity-50"
+                                onClick={() => {
+                                  setOpenMenuId(null)
+                                  void handleDownloadReceipt(payment)
+                                }}
                               >
-                                <RefreshCw
-                                  className={`h-3.5 w-3.5 ${isVerifyingThis ? 'animate-spin' : ''}`}
-                                />
-                                {isVerifyingThis ? 'Verifying...' : 'Verify'}
-                              </Button>
+                                <Download className="h-4 w-4" />
+                                {isDownloadingThis ? 'Downloading...' : 'Download receipt'}
+                              </button>
+                            ) : (
+                              <>
+                                <button
+                                  type="button"
+                                  disabled={isPayingThis || initializeMutation.isPending}
+                                  className="flex w-full items-center gap-2 rounded-md px-2.5 py-2 text-left hover:bg-accent disabled:pointer-events-none disabled:opacity-50"
+                                  onClick={() => {
+                                    setOpenMenuId(null)
+                                    void handlePayWithPaystack(payment)
+                                  }}
+                                >
+                                  <ShieldCheck className="h-4 w-4" />
+                                  {isPayingThis ? 'Opening...' : 'Pay with Paystack'}
+                                </button>
+                                {payment.reference && (
+                                  <button
+                                    type="button"
+                                    disabled={isVerifyingThis || verifyMutation.isPending}
+                                    className="flex w-full items-center gap-2 rounded-md px-2.5 py-2 text-left hover:bg-accent disabled:pointer-events-none disabled:opacity-50"
+                                    onClick={() => {
+                                      setOpenMenuId(null)
+                                      void handleVerify(payment.reference)
+                                    }}
+                                  >
+                                    <RefreshCw
+                                      className={`h-4 w-4 ${isVerifyingThis ? 'animate-spin' : ''}`}
+                                    />
+                                    {isVerifyingThis ? 'Verifying...' : 'Verify payment'}
+                                  </button>
+                                )}
+                              </>
                             )}
-                          </>
+                          </div>
                         )}
                       </div>
                     </TableCell>
@@ -312,6 +360,170 @@ function StudentPaymentsPage() {
           </Table>
         </Card>
       )}
+
+      <Dialog
+        open={Boolean(selectedPayment)}
+        onOpenChange={(open) => {
+          if (!open) setSelectedPaymentId(null)
+        }}
+      >
+        <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Payment Details</DialogTitle>
+            <DialogDescription>
+              Full Paystack transaction and linked enquiry summary.
+            </DialogDescription>
+          </DialogHeader>
+
+          {selectedPayment && (
+            <div className="space-y-4 text-sm">
+              <div className="flex items-center justify-between rounded-lg border border-border bg-secondary/40 p-3">
+                <div>
+                  <p className="text-xs text-muted-foreground">Amount</p>
+                  <p className="text-lg font-bold text-foreground">
+                    {formatCurrency(selectedPayment.amount, selectedPayment.currency)}
+                  </p>
+                </div>
+                <StatusBadge status={selectedPayment.status} />
+              </div>
+
+              <dl className="divide-y divide-border text-xs">
+                <div className="flex justify-between gap-4 py-2">
+                  <dt className="text-muted-foreground">Description</dt>
+                  <dd className="text-right font-medium text-foreground">
+                    {selectedPayment.description ||
+                      cfg?.description ||
+                      'Application Processing Fee'}
+                  </dd>
+                </div>
+                <div className="flex justify-between gap-4 py-2">
+                  <dt className="text-muted-foreground">Enquiry</dt>
+                  <dd className="text-right font-mono text-foreground">
+                    {selectedPayment.enquiryId ? (
+                      <Link
+                        to="/student/enquiries/$id"
+                        params={{ id: selectedPayment.enquiryId }}
+                        onClick={() => setSelectedPaymentId(null)}
+                        className="inline-flex items-center gap-1 font-medium text-accent hover:underline"
+                      >
+                        {selectedPayment.enquiryReference || 'View Enquiry'}
+                        <ExternalLink className="h-3 w-3" />
+                      </Link>
+                    ) : (
+                      (selectedPayment.enquiryReference ?? '—')
+                    )}
+                  </dd>
+                </div>
+                <div className="flex justify-between gap-4 py-2">
+                  <dt className="text-muted-foreground">Reference</dt>
+                  <dd className="text-right font-mono text-foreground break-all">
+                    {selectedPayment.reference || '—'}
+                  </dd>
+                </div>
+                {selectedPayment.channel && (
+                  <div className="flex justify-between gap-4 py-2">
+                    <dt className="text-muted-foreground">Channel</dt>
+                    <dd className="text-right font-medium text-foreground">
+                      {selectedPayment.channel}
+                    </dd>
+                  </div>
+                )}
+                {selectedPayment.gatewayResponse && (
+                  <div className="flex justify-between gap-4 py-2">
+                    <dt className="text-muted-foreground">Gateway Response</dt>
+                    <dd className="text-right font-medium text-foreground">
+                      {selectedPayment.gatewayResponse}
+                    </dd>
+                  </div>
+                )}
+                <div className="flex justify-between gap-4 py-2">
+                  <dt className="text-muted-foreground">Created At</dt>
+                  <dd className="text-right text-foreground">
+                    {formatDateTime(selectedPayment.createdAt)}
+                  </dd>
+                </div>
+                {selectedPayment.paidAt && (
+                  <div className="flex justify-between gap-4 py-2">
+                    <dt className="text-muted-foreground">Paid At</dt>
+                    <dd className="text-right text-foreground">
+                      {formatDateTime(selectedPayment.paidAt)}
+                    </dd>
+                  </div>
+                )}
+              </dl>
+
+              {selectedPayment.customMessage && (
+                <div className="rounded-lg border border-border bg-muted/40 p-3 text-xs">
+                  <p className="font-semibold text-muted-foreground mb-1">Advisor Note</p>
+                  <p className="text-foreground">{selectedPayment.customMessage}</p>
+                </div>
+              )}
+
+              <div className="flex flex-wrap justify-end gap-2 pt-2">
+                {selectedPaid ? (
+                  <Button
+                    variant="accent"
+                    disabled={downloadingId === selectedPayment.id}
+                    onClick={() => void handleDownloadReceipt(selectedPayment)}
+                  >
+                    <Download className="h-4 w-4" />
+                    {downloadingId === selectedPayment.id
+                      ? 'Downloading...'
+                      : 'Download Receipt'}
+                  </Button>
+                ) : (
+                  <>
+                    <Button
+                      variant="accent"
+                      disabled={
+                        activePayId === selectedPayment.id ||
+                        initializeMutation.isPending
+                      }
+                      onClick={() => void handlePayWithPaystack(selectedPayment)}
+                    >
+                      {activePayId === selectedPayment.id ? (
+                        <>
+                          <Loader2 className="h-4 w-4 animate-spin" />
+                          <span>Opening...</span>
+                        </>
+                      ) : (
+                        <>
+                          <ShieldCheck className="h-4 w-4" />
+                          <span>Pay with Paystack</span>
+                        </>
+                      )}
+                    </Button>
+                    {selectedPayment.reference && (
+                      <Button
+                        variant="outline"
+                        disabled={
+                          verifyingRef === selectedPayment.reference ||
+                          verifyMutation.isPending
+                        }
+                        onClick={() => void handleVerify(selectedPayment.reference)}
+                      >
+                        <RefreshCw
+                          className={`h-4 w-4 ${
+                            verifyingRef === selectedPayment.reference
+                              ? 'animate-spin'
+                              : ''
+                          }`}
+                        />
+                        {verifyingRef === selectedPayment.reference
+                          ? 'Verifying...'
+                          : 'Verify Payment'}
+                      </Button>
+                    )}
+                  </>
+                )}
+                <Button variant="outline" onClick={() => setSelectedPaymentId(null)}>
+                  Close
+                </Button>
+              </div>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }
