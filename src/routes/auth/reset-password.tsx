@@ -206,7 +206,7 @@ function ForgotPasswordPage() {
         }
         footer={backToSignIn}
       >
-        <Button
+        {/*<Button
           variant="accent"
           className="w-full"
           onClick={() => {
@@ -215,7 +215,7 @@ function ForgotPasswordPage() {
           }}
         >
           Enter reset token
-        </Button>
+        </Button>*/}
       </AuthCard>
     );
   }
