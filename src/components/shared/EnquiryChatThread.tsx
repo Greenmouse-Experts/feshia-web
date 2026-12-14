@@ -6,6 +6,7 @@ import {
   GitCommitHorizontal,
   Image as ImageIcon,
   Loader2,
+  Lock,
   Mail,
   MessageSquare,
   Paperclip,
@@ -36,6 +37,7 @@ interface EnquiryChatThreadProps {
   subtitle?: string;
   meta?: string;
   headerActions?: ReactNode;
+  composerControls?: ReactNode;
   counterpartName?: string;
   ownLabel?: string;
   initialEntryLabel?: string;
@@ -74,6 +76,7 @@ export interface ThreadEntry {
   createdAt: string;
   adminName: string | null;
   isInitialEnquiry?: boolean;
+  isInternal?: boolean;
 }
 
 function formatFileSize(bytes?: number): string {
@@ -264,6 +267,12 @@ function AdvisorMessageBubble({
             <TypeIcon className="h-3 w-3" />
             {meta.label}
           </span>
+          {entry.isInternal && (
+            <span className="inline-flex items-center gap-1 rounded-full bg-amber-400 px-2 py-0.5 text-[10px] font-semibold text-amber-950 shadow-sm">
+              <Lock className="h-3 w-3" />
+              Internal
+            </span>
+          )}
           <span className="tabular-nums">
             {formatMessageDateTime(entry.createdAt)}
           </span>
@@ -312,6 +321,7 @@ export function buildThreadEntries(
       attachments: act.attachments,
       createdAt: act.createdAt,
       adminName: act.adminName,
+      isInternal: act.isInternal,
     });
   }
 
@@ -329,6 +339,7 @@ export function EnquiryChatThread({
   subtitle,
   meta,
   headerActions,
+  composerControls,
   counterpartName = "FESHIA Advisor",
   ownLabel = "You",
   initialEntryLabel = "Initial enquiry",
@@ -569,6 +580,8 @@ export function EnquiryChatThread({
               ))}
             </div>
           )}
+
+          {composerControls}
 
           <div className="flex items-end gap-2 rounded-xl border border-input bg-background px-3 py-2 shadow-sm transition-shadow focus-within:border-accent focus-within:ring-2 focus-within:ring-accent/25">
             <input

@@ -1,9 +1,8 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Link, createFileRoute } from '@tanstack/react-router'
-import { ArrowLeft, ArrowRightLeft, CreditCard, Download, Mail, Paperclip, Plus, RefreshCw, UserCheck, X } from 'lucide-react'
+import { ArrowLeft, ArrowRightLeft, CreditCard, Download, Mail, RefreshCw, UserCheck } from 'lucide-react'
 import { toast } from 'sonner'
 import { extract_message } from '@/api/client'
-import { useUploadMedia } from '@/api/uploadsApi'
 import {
   useAddLeadActivity,
   useClaimLead,
@@ -20,8 +19,12 @@ import { StatusBadge } from '@/components/data-display/StatusBadge'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
-import { Textarea } from '@/components/ui/textarea'
 import { Checkbox } from '@/components/ui/checkbox'
+import {
+  EnquiryChatThread,
+  buildThreadEntries,
+  type ChatMessageInput,
+} from '@/components/shared/EnquiryChatThread'
 import {
   Select,
   SelectContent,
@@ -64,11 +67,14 @@ function CrmLeadDetailPage() {
   const [emailOpen, setEmailOpen] = useState(false)
   const [handoverOpen, setHandoverOpen] = useState(false)
   const [activityType, setActivityType] = useState<ActivityType>('CALL')
-  const [activityNote, setActivityNote] = useState('')
   const [isInternal, setIsInternal] = useState(true)
-  const [activityFiles, setActivityFiles] = useState<File[]>([])
   const [downloadingReceipt, setDownloadingReceipt] = useState(false)
-  const uploadMedia = useUploadMedia()
+
+  const threadEntries = useMemo(() => {
+    const data = leadQuery.data
+    if (!data) return []
+    return buildThreadEntries(data.lead.message, data.lead.createdAt, data.activities)
+  }, [leadQuery.data])
 
   if (leadQuery.isLoading) return <PageLoader label="Loading prospect profile..." />
   if (leadQuery.isError || !leadQuery.data) {
@@ -83,7 +89,7 @@ function CrmLeadDetailPage() {
     )
   }
 
-  const { lead, activities, emails, invitation, transfer } = leadQuery.data
+  const { lead, emails, invitation, transfer } = leadQuery.data
   const isTransferred = lead.leadStatus === 'Transferred'
   const isClaimed = Boolean(lead.isClaimed || lead.assignedRepId)
   const isOwnedByMe = Boolean(user?.id && lead.assignedRepId === user.id)
@@ -110,37 +116,20 @@ function CrmLeadDetailPage() {
     }
   }
 
-  const handleAddActivity = async (e: React.FormEvent) => {
-    e.preventDefault()
-    if (!activityNote.trim()) return
+  const handleSendChatMessage = async ({ message, attachments }: ChatMessageInput) => {
     try {
-      const attachments =
-        activityFiles.length > 0
-          ? (
-              await uploadMedia.uploadFiles(activityFiles, {
-                folder: 'documents',
-                resourceType: 'auto',
-              })
-            ).map((r, i) => ({
-              url: r.secure_url,
-              name: activityFiles[i]?.name ?? r.original_filename ?? 'attachment',
-              mimeType: activityFiles[i]?.type || undefined,
-              size: r.bytes ?? activityFiles[i]?.size,
-            }))
-          : undefined
       await addActivityMutation.mutateAsync({
         type: activityType,
-        notes: activityNote.trim(),
+        notes: message || 'Shared document attachment(s).',
         isInternal,
-        attachments,
+        attachments: attachments.length > 0 ? attachments : undefined,
         adminId: user?.id ?? 'usr-rep-1',
         adminName: user?.name ?? 'Customer Rep',
       })
-      setActivityNote('')
-      setActivityFiles([])
       toast.success('Activity logged')
     } catch (err) {
       toast.error(extract_message(err, 'Failed to log activity'))
+      throw err
     }
   }
 
@@ -280,116 +269,55 @@ function CrmLeadDetailPage() {
             </CardContent>
           </Card>
 
-          <Card>
-            <CardHeader>
-              <CardTitle>Communication & Activity History</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              {!isTransferred && (
-                <form onSubmit={handleAddActivity} className="space-y-3 rounded-xl border border-border bg-secondary/30 p-4">
-                  <div className="flex flex-wrap items-center gap-3">
-                    <Select
-                      value={activityType}
-                      onValueChange={(v) => setActivityType(v as ActivityType)}
-                    >
-                      <SelectTrigger className="w-40">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="CALL">Call</SelectItem>
-                        <SelectItem value="MEETING">Meeting</SelectItem>
-                        <SelectItem value="NOTE">Internal Note</SelectItem>
-                      </SelectContent>
-                    </Select>
-                    <label className="flex items-center gap-2 text-xs text-muted-foreground">
-                      <Checkbox
-                        checked={isInternal}
-                        onCheckedChange={(c) => setIsInternal(c === true)}
-                      />
-                      Internal only (hidden from student)
-                    </label>
-                  </div>
-                  <Textarea
-                    rows={2}
-                    value={activityNote}
-                    onChange={(e) => setActivityNote(e.target.value)}
-                    placeholder="Record call outcome, meeting notes, or qualification details..."
+          <EnquiryChatThread
+            key={lead.id}
+            entries={threadEntries}
+            title={lead.universityName ?? lead.destinationCountry}
+            subtitle={[
+              lead.programmeInterest,
+              lead.studyLevel,
+              lead.intake,
+            ]
+              .filter(Boolean)
+              .join(' • ')}
+            meta={lead.referenceNumber}
+            counterpartName={user?.name ?? 'Customer Rep'}
+            ownLabel={lead.fullName}
+            isSending={addActivityMutation.isPending}
+            onSendMessage={isTransferred ? undefined : handleSendChatMessage}
+            placeholder="Record call outcome, meeting notes, or qualification details..."
+            emptyTitle="No activities yet"
+            emptyDescription="Log a call, meeting or note below."
+            ariaLabel="Lead communication history"
+            className="flex h-[560px] flex-col overflow-hidden"
+            headerActions={
+              <StatusBadge status={lead.leadStatus} className="shrink-0" />
+            }
+            composerControls={
+              <div className="mb-2 flex flex-wrap items-center gap-3">
+                <Select
+                  value={activityType}
+                  onValueChange={(v) => setActivityType(v as ActivityType)}
+                >
+                  <SelectTrigger className="w-40" aria-label="Activity type">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="CALL">Call</SelectItem>
+                    <SelectItem value="MEETING">Meeting</SelectItem>
+                    <SelectItem value="NOTE">Internal Note</SelectItem>
+                  </SelectContent>
+                </Select>
+                <label className="flex items-center gap-2 text-xs text-muted-foreground">
+                  <Checkbox
+                    checked={isInternal}
+                    onCheckedChange={(c) => setIsInternal(c === true)}
                   />
-                  <div className="space-y-2">
-                    <label className="inline-flex cursor-pointer items-center gap-1.5 text-xs font-medium text-muted-foreground hover:text-foreground">
-                      <Paperclip className="h-3.5 w-3.5" />
-                      Attach files
-                      <input
-                        type="file"
-                        multiple
-                        className="hidden"
-                        onChange={(e) => {
-                          setActivityFiles(Array.from(e.target.files ?? []))
-                          e.target.value = ''
-                        }}
-                      />
-                    </label>
-                    {activityFiles.length > 0 && (
-                      <div className="flex flex-wrap gap-1.5">
-                        {activityFiles.map((f, i) => (
-                          <span
-                            key={`${f.name}-${i}`}
-                            className="inline-flex items-center gap-1 rounded-full bg-secondary px-2.5 py-1 text-xs"
-                          >
-                            {f.name}
-                            <button
-                              type="button"
-                              onClick={() =>
-                                setActivityFiles((prev) => prev.filter((_, j) => j !== i))
-                              }
-                              aria-label={`Remove ${f.name}`}
-                            >
-                              <X className="h-3 w-3" />
-                            </button>
-                          </span>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                  <Button type="submit" size="sm" variant="accent" disabled={addActivityMutation.isPending || uploadMedia.isPending}>
-                    <Plus className="h-3.5 w-3.5" />
-                    {uploadMedia.isPending ? 'Uploading...' : 'Log Activity'}
-                  </Button>
-                </form>
-              )}
-
-              <div className="space-y-3">
-                {activities.map((act) => (
-                  <div key={act.id} className="rounded-lg border border-border p-3 text-sm">
-                    <div className="flex items-center justify-between text-xs text-muted-foreground mb-1">
-                      <span className="font-semibold text-foreground">
-                        {act.type} • {act.adminName ?? 'Student'}
-                        {act.isInternal && ' (Internal)'}
-                      </span>
-                      <span>{formatDateTime(act.createdAt)}</span>
-                    </div>
-                    <p>{act.notes}</p>
-                    {act.attachments && act.attachments.length > 0 && (
-                      <div className="mt-2 flex flex-wrap gap-1.5">
-                        {act.attachments.map((att, i) => (
-                          <a
-                            key={`${att.url}-${i}`}
-                            href={att.url}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="inline-flex items-center gap-1 rounded-full bg-secondary px-2.5 py-1 text-xs font-medium hover:bg-secondary/80"
-                          >
-                            <Paperclip className="h-3 w-3" />
-                            {att.name}
-                          </a>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                ))}
+                  Internal only (hidden from student)
+                </label>
               </div>
-            </CardContent>
-          </Card>
+            }
+          />
         </div>
 
         <div className="space-y-6">
