@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, createFileRoute } from "@tanstack/react-router";
-import { CheckCircle2 } from "lucide-react";
+import { CheckCircle2, Mail } from "lucide-react";
 import { toast } from "sonner";
 import { z } from "zod";
 import { useForgotPassword, useResetPassword } from "@/api/authApi";
@@ -22,6 +22,7 @@ export const Route = createFileRoute("/auth/reset-password")({
 
 function ForgotPasswordPage() {
   const { token: initialToken = "" } = Route.useSearch();
+  const tokenFromUrl = Boolean(initialToken);
   const [mode, setMode] = useState<"request" | "reset">(
     initialToken ? "reset" : "request",
   );
@@ -113,7 +114,11 @@ function ForgotPasswordPage() {
     return (
       <AuthCard
         title="New password"
-        description="Enter your reset token and choose a password."
+        description={
+          tokenFromUrl
+            ? "Check your email — you arrived from the reset link we sent you. Choose a new password to continue."
+            : "Enter your reset token and choose a password."
+        }
         footer={
           <div className="flex items-center justify-center gap-3">
             <button
@@ -134,18 +139,25 @@ function ForgotPasswordPage() {
         }
       >
         <form onSubmit={handleResetSubmit} className="space-y-4">
-          <FormField label="Reset token" htmlFor="reset-token" required>
-            <Input
-              id="reset-token"
-              value={token}
-              onChange={(e) => {
-                setToken(e.target.value);
-                if (resetError) setResetError("");
-              }}
-              placeholder="Paste token from email"
-              required
-            />
-          </FormField>
+          {tokenFromUrl ? (
+            <div className="flex items-center gap-2 rounded-lg border border-border bg-secondary/50 px-3 py-2.5 text-sm text-secondary-foreground">
+              <Mail className="h-4 w-4 shrink-0 text-accent" />
+              <span>Opened from your email link — no token entry needed.</span>
+            </div>
+          ) : (
+            <FormField label="Reset token" htmlFor="reset-token" required>
+              <Input
+                id="reset-token"
+                value={token}
+                onChange={(e) => {
+                  setToken(e.target.value);
+                  if (resetError) setResetError("");
+                }}
+                placeholder="Paste token from email"
+                required
+              />
+            </FormField>
+          )}
 
           <FormField
             label="New password"
@@ -187,8 +199,9 @@ function ForgotPasswordPage() {
         description={
           <>
             If an account exists for{" "}
-            <span className="font-medium text-foreground">{email}</span>, a
-            reset link is on the way.
+            <span className="font-medium text-foreground">{email}</span>, we
+            sent a reset link. Check your email and open the link to set your
+            new password.
           </>
         }
         footer={backToSignIn}
