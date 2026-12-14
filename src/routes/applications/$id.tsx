@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link, createFileRoute } from '@tanstack/react-router'
-import { ArrowLeft, Plus } from 'lucide-react'
+import { ArrowLeft } from 'lucide-react'
 import { toast } from 'sonner'
 import {
   useAddApplicationActivity,
@@ -16,6 +16,11 @@ import { StatusBadge } from '@/components/data-display/StatusBadge'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
+import {
+  EnquiryChatThread,
+  buildThreadEntries,
+  type ChatMessageInput,
+} from '@/components/shared/EnquiryChatThread'
 import {
   Select,
   SelectContent,
@@ -56,7 +61,6 @@ function ApplicationDetailPage() {
   const [internalNotes, setInternalNotes] = useState('')
   const [studentVisibleNote, setStudentVisibleNote] = useState('')
   const [commType, setCommType] = useState<ActivityType>('EMAIL')
-  const [commNotes, setCommNotes] = useState('')
 
   useEffect(() => {
     if (data?.application) {
@@ -66,6 +70,11 @@ function ApplicationDetailPage() {
   }, [data])
 
   const addActivityMutation = useAddApplicationActivity(id, data?.enquiry.id ?? '')
+
+  const threadEntries = useMemo(() => {
+    if (!data) return []
+    return buildThreadEntries(data.enquiry.message, data.enquiry.createdAt, data.activities)
+  }, [data])
 
   if (isLoading) return <PageLoader label="Loading application record..." />
   if (isError || !data) {
@@ -80,7 +89,7 @@ function ApplicationDetailPage() {
     )
   }
 
-  const { application, enquiry, transfer, activities } = data
+  const { application, enquiry, transfer } = data
 
   const handleSaveStatus = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -99,21 +108,20 @@ function ApplicationDetailPage() {
     }
   }
 
-  const handleAddComm = async (e: React.FormEvent) => {
-    e.preventDefault()
-    if (!commNotes.trim()) return
+  const handleSendChatMessage = async ({ message, attachments }: ChatMessageInput) => {
     try {
       await addActivityMutation.mutateAsync({
         type: commType,
-        notes: commNotes.trim(),
+        notes: message || 'Shared document attachment(s).',
         isInternal: false,
+        attachments: attachments.length > 0 ? attachments : undefined,
         adminId: user?.id ?? 'usr-app-1',
         adminName: user?.name ?? 'Application Admin',
       })
-      setCommNotes('')
       toast.success('Communication logged')
     } catch (err) {
       toast.error(extract_message(err, 'Failed to log communication'))
+      throw err
     }
   }
 
@@ -203,17 +211,34 @@ function ApplicationDetailPage() {
           </CardContent>
         </Card>
 
-        <Card className="lg:col-span-2">
-          <CardHeader>
-            <CardTitle>Full Communication & Handover History</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <form onSubmit={handleAddComm} className="space-y-3 rounded-xl border border-border bg-secondary/30 p-4">
+        <EnquiryChatThread
+          key={enquiry.id}
+          entries={threadEntries}
+          title={enquiry.universityName ?? enquiry.destinationCountry}
+          subtitle={[
+            enquiry.programmeInterest,
+            enquiry.studyLevel,
+            enquiry.intake,
+          ]
+            .filter(Boolean)
+            .join(' • ')}
+          meta={enquiry.referenceNumber}
+          counterpartName={user?.name ?? 'Application Admin'}
+          ownLabel={enquiry.fullName}
+          isSending={addActivityMutation.isPending}
+          onSendMessage={handleSendChatMessage}
+          placeholder="Log admission communication, CAS/I-20 update, or document check..."
+          emptyTitle="No communications yet"
+          emptyDescription="Log a call, email, meeting or note for this application below."
+          ariaLabel="Application communication history"
+          className="flex h-[620px] flex-col overflow-hidden lg:col-span-2"
+          composerControls={
+            <div className="mb-2">
               <Select
                 value={commType}
                 onValueChange={(v) => setCommType(v as ActivityType)}
               >
-                <SelectTrigger className="w-40">
+                <SelectTrigger className="w-40" aria-label="Communication type">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -223,34 +248,9 @@ function ApplicationDetailPage() {
                   <SelectItem value="NOTE">Note</SelectItem>
                 </SelectContent>
               </Select>
-              <Textarea
-                rows={2}
-                value={commNotes}
-                onChange={(e) => setCommNotes(e.target.value)}
-                placeholder="Log admission communication, CAS/I-20 update, or document check..."
-              />
-              <Button type="submit" size="sm" variant="accent" disabled={addActivityMutation.isPending}>
-                <Plus className="h-3.5 w-3.5" />
-                Record Communication
-              </Button>
-            </form>
-
-            <div className="space-y-3">
-              {activities.map((act) => (
-                <div key={act.id} className="rounded-lg border border-border p-3 text-sm">
-                  <div className="flex items-center justify-between text-xs text-muted-foreground mb-1">
-                    <span className="font-semibold text-foreground">
-                      {act.type} • {act.adminName ?? (act.adminId ? 'FESHIA Advisor' : enquiry.fullName)}
-                      {act.isInternal && ' (Internal)'}
-                    </span>
-                    <span>{formatDateTime(act.createdAt)}</span>
-                  </div>
-                  <p>{act.notes}</p>
-                </div>
-              ))}
             </div>
-          </CardContent>
-        </Card>
+          }
+        />
       </div>
     </div>
   )

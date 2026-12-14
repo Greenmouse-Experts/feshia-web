@@ -111,7 +111,8 @@ Body:
 
 ## POST /applications/{id}/activities
 
-Body: `{ type: ActivityType, notes: string, isInternal: boolean }`
-(`adminId`/`adminName`/`enquiryId` args are **not sent**).
+Body: `{ type: ActivityType, notes: string, isInternal: boolean, attachments?: ActivityAttachment[] }`
+(`attachments` omitted when empty — upload files first, see [uploadsApi.md](./uploadsApi.md);
+`adminId`/`adminName`/`enquiryId` args are **not sent**).
 Returns the created `LeadActivity` (unwrapped). Refetch the application detail.
 Use `isInternal: false` for student-visible communications.

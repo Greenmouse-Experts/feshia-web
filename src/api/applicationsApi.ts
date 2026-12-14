@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { apiClient, extractPaginationMeta, extract_message, unwrapEnvelope } from './client'
 import type {
+  ActivityAttachment,
   ActivityType,
   ApplicationProcessingStatus,
   ApplicationRecord,
@@ -341,6 +342,7 @@ export function useAddApplicationActivity(applicationId: string, _enquiryId?: st
       type: ActivityType
       notes: string
       isInternal: boolean
+      attachments?: ActivityAttachment[]
       adminId: string
       adminName: string
     }) => {
@@ -349,6 +351,9 @@ export function useAddApplicationActivity(applicationId: string, _enquiryId?: st
           type: payload.type,
           notes: payload.notes,
           isInternal: payload.isInternal,
+          ...(payload.attachments && payload.attachments.length > 0
+            ? { attachments: payload.attachments }
+            : {}),
         })
         return unwrapEnvelope<LeadActivity>(res.data)
       } catch (err) {
