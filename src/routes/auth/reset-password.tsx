@@ -226,7 +226,7 @@ function ForgotPasswordPage() {
       description="We’ll send a reset link to your email."
       footer={
         <div className="flex items-center justify-center gap-3">
-          <button
+          {/*<button
             type="button"
             onClick={() => {
               setEmailError("");
@@ -235,10 +235,8 @@ function ForgotPasswordPage() {
             className="font-medium text-white underline underline-offset-4 decoration-white/30 transition-colors hover:text-[#f472b6] hover:decoration-[#f472b6] cursor-pointer"
           >
             I have a token
-          </button>
-          <span className="text-white/25" aria-hidden="true">
-            ·
-          </span>
+          </button>*/}
+
           {backToSignIn}
         </div>
       }

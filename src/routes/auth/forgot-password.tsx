@@ -1,85 +1,85 @@
-import { useEffect, useState } from 'react'
-import { Link, createFileRoute } from '@tanstack/react-router'
-import { CheckCircle2 } from 'lucide-react'
-import { toast } from 'sonner'
-import { z } from 'zod'
-import { useForgotPassword, useResetPassword } from '@/api/authApi'
-import { extract_message } from '@/api/client'
-import { Input } from '@/components/ui/input'
-import { Button } from '@/components/ui/button'
-import { FormField } from '@/components/forms/FormField'
-import { AuthCard } from './-components/AuthCard'
-import { PasswordInput } from './-components/PasswordInput'
+import { useEffect, useState } from "react";
+import { Link, createFileRoute } from "@tanstack/react-router";
+import { CheckCircle2 } from "lucide-react";
+import { toast } from "sonner";
+import { z } from "zod";
+import { useForgotPassword, useResetPassword } from "@/api/authApi";
+import { extract_message } from "@/api/client";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+import { FormField } from "@/components/forms/FormField";
+import { AuthCard } from "./-components/AuthCard";
+import { PasswordInput } from "./-components/PasswordInput";
 
 const forgotSearchSchema = z.object({
   token: z.string().optional(),
-})
+});
 
-export const Route = createFileRoute('/auth/forgot-password')({
+export const Route = createFileRoute("/auth/forgot-password")({
   validateSearch: (search) => forgotSearchSchema.parse(search),
   component: ForgotPasswordPage,
-})
+});
 
 function ForgotPasswordPage() {
-  const { token: initialToken = '' } = Route.useSearch()
-  const [mode, setMode] = useState<'request' | 'reset'>(
-    initialToken ? 'reset' : 'request',
-  )
-  const [email, setEmail] = useState('')
-  const [token, setToken] = useState(initialToken)
-  const [newPassword, setNewPassword] = useState('')
-  const [emailError, setEmailError] = useState('')
-  const [resetError, setResetError] = useState('')
-  const [sent, setSent] = useState(false)
-  const [resetDone, setResetDone] = useState(false)
-  const forgotMutation = useForgotPassword()
-  const resetMutation = useResetPassword()
+  const { token: initialToken = "" } = Route.useSearch();
+  const [mode, setMode] = useState<"request" | "reset">(
+    initialToken ? "reset" : "request",
+  );
+  const [email, setEmail] = useState("");
+  const [token, setToken] = useState(initialToken);
+  const [newPassword, setNewPassword] = useState("");
+  const [emailError, setEmailError] = useState("");
+  const [resetError, setResetError] = useState("");
+  const [sent, setSent] = useState(false);
+  const [resetDone, setResetDone] = useState(false);
+  const forgotMutation = useForgotPassword();
+  const resetMutation = useResetPassword();
 
   useEffect(() => {
     if (initialToken) {
-      setToken(initialToken)
-      setMode('reset')
+      setToken(initialToken);
+      setMode("reset");
     }
-  }, [initialToken])
+  }, [initialToken]);
 
   const handleRequestSubmit = async (e: React.FormEvent) => {
-    e.preventDefault()
-    const trimmed = email.trim()
-    if (!trimmed || !trimmed.includes('@')) {
-      setEmailError('Enter a valid email')
-      return
+    e.preventDefault();
+    const trimmed = email.trim();
+    if (!trimmed || !trimmed.includes("@")) {
+      setEmailError("Enter a valid email");
+      return;
     }
-    setEmailError('')
+    setEmailError("");
     try {
-      await forgotMutation.mutateAsync(trimmed)
-      setSent(true)
+      await forgotMutation.mutateAsync(trimmed);
+      setSent(true);
     } catch (err) {
-      toast.error(extract_message(err, 'Unable to send reset email'))
+      toast.error(extract_message(err, "Unable to send reset email"));
     }
-  }
+  };
 
   const handleResetSubmit = async (e: React.FormEvent) => {
-    e.preventDefault()
+    e.preventDefault();
     if (!token.trim()) {
-      setResetError('Reset token is required')
-      return
+      setResetError("Reset token is required");
+      return;
     }
     if (newPassword.length < 8) {
-      setResetError('Password must be at least 8 characters')
-      return
+      setResetError("Password must be at least 8 characters");
+      return;
     }
-    setResetError('')
+    setResetError("");
     try {
       await resetMutation.mutateAsync({
         token: token.trim(),
         newPassword,
-      })
-      setResetDone(true)
-      toast.success('Password updated')
+      });
+      setResetDone(true);
+      toast.success("Password updated");
     } catch (err) {
-      toast.error(extract_message(err, 'Unable to reset password'))
+      toast.error(extract_message(err, "Unable to reset password"));
     }
-  }
+  };
 
   const backToSignIn = (
     <Link
@@ -88,7 +88,7 @@ function ForgotPasswordPage() {
     >
       Back to sign in
     </Link>
-  )
+  );
 
   if (resetDone) {
     return (
@@ -106,10 +106,10 @@ function ForgotPasswordPage() {
           </Button>
         </div>
       </AuthCard>
-    )
+    );
   }
 
-  if (mode === 'reset') {
+  if (mode === "reset") {
     return (
       <AuthCard
         title="New password"
@@ -119,8 +119,8 @@ function ForgotPasswordPage() {
             <button
               type="button"
               onClick={() => {
-                setResetError('')
-                setMode('request')
+                setResetError("");
+                setMode("request");
               }}
               className="font-medium text-white underline underline-offset-4 decoration-white/30 transition-colors hover:text-[#f472b6] hover:decoration-[#f472b6] cursor-pointer"
             >
@@ -139,8 +139,8 @@ function ForgotPasswordPage() {
               id="reset-token"
               value={token}
               onChange={(e) => {
-                setToken(e.target.value)
-                if (resetError) setResetError('')
+                setToken(e.target.value);
+                if (resetError) setResetError("");
               }}
               placeholder="Paste token from email"
               required
@@ -159,8 +159,8 @@ function ForgotPasswordPage() {
               autoComplete="new-password"
               value={newPassword}
               onChange={(e) => {
-                setNewPassword(e.target.value)
-                if (resetError) setResetError('')
+                setNewPassword(e.target.value);
+                if (resetError) setResetError("");
               }}
               placeholder="At least 8 characters"
               required
@@ -173,11 +173,11 @@ function ForgotPasswordPage() {
             className="mt-2 w-full"
             disabled={resetMutation.isPending}
           >
-            {resetMutation.isPending ? 'Updating…' : 'Update password'}
+            {resetMutation.isPending ? "Updating…" : "Update password"}
           </Button>
         </form>
       </AuthCard>
-    )
+    );
   }
 
   if (sent) {
@@ -186,7 +186,7 @@ function ForgotPasswordPage() {
         title="Check your email"
         description={
           <>
-            If an account exists for{' '}
+            If an account exists for{" "}
             <span className="font-medium text-foreground">{email}</span>, a
             reset link is on the way.
           </>
@@ -197,14 +197,14 @@ function ForgotPasswordPage() {
           variant="accent"
           className="w-full"
           onClick={() => {
-            setSent(false)
-            setMode('reset')
+            setSent(false);
+            setMode("reset");
           }}
         >
           Enter reset token
         </Button>
       </AuthCard>
-    )
+    );
   }
 
   return (
@@ -213,7 +213,7 @@ function ForgotPasswordPage() {
       description="We’ll send a reset link to your email."
       footer={
         <div className="flex items-center justify-center gap-3">
-          <button
+          {/*<button
             type="button"
             onClick={() => {
               setEmailError('')
@@ -222,10 +222,7 @@ function ForgotPasswordPage() {
             className="font-medium text-white underline underline-offset-4 decoration-white/30 transition-colors hover:text-[#f472b6] hover:decoration-[#f472b6] cursor-pointer"
           >
             I have a token
-          </button>
-          <span className="text-white/25" aria-hidden="true">
-            ·
-          </span>
+          </button>*/}
           {backToSignIn}
         </div>
       }
@@ -243,8 +240,8 @@ function ForgotPasswordPage() {
             autoComplete="email"
             value={email}
             onChange={(e) => {
-              setEmail(e.target.value)
-              if (emailError) setEmailError('')
+              setEmail(e.target.value);
+              if (emailError) setEmailError("");
             }}
             placeholder="name@feshia.com"
             required
@@ -257,9 +254,9 @@ function ForgotPasswordPage() {
           className="mt-2 w-full"
           disabled={forgotMutation.isPending}
         >
-          {forgotMutation.isPending ? 'Sending…' : 'Send reset link'}
+          {forgotMutation.isPending ? "Sending…" : "Send reset link"}
         </Button>
       </form>
     </AuthCard>
-  )
+  );
 }
