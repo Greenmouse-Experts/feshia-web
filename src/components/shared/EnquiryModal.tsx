@@ -3,7 +3,12 @@ import { useNavigate } from "@tanstack/react-router";
 import { Controller, useForm } from "react-hook-form";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { AlertCircle, CheckCircle2, ExternalLink, Sparkles } from "lucide-react";
+import {
+  AlertCircle,
+  CheckCircle2,
+  ExternalLink,
+  Sparkles,
+} from "lucide-react";
 import { toast } from "sonner";
 import {
   Dialog,
@@ -327,7 +332,7 @@ export function EnquiryModal() {
           </DialogTitle>
           <DialogDescription>
             {enquiryPrefill.gateReason === "UNIVERSITY_WEBSITE"
-              ? `Please fill and submit this form before opening ${selectedUniversityName ? `${selectedUniversityName}'s` : "the university"} official website.`
+              ? `Please fill and submit this form before opening ${selectedUniversityName ? `${selectedUniversityName}'s` : "the institution"} official website.`
               : enquiryPrefill.gateReason === "INSTITUTION_DETAILS"
                 ? `Complete this quick enquiry form to view full details for ${selectedUniversityName || "this institution"} and get advisor support.`
                 : user
@@ -371,7 +376,9 @@ export function EnquiryModal() {
               </Button>
             )}
             <Button
-              variant={enquiryPrefill.pendingExternalUrl ? 'outline' : 'default'}
+              variant={
+                enquiryPrefill.pendingExternalUrl ? "outline" : "default"
+              }
               onClick={closeEnquiryModal}
               className="mt-2 w-full"
             >
@@ -521,7 +528,7 @@ export function EnquiryModal() {
                     ? `Search universities in ${selectedCountry} (optional)`
                     : "Search universities (optional)"
                 }
-                searchPlaceholder="Type university name to search..."
+                searchPlaceholder="Type institution name to search..."
                 searchValue={universitySearch}
                 onSearchChange={setUniversitySearch}
                 isLoading={universitiesQuery.isLoading}
@@ -529,7 +536,7 @@ export function EnquiryModal() {
                 error={universitiesQuery.error}
                 onRetry={() => universitiesQuery.refetch()}
                 allowClear
-                clearLabel="Undecided / No specific university"
+                clearLabel="Undecided / No specific institution"
                 emptyMessage={
                   debouncedUniversitySearch
                     ? `No universities found matching "${debouncedUniversitySearch}".`
@@ -580,7 +587,9 @@ export function EnquiryModal() {
                     <Select
                       value={field.value || ""}
                       onValueChange={field.onChange}
-                      disabled={intakesQuery.isLoading || availableIntakes.length === 0}
+                      disabled={
+                        intakesQuery.isLoading || availableIntakes.length === 0
+                      }
                     >
                       <SelectTrigger>
                         <SelectValue

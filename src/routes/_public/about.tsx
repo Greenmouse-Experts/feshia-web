@@ -1,61 +1,81 @@
-import { createFileRoute } from '@tanstack/react-router'
-import {
-  Compass,
-  Eye,
-  HeartHandshake,
-  Target,
-} from 'lucide-react'
-import { useCmsSection, usePublicCmsSections } from '@/api/publicApi'
-import { PublicPageBanner } from '@/components/layout/PublicPageBanner'
-import { ErrorState } from '@/components/layout/ErrorState'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { createFileRoute } from "@tanstack/react-router";
+import { Compass, Eye, HeartHandshake, Target } from "lucide-react";
+import { useCmsSection, usePublicCmsSections } from "@/api/publicApi";
+import { PublicPageBanner } from "@/components/layout/PublicPageBanner";
+import { ErrorState } from "@/components/layout/ErrorState";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
-export const Route = createFileRoute('/_public/about')({
+export const Route = createFileRoute("/_public/about")({
   component: AboutPage,
-})
+});
 
 const SECTION_CONFIG = [
-  { key: 'our_story', legacyKey: 'ourStory', defaultTitle: 'Our Story', icon: Compass },
-  { key: 'what_we_do', legacyKey: 'whatWeDo', defaultTitle: 'What We Do', icon: HeartHandshake },
-  { key: 'our_mission', legacyKey: 'ourMission', defaultTitle: 'Our Mission', icon: Target },
-  { key: 'our_vision', legacyKey: 'ourVision', defaultTitle: 'Our Vision', icon: Eye },
-] as const
+  {
+    key: "our_story",
+    legacyKey: "ourStory",
+    defaultTitle: "Our Story",
+    icon: Compass,
+  },
+  {
+    key: "what_we_do",
+    legacyKey: "whatWeDo",
+    defaultTitle: "What We Do",
+    icon: HeartHandshake,
+  },
+  {
+    key: "our_mission",
+    legacyKey: "ourMission",
+    defaultTitle: "Our Mission",
+    icon: Target,
+  },
+  {
+    key: "our_vision",
+    legacyKey: "ourVision",
+    defaultTitle: "Our Vision",
+    icon: Eye,
+  },
+] as const;
 
 function AboutPage() {
-  const sectionsQuery = usePublicCmsSections()
-  const heroQuery = useCmsSection('hero')
+  const sectionsQuery = usePublicCmsSections();
+  const heroQuery = useCmsSection("hero");
 
-  const sectionMap = new Map((sectionsQuery.data ?? []).map((s) => [s.sectionKey, s]))
+  const sectionMap = new Map(
+    (sectionsQuery.data ?? []).map((s) => [s.sectionKey, s]),
+  );
 
-  const aboutUsSection = sectionMap.get('about_us')
-  const heroSection = heroQuery.data ?? sectionMap.get('home_hero')
+  const aboutUsSection = sectionMap.get("about_us");
+  const heroSection = heroQuery.data ?? sectionMap.get("home_hero");
 
-  const bannerTitle =
-    aboutUsSection?.content?.title?.trim() || 'About FESHIA'
+  const bannerTitle = aboutUsSection?.content?.title?.trim() || "About FESHIA";
   const bannerDescription =
     aboutUsSection?.content?.summary?.trim() ||
     heroSection?.content?.subheadline?.trim() ||
-    'Unifying global university discovery, AI-assisted research, and dedicated human admission advisory.'
+    "Unifying global institution discovery, AI-assisted research, and dedicated human admission advisory.";
 
   const blocks = SECTION_CONFIG.map((cfg) => {
-    const sec = sectionMap.get(cfg.key)
-    const title = sec?.content?.title?.trim() || sec?.title?.trim() || cfg.defaultTitle
+    const sec = sectionMap.get(cfg.key);
+    const title =
+      sec?.content?.title?.trim() || sec?.title?.trim() || cfg.defaultTitle;
     const body =
       sec?.content?.body?.trim() ||
       sec?.content?.[cfg.legacyKey]?.trim() ||
       aboutUsSection?.content?.[cfg.legacyKey]?.trim() ||
-      (cfg.key === 'our_mission' ? aboutUsSection?.content?.mission?.trim() : '') ||
-      ''
+      (cfg.key === "our_mission"
+        ? aboutUsSection?.content?.mission?.trim()
+        : "") ||
+      "";
     return {
       key: cfg.key,
       title,
       body,
       icon: cfg.icon,
-    }
-  })
+    };
+  });
 
-  const hasAnyContent = blocks.some((b) => Boolean(b.body))
-  const showError = !sectionsQuery.isLoading && !hasAnyContent && sectionsQuery.isError
+  const hasAnyContent = blocks.some((b) => Boolean(b.body));
+  const showError =
+    !sectionsQuery.isLoading && !hasAnyContent && sectionsQuery.isError;
 
   return (
     <>
@@ -87,16 +107,19 @@ function AboutPage() {
             title="Unable to load About Us content"
             error={sectionsQuery.error}
             onRetry={() => {
-              sectionsQuery.refetch()
-              heroQuery.refetch()
+              sectionsQuery.refetch();
+              heroQuery.refetch();
             }}
           />
         ) : (
           <div className="grid gap-6 md:grid-cols-2">
             {blocks.map((b) => {
-              const Icon = b.icon
+              const Icon = b.icon;
               return (
-                <Card key={b.key} className="transition-all hover:border-[#ED268F]/40">
+                <Card
+                  key={b.key}
+                  className="transition-all hover:border-[#ED268F]/40"
+                >
                   <CardHeader>
                     <CardTitle className="flex items-center gap-2">
                       <Icon className="h-5 w-5 text-accent" />
@@ -105,15 +128,15 @@ function AboutPage() {
                   </CardHeader>
                   <CardContent>
                     <p className="text-sm leading-relaxed text-muted-foreground">
-                      {b.body || 'Details coming soon.'}
+                      {b.body || "Details coming soon."}
                     </p>
                   </CardContent>
                 </Card>
-              )
+              );
             })}
           </div>
         )}
       </div>
     </>
-  )
+  );
 }

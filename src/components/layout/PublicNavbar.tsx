@@ -93,7 +93,7 @@ export function PublicNavbar() {
                   className="block rounded-lg px-3 py-2.5 text-sm hover:bg-secondary"
                 >
                   <p className="font-semibold text-foreground">
-                    University Directory
+                    Institution Directory
                   </p>
                   <p className="text-xs text-muted-foreground">
                     Search global cached institutions

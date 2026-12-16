@@ -1,4 +1,4 @@
-import { Link } from '@tanstack/react-router'
+import { Link } from "@tanstack/react-router";
 import {
   ArrowRight,
   BookOpenCheck,
@@ -6,52 +6,52 @@ import {
   Compass,
   ShieldCheck,
   UserCheck,
-} from 'lucide-react'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
-import { EmptyState } from '@/components/layout/EmptyState'
-import { ErrorState } from '@/components/layout/ErrorState'
+} from "lucide-react";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { EmptyState } from "@/components/layout/EmptyState";
+import { ErrorState } from "@/components/layout/ErrorState";
 import {
   useDestinations,
   useFeaturedUniversities,
   usePublicBlogs,
   usePublicEvents,
-} from '@/api/publicApi'
-import { stripRichText } from '@/lib/richText'
-import { formatDate } from '@/lib/utils'
-import { useUiStore } from '@/store/uiStore'
-import { UniversityCard } from './UniversityCard'
+} from "@/api/publicApi";
+import { stripRichText } from "@/lib/richText";
+import { formatDate } from "@/lib/utils";
+import { useUiStore } from "@/store/uiStore";
+import { UniversityCard } from "./UniversityCard";
 
 export function HowItWorksSection() {
-  const openEnquiryModal = useUiStore((s) => s.openEnquiryModal)
+  const openEnquiryModal = useUiStore((s) => s.openEnquiryModal);
 
   const steps = [
     {
-      step: '01',
-      title: 'Discover Universities & Courses',
-      desc: 'Browse cached records from Hipo, Univs, DEQAR & Edlink or ask our AI Deep Search.',
+      step: "01",
+      title: "Discover Universities & Courses",
+      desc: "Browse cached records from Hipo, Univs, DEQAR & Edlink or ask our AI Deep Search.",
       icon: Compass,
     },
     {
-      step: '02',
-      title: 'Submit an Enquiry Instantly',
-      desc: 'Click Know More on any university to attach your interest and receive a unique reference number.',
+      step: "02",
+      title: "Submit an Enquiry Instantly",
+      desc: "Click Know More on any institution to attach your interest and receive a unique reference number.",
       icon: BookOpenCheck,
     },
     {
-      step: '03',
-      title: 'Receive Advisor Invite Link',
-      desc: 'Your Customer Rep emails a personalized registration link that links your account to your enquiry.',
+      step: "03",
+      title: "Receive Advisor Invite Link",
+      desc: "Your Customer Rep emails a personalized registration link that links your account to your enquiry.",
       icon: UserCheck,
     },
     {
-      step: '04',
-      title: 'Track Progress & Admissions',
-      desc: 'Follow up in your Student Portal, book 1-on-1 consultations, and work with Application Officers.',
+      step: "04",
+      title: "Track Progress & Admissions",
+      desc: "Follow up in your Student Portal, book 1-on-1 consultations, and work with Application Officers.",
       icon: ShieldCheck,
     },
-  ]
+  ];
 
   return (
     <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
@@ -65,7 +65,7 @@ export function HowItWorksSection() {
         <Button
           variant="outline"
           className="w-fit rounded-full border-foreground/20 hover:border-[#ED268F] hover:bg-[#ED268F] hover:text-white"
-          onClick={() => openEnquiryModal({ source: 'TALK_TO_CONSULTANT' })}
+          onClick={() => openEnquiryModal({ source: "TALK_TO_CONSULTANT" })}
         >
           Book a Consultant
         </Button>
@@ -73,27 +73,34 @@ export function HowItWorksSection() {
 
       <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
         {steps.map((s) => {
-          const Icon = s.icon
+          const Icon = s.icon;
           return (
-            <Card key={s.step} className="group relative overflow-hidden transition-all hover:border-[#ED268F]/40 hover:shadow-md">
+            <Card
+              key={s.step}
+              className="group relative overflow-hidden transition-all hover:border-[#ED268F]/40 hover:shadow-md"
+            >
               <CardHeader>
                 <div className="mb-2 flex items-center justify-between">
                   <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-secondary text-accent transition-colors group-hover:bg-accent group-hover:text-white">
                     <Icon className="h-5 w-5" />
                   </div>
-                  <span className="text-2xl font-extrabold text-pink-100">{s.step}</span>
+                  <span className="text-2xl font-extrabold text-pink-100">
+                    {s.step}
+                  </span>
                 </div>
                 <CardTitle>{s.title}</CardTitle>
               </CardHeader>
               <CardContent>
-                <p className="text-sm text-muted-foreground leading-relaxed">{s.desc}</p>
+                <p className="text-sm text-muted-foreground leading-relaxed">
+                  {s.desc}
+                </p>
               </CardContent>
             </Card>
-          )
+          );
         })}
       </div>
     </section>
-  )
+  );
 }
 
 export function FeaturedUniversitiesSection() {
@@ -103,7 +110,7 @@ export function FeaturedUniversitiesSection() {
     isError,
     error,
     refetch,
-  } = useFeaturedUniversities(20)
+  } = useFeaturedUniversities(20);
 
   return (
     <section className="border-y border-border bg-white py-16">
@@ -157,7 +164,7 @@ export function FeaturedUniversitiesSection() {
         ) : universities.length === 0 ? (
           <EmptyState
             title="No featured universities available"
-            description="Browse the full university directory to search institutions worldwide."
+            description="Browse the full institution directory to search institutions worldwide."
           />
         ) : (
           <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
@@ -168,7 +175,7 @@ export function FeaturedUniversitiesSection() {
         )}
       </div>
     </section>
-  )
+  );
 }
 
 export function StudyDestinationsSection() {
@@ -178,7 +185,7 @@ export function StudyDestinationsSection() {
     isError,
     error,
     refetch,
-  } = useDestinations()
+  } = useDestinations();
 
   return (
     <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
@@ -254,15 +261,15 @@ export function StudyDestinationsSection() {
         </div>
       )}
     </section>
-  )
+  );
 }
 
 export function LatestUpdatesSection() {
-  const openEnquiryModal = useUiStore((s) => s.openEnquiryModal)
-  const blogsQuery = usePublicBlogs()
-  const eventsQuery = usePublicEvents()
-  const blogs = blogsQuery.data ?? []
-  const events = eventsQuery.data ?? []
+  const openEnquiryModal = useUiStore((s) => s.openEnquiryModal);
+  const blogsQuery = usePublicBlogs();
+  const eventsQuery = usePublicEvents();
+  const blogs = blogsQuery.data ?? [];
+  const events = eventsQuery.data ?? [];
 
   return (
     <section className="border-t border-border bg-white py-16">
@@ -270,8 +277,13 @@ export function LatestUpdatesSection() {
         <div className="grid gap-10 lg:grid-cols-2">
           <div>
             <div className="mb-5 flex items-center justify-between">
-              <h2 className="text-xl font-bold">Latest Articles & Student Stories</h2>
-              <Link to="/blogs" className="text-sm font-semibold text-accent hover:underline">
+              <h2 className="text-xl font-bold">
+                Latest Articles & Student Stories
+              </h2>
+              <Link
+                to="/blogs"
+                className="text-sm font-semibold text-accent hover:underline"
+              >
                 All Blogs →
               </Link>
             </div>
@@ -313,8 +325,12 @@ export function LatestUpdatesSection() {
                       <span>•</span>
                       <span>{formatDate(b.publishedAt)}</span>
                     </div>
-                    <h3 className="mt-2 font-semibold text-foreground">{b.title}</h3>
-                    <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">{b.excerpt}</p>
+                    <h3 className="mt-2 font-semibold text-foreground">
+                      {b.title}
+                    </h3>
+                    <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">
+                      {b.excerpt}
+                    </p>
                   </Link>
                 ))}
               </div>
@@ -324,7 +340,10 @@ export function LatestUpdatesSection() {
           <div>
             <div className="mb-5 flex items-center justify-between">
               <h2 className="text-xl font-bold">Upcoming Events & Webinars</h2>
-              <Link to="/events" className="text-sm font-semibold text-accent hover:underline">
+              <Link
+                to="/events"
+                className="text-sm font-semibold text-accent hover:underline"
+              >
                 All Events →
               </Link>
             </div>
@@ -365,7 +384,9 @@ export function LatestUpdatesSection() {
                       <Calendar className="h-3.5 w-3.5" />
                       <span>{formatDate(e.eventDate)}</span>
                     </div>
-                    <h3 className="mt-2 font-semibold text-foreground">{e.title}</h3>
+                    <h3 className="mt-2 font-semibold text-foreground">
+                      {e.title}
+                    </h3>
                     <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">
                       {stripRichText(e.description)}
                     </p>
@@ -384,14 +405,17 @@ export function LatestUpdatesSection() {
               Ready to Start Your International Admission Journey?
             </h2>
             <p className="mx-auto max-w-2xl text-sm text-zinc-300">
-              Speak with a FESHIA advisor today. Get personalized university shortlists, document checklists, and visa guidance.
+              Speak with a FESHIA advisor today. Get personalized institution
+              shortlists, document checklists, and visa guidance.
             </p>
             <div className="flex flex-wrap justify-center gap-3 pt-3">
               <Button
                 size="lg"
                 variant="accent"
                 className="rounded-full px-7"
-                onClick={() => openEnquiryModal({ source: 'TALK_TO_CONSULTANT' })}
+                onClick={() =>
+                  openEnquiryModal({ source: "TALK_TO_CONSULTANT" })
+                }
               >
                 Talk to a Consultant
               </Button>
@@ -408,5 +432,5 @@ export function LatestUpdatesSection() {
         </div>
       </div>
     </section>
-  )
+  );
 }

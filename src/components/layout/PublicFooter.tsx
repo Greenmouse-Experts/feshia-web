@@ -65,7 +65,7 @@ export function PublicFooter() {
                   to="/universities"
                   className="hover:text-[#ED268F] transition-colors"
                 >
-                  University Directory
+                  Institution Directory
                 </Link>
               </li>
               <li>

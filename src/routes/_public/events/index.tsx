@@ -1,61 +1,70 @@
-import { Link, createFileRoute, useNavigate } from '@tanstack/react-router'
-import { Calendar, ExternalLink, MapPin, Video } from 'lucide-react'
-import { z } from 'zod'
-import { usePublicEventsPage } from '@/api/publicApi'
-import { Pagination } from '@/components/data-display/Pagination'
-import { PublicPageBanner } from '@/components/layout/PublicPageBanner'
-import { PageLoader } from '@/components/layout/PageLoader'
-import { EmptyState } from '@/components/layout/EmptyState'
-import { ErrorState } from '@/components/layout/ErrorState'
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { Card, CardContent } from '@/components/ui/card'
-import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
-import { stripRichText } from '@/lib/richText'
-import { formatDateTime, toExternalUrl } from '@/lib/utils'
+import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
+import { Calendar, ExternalLink, MapPin, Video } from "lucide-react";
+import { z } from "zod";
+import { usePublicEventsPage } from "@/api/publicApi";
+import { Pagination } from "@/components/data-display/Pagination";
+import { PublicPageBanner } from "@/components/layout/PublicPageBanner";
+import { PageLoader } from "@/components/layout/PageLoader";
+import { EmptyState } from "@/components/layout/EmptyState";
+import { ErrorState } from "@/components/layout/ErrorState";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Card, CardContent } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { stripRichText } from "@/lib/richText";
+import { formatDateTime, toExternalUrl } from "@/lib/utils";
 
 const searchSchema = z.object({
-  timeframe: z.enum(['upcoming', 'past']).optional().catch('upcoming'),
+  timeframe: z.enum(["upcoming", "past"]).optional().catch("upcoming"),
   page: z.coerce.number().int().min(1).optional().catch(1),
-})
+});
 
-export const Route = createFileRoute('/_public/events/')({
+export const Route = createFileRoute("/_public/events/")({
   validateSearch: (search) => searchSchema.parse(search),
   component: EventsPage,
-})
+});
 
 function EventsPage() {
-  const { timeframe = 'upcoming', page = 1 } = Route.useSearch()
-  const navigate = useNavigate({ from: Route.fullPath })
+  const { timeframe = "upcoming", page = 1 } = Route.useSearch();
+  const navigate = useNavigate({ from: Route.fullPath });
   const { data, isLoading, isError, error, refetch } = usePublicEventsPage({
     timeframe,
     page,
     limit: 12,
-  })
+  });
 
-  if (isLoading) return <PageLoader label="Loading events..." />
+  if (isLoading) return <PageLoader label="Loading events..." />;
 
-  const events = data?.items ?? []
+  const events = data?.items ?? [];
 
   const renderList = (emptyMsg: string) => {
     if (events.length === 0) {
-      return <EmptyState title="No events" description={emptyMsg} />
+      return <EmptyState title="No events" description={emptyMsg} />;
     }
     return (
       <div className="space-y-6">
         <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
           {events.map((evt) => {
-            const eventLink = toExternalUrl(evt.locationOrLink)
+            const eventLink = toExternalUrl(evt.locationOrLink);
             return (
-              <Card key={evt.id} className="overflow-hidden flex flex-col justify-between">
+              <Card
+                key={evt.id}
+                className="overflow-hidden flex flex-col justify-between"
+              >
                 <div>
                   <div className="aspect-[16/9] bg-slate-200 overflow-hidden">
-                    <img src={evt.imageUrl} alt={evt.title} className="h-full w-full object-cover" />
+                    <img
+                      src={evt.imageUrl}
+                      alt={evt.title}
+                      className="h-full w-full object-cover"
+                    />
                   </div>
                   <CardContent className="p-5 space-y-2.5">
                     <div className="flex items-center justify-between gap-2">
-                      <Badge variant={evt.isVirtual ? 'info' : 'secondary'}>
-                        {evt.isVirtual ? 'Virtual Webinar' : 'In-Person / Hybrid'}
+                      <Badge variant={evt.isVirtual ? "info" : "secondary"}>
+                        {evt.isVirtual
+                          ? "Virtual Webinar"
+                          : "In-Person / Hybrid"}
                       </Badge>
                     </div>
                     <h3 className="font-bold text-foreground">{evt.title}</h3>
@@ -80,7 +89,9 @@ function EventsPage() {
                             rel="noopener noreferrer"
                             className="inline-flex min-w-0 items-center gap-1 font-medium text-accent underline underline-offset-2 hover:opacity-85"
                           >
-                            <span className="truncate">{evt.locationOrLink}</span>
+                            <span className="truncate">
+                              {evt.locationOrLink}
+                            </span>
                             <ExternalLink className="h-3 w-3 shrink-0" />
                           </a>
                         ) : (
@@ -91,27 +102,32 @@ function EventsPage() {
                   </CardContent>
                 </div>
                 <div className="px-5 pb-5">
-                  <Button asChild variant="outline" size="sm" className="w-full">
+                  <Button
+                    asChild
+                    variant="outline"
+                    size="sm"
+                    className="w-full"
+                  >
                     <Link to="/events/$id" params={{ id: evt.id }}>
                       View Event Details
                     </Link>
                   </Button>
                 </div>
               </Card>
-            )
+            );
           })}
         </div>
         <Pagination meta={data?.meta} />
       </div>
-    )
-  }
+    );
+  };
 
   return (
     <>
       <PublicPageBanner
         eyebrow="Live Sessions & Fairs"
         title="Events & Admission Fairs"
-        description="Join upcoming FESHIA webinars, university clinics, and pre-departure briefings."
+        description="Join upcoming FESHIA webinars, institution clinics, and pre-departure briefings."
         breadcrumbLabel="Events"
       />
       <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
@@ -127,7 +143,7 @@ function EventsPage() {
             onValueChange={(next) =>
               navigate({
                 search: {
-                  timeframe: next as 'upcoming' | 'past',
+                  timeframe: next as "upcoming" | "past",
                   page: 1,
                 },
               })
@@ -138,14 +154,14 @@ function EventsPage() {
               <TabsTrigger value="past">Past</TabsTrigger>
             </TabsList>
             <TabsContent value="upcoming">
-              {renderList('Check back soon for upcoming webinars and fairs.')}
+              {renderList("Check back soon for upcoming webinars and fairs.")}
             </TabsContent>
             <TabsContent value="past">
-              {renderList('No past events recorded yet.')}
+              {renderList("No past events recorded yet.")}
             </TabsContent>
           </Tabs>
         )}
       </div>
     </>
-  )
+  );
 }
