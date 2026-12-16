@@ -48,7 +48,7 @@ function UniversitiesPage() {
       <PublicPageBanner
         eyebrow="Global Institution Directory"
         title="Institution Directory"
-        description="Explore verified universities, available study programmes, scholarships, and admission details worldwide."
+        description="Explore verified institutons, available study programmes, scholarships, and admission details worldwide."
         breadcrumbLabel="Universities"
       />
       <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8 space-y-6">
