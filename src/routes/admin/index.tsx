@@ -1,4 +1,4 @@
-import { Link, createFileRoute } from '@tanstack/react-router'
+import { Link, createFileRoute } from "@tanstack/react-router";
 import {
   ArrowRightLeft,
   CheckCircle2,
@@ -7,31 +7,37 @@ import {
   Send,
   UserCheck,
   Users,
-} from 'lucide-react'
-import { useAdminReports } from '@/api/adminApi'
-import { PageHeader } from '@/components/layout/PageHeader'
-import { PageLoader } from '@/components/layout/PageLoader'
-import { ErrorState } from '@/components/layout/ErrorState'
-import { StatCard } from '@/components/data-display/StatCard'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { Button } from '@/components/ui/button'
-import { Badge } from '@/components/ui/badge'
-import { formatDateTime } from '@/lib/utils'
+} from "lucide-react";
+import { useAdminReports } from "@/api/adminApi";
+import { PageHeader } from "@/components/layout/PageHeader";
+import { PageLoader } from "@/components/layout/PageLoader";
+import { ErrorState } from "@/components/layout/ErrorState";
+import { StatCard } from "@/components/data-display/StatCard";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { formatDateTime } from "@/lib/utils";
 
-export const Route = createFileRoute('/admin/')({
+export const Route = createFileRoute("/admin/")({
   component: AdminOverviewPage,
-})
+});
 
 function AdminOverviewPage() {
-  const { data: reports, isLoading, isError, error, refetch } = useAdminReports()
+  const {
+    data: reports,
+    isLoading,
+    isError,
+    error,
+    refetch,
+  } = useAdminReports();
 
-  if (isLoading) return <PageLoader label="Loading platform analytics..." />
+  if (isLoading) return <PageLoader label="Loading platform analytics..." />;
   if (isError || !reports) {
     return (
       <div className="space-y-6">
         <PageHeader
           title="Platform Analytics & Executive Overview"
-          description="Live conversion funnel, invitation tracking, applications, and university cache status."
+          description="Live conversion funnel, invitation tracking, applications, and institution cache status."
         />
         <ErrorState
           title="Failed to load platform analytics"
@@ -39,18 +45,18 @@ function AdminOverviewPage() {
           onRetry={() => refetch()}
         />
       </div>
-    )
+    );
   }
 
-  const statusEntries = Object.entries(reports.byStatus)
-  const sourceEntries = Object.entries(reports.bySource)
-  const stageEntries = Object.entries(reports.applicationsByStage)
+  const statusEntries = Object.entries(reports.byStatus);
+  const sourceEntries = Object.entries(reports.bySource);
+  const stageEntries = Object.entries(reports.applicationsByStage);
 
   return (
     <div className="space-y-6">
       <PageHeader
         title="Platform Analytics & Executive Overview"
-        description="Live conversion funnel, invitation tracking, applications, and university cache status."
+        description="Live conversion funnel, invitation tracking, applications, and institution cache status."
         actions={
           <div className="flex flex-wrap gap-2">
             <Button asChild size="sm" variant="outline">
@@ -67,9 +73,21 @@ function AdminOverviewPage() {
       />
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
-        <StatCard label="Total Enquiries" value={reports.totalEnquiries} icon={Users} />
-        <StatCard label="Invitations Sent" value={reports.invitationsSent} icon={Send} />
-        <StatCard label="Invitations Used" value={reports.invitationsUsed} icon={MailCheck} />
+        <StatCard
+          label="Total Enquiries"
+          value={reports.totalEnquiries}
+          icon={Users}
+        />
+        <StatCard
+          label="Invitations Sent"
+          value={reports.invitationsSent}
+          icon={Send}
+        />
+        <StatCard
+          label="Invitations Used"
+          value={reports.invitationsUsed}
+          icon={MailCheck}
+        />
         <StatCard
           label="Students Linked"
           value={reports.registeredStudentsLinked}
@@ -92,13 +110,17 @@ function AdminOverviewPage() {
           </CardHeader>
           <CardContent className="space-y-3">
             {statusEntries.length === 0 ? (
-              <p className="text-sm text-muted-foreground">No lead records recorded yet.</p>
+              <p className="text-sm text-muted-foreground">
+                No lead records recorded yet.
+              </p>
             ) : (
               statusEntries.map(([status, count]) => (
                 <div key={status} className="space-y-1">
                   <div className="flex justify-between text-sm">
                     <span className="font-medium">{status}</span>
-                    <span className="tabular-nums text-muted-foreground">{count}</span>
+                    <span className="tabular-nums text-muted-foreground">
+                      {count}
+                    </span>
                   </div>
                   <div className="h-2 w-full rounded-full bg-secondary overflow-hidden">
                     <div
@@ -120,7 +142,9 @@ function AdminOverviewPage() {
           </CardHeader>
           <CardContent className="space-y-3">
             {sourceEntries.length === 0 ? (
-              <p className="text-sm text-muted-foreground">No source data recorded yet.</p>
+              <p className="text-sm text-muted-foreground">
+                No source data recorded yet.
+              </p>
             ) : (
               sourceEntries.map(([source, count]) => (
                 <div
@@ -128,7 +152,9 @@ function AdminOverviewPage() {
                   className="flex items-center justify-between rounded-lg border border-border p-3"
                 >
                   <Badge variant="outline">{source}</Badge>
-                  <span className="text-sm font-semibold tabular-nums">{count}</span>
+                  <span className="text-sm font-semibold tabular-nums">
+                    {count}
+                  </span>
                 </div>
               ))
             )}
@@ -137,11 +163,15 @@ function AdminOverviewPage() {
 
         <Card>
           <CardHeader>
-            <CardTitle>Applications by Processing Stage ({reports.applicationsTotal})</CardTitle>
+            <CardTitle>
+              Applications by Processing Stage ({reports.applicationsTotal})
+            </CardTitle>
           </CardHeader>
           <CardContent className="space-y-3">
             {stageEntries.length === 0 ? (
-              <p className="text-sm text-muted-foreground">No active application stages recorded yet.</p>
+              <p className="text-sm text-muted-foreground">
+                No active application stages recorded yet.
+              </p>
             ) : (
               stageEntries.map(([stage, count]) => (
                 <div
@@ -149,7 +179,9 @@ function AdminOverviewPage() {
                   className="flex items-center justify-between rounded-lg border border-border p-3"
                 >
                   <Badge variant="outline">{stage}</Badge>
-                  <span className="text-sm font-semibold tabular-nums">{count}</span>
+                  <span className="text-sm font-semibold tabular-nums">
+                    {count}
+                  </span>
                 </div>
               ))
             )}
@@ -169,17 +201,21 @@ function AdminOverviewPage() {
           <CardContent className="space-y-2 text-sm">
             <div className="flex items-center justify-between rounded-lg border border-border p-3">
               <span className="text-muted-foreground">Cached Universities</span>
-              <span className="font-semibold tabular-nums">{reports.cachedUniversities}</span>
+              <span className="font-semibold tabular-nums">
+                {reports.cachedUniversities}
+              </span>
             </div>
             <div className="flex items-center justify-between rounded-lg border border-border p-3">
               <span className="text-muted-foreground">Last Sync Timestamp</span>
               <span className="text-xs font-medium">
-                {reports.lastSyncedAt ? formatDateTime(reports.lastSyncedAt) : 'Not yet synced'}
+                {reports.lastSyncedAt
+                  ? formatDateTime(reports.lastSyncedAt)
+                  : "Not yet synced"}
               </span>
             </div>
           </CardContent>
         </Card>
       </div>
     </div>
-  )
+  );
 }

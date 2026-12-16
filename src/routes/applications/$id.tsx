@@ -1,82 +1,90 @@
-import { useEffect, useMemo, useState } from 'react'
-import { Link, createFileRoute } from '@tanstack/react-router'
-import { ArrowLeft } from 'lucide-react'
-import { toast } from 'sonner'
+import { useEffect, useMemo, useState } from "react";
+import { Link, createFileRoute } from "@tanstack/react-router";
+import { ArrowLeft } from "lucide-react";
+import { toast } from "sonner";
 import {
   useAddApplicationActivity,
   useApplicationDetail,
   useUpdateApplicationStatus,
-} from '@/api/applicationsApi'
-import { extract_message } from '@/api/client'
-import type { ActivityType, ApplicationProcessingStatus } from '@/api/types'
-import { useAuth } from '@/store/authStore'
-import { PageLoader } from '@/components/layout/PageLoader'
-import { ErrorState } from '@/components/layout/ErrorState'
-import { StatusBadge } from '@/components/data-display/StatusBadge'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { Button } from '@/components/ui/button'
-import { Textarea } from '@/components/ui/textarea'
+} from "@/api/applicationsApi";
+import { extract_message } from "@/api/client";
+import type { ActivityType, ApplicationProcessingStatus } from "@/api/types";
+import { useAuth } from "@/store/authStore";
+import { PageLoader } from "@/components/layout/PageLoader";
+import { ErrorState } from "@/components/layout/ErrorState";
+import { StatusBadge } from "@/components/data-display/StatusBadge";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
 import {
   EnquiryChatThread,
   buildThreadEntries,
   type ChatMessageInput,
-} from '@/components/shared/EnquiryChatThread'
+} from "@/components/shared/EnquiryChatThread";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from '@/components/ui/select'
-import { FormField } from '@/components/forms/FormField'
-import { formatDateTime } from '@/lib/utils'
+} from "@/components/ui/select";
+import { FormField } from "@/components/forms/FormField";
+import { formatDateTime } from "@/lib/utils";
 
-export const Route = createFileRoute('/applications/$id')({
+export const Route = createFileRoute("/applications/$id")({
   component: ApplicationDetailPage,
-})
+});
 
 const PROCESSING_STAGES: ApplicationProcessingStatus[] = [
-  'Handover Accepted',
-  'Initial Consultation',
-  'Documents Requested',
-  'Documents Received',
-  'Application Preparation',
-  'Application Submitted',
-  'Awaiting University Decision',
-  'Offer Received',
-  'Additional Requirements Pending',
-  'Visa Guidance',
-  'Admission Completed',
-  'Not Proceeding',
-  'Closed',
-]
+  "Handover Accepted",
+  "Initial Consultation",
+  "Documents Requested",
+  "Documents Received",
+  "Application Preparation",
+  "Application Submitted",
+  "Awaiting University Decision",
+  "Offer Received",
+  "Additional Requirements Pending",
+  "Visa Guidance",
+  "Admission Completed",
+  "Not Proceeding",
+  "Closed",
+];
 
 function ApplicationDetailPage() {
-  const { id } = Route.useParams()
-  const { user } = useAuth()
-  const { data, isLoading, isError, error, refetch } = useApplicationDetail(id)
-  const updateMutation = useUpdateApplicationStatus(id)
+  const { id } = Route.useParams();
+  const { user } = useAuth();
+  const { data, isLoading, isError, error, refetch } = useApplicationDetail(id);
+  const updateMutation = useUpdateApplicationStatus(id);
 
-  const [status, setStatus] = useState<ApplicationProcessingStatus>('Handover Accepted')
-  const [internalNotes, setInternalNotes] = useState('')
-  const [studentVisibleNote, setStudentVisibleNote] = useState('')
-  const [commType, setCommType] = useState<ActivityType>('EMAIL')
+  const [status, setStatus] =
+    useState<ApplicationProcessingStatus>("Handover Accepted");
+  const [internalNotes, setInternalNotes] = useState("");
+  const [studentVisibleNote, setStudentVisibleNote] = useState("");
+  const [commType, setCommType] = useState<ActivityType>("EMAIL");
 
   useEffect(() => {
     if (data?.application) {
-      setStatus(data.application.processingStatus)
-      setInternalNotes(data.application.internalNotes)
+      setStatus(data.application.processingStatus);
+      setInternalNotes(data.application.internalNotes);
     }
-  }, [data])
+  }, [data]);
 
-  const addActivityMutation = useAddApplicationActivity(id, data?.enquiry.id ?? '')
+  const addActivityMutation = useAddApplicationActivity(
+    id,
+    data?.enquiry.id ?? "",
+  );
 
   const threadEntries = useMemo(() => {
-    if (!data) return []
-    return buildThreadEntries(data.enquiry.message, data.enquiry.createdAt, data.activities)
-  }, [data])
+    if (!data) return [];
+    return buildThreadEntries(
+      data.enquiry.message,
+      data.enquiry.createdAt,
+      data.activities,
+    );
+  }, [data]);
 
-  if (isLoading) return <PageLoader label="Loading application record..." />
+  if (isLoading) return <PageLoader label="Loading application record..." />;
   if (isError || !data) {
     return (
       <ErrorState
@@ -86,44 +94,47 @@ function ApplicationDetailPage() {
         backTo="/applications"
         backLabel="Back to Applications"
       />
-    )
+    );
   }
 
-  const { application, enquiry, transfer } = data
+  const { application, enquiry, transfer } = data;
 
   const handleSaveStatus = async (e: React.FormEvent) => {
-    e.preventDefault()
+    e.preventDefault();
     try {
       await updateMutation.mutateAsync({
         processingStatus: status,
         internalNotes,
         studentVisibleNote,
-        adminId: user?.id ?? 'usr-app-1',
-        adminName: user?.name ?? 'Application Admin',
-      })
-      setStudentVisibleNote('')
-      toast.success('Internal processing status updated')
+        adminId: user?.id ?? "usr-app-1",
+        adminName: user?.name ?? "Application Admin",
+      });
+      setStudentVisibleNote("");
+      toast.success("Internal processing status updated");
     } catch (err) {
-      toast.error(extract_message(err, 'Failed to update status'))
+      toast.error(extract_message(err, "Failed to update status"));
     }
-  }
+  };
 
-  const handleSendChatMessage = async ({ message, attachments }: ChatMessageInput) => {
+  const handleSendChatMessage = async ({
+    message,
+    attachments,
+  }: ChatMessageInput) => {
     try {
       await addActivityMutation.mutateAsync({
         type: commType,
-        notes: message || 'Shared document attachment(s).',
+        notes: message || "Shared document attachment(s).",
         isInternal: false,
         attachments: attachments.length > 0 ? attachments : undefined,
-        adminId: user?.id ?? 'usr-app-1',
-        adminName: user?.name ?? 'Application Admin',
-      })
-      toast.success('Communication logged')
+        adminId: user?.id ?? "usr-app-1",
+        adminName: user?.name ?? "Application Admin",
+      });
+      toast.success("Communication logged");
     } catch (err) {
-      toast.error(extract_message(err, 'Failed to log communication'))
-      throw err
+      toast.error(extract_message(err, "Failed to log communication"));
+      throw err;
     }
-  }
+  };
 
   return (
     <div className="space-y-6">
@@ -142,7 +153,8 @@ function ApplicationDetailPage() {
           </p>
           <h1 className="text-2xl font-bold">{enquiry.fullName}</h1>
           <p className="text-sm text-muted-foreground">
-            {enquiry.universityName ?? enquiry.destinationCountry} — {enquiry.programmeInterest}
+            {enquiry.universityName ?? enquiry.destinationCountry} —{" "}
+            {enquiry.programmeInterest}
           </p>
         </div>
         <StatusBadge status={application.processingStatus} />
@@ -158,7 +170,9 @@ function ApplicationDetailPage() {
               <FormField label="Processing Stage (13 Stages)" required>
                 <Select
                   value={status}
-                  onValueChange={(v) => setStatus(v as ApplicationProcessingStatus)}
+                  onValueChange={(v) =>
+                    setStatus(v as ApplicationProcessingStatus)
+                  }
                 >
                   <SelectTrigger>
                     <SelectValue />
@@ -196,8 +210,13 @@ function ApplicationDetailPage() {
                 />
               </FormField>
 
-              <Button type="submit" variant="accent" className="w-full" disabled={updateMutation.isPending}>
-                {updateMutation.isPending ? 'Saving...' : 'Save Progress'}
+              <Button
+                type="submit"
+                variant="accent"
+                className="w-full"
+                disabled={updateMutation.isPending}
+              >
+                {updateMutation.isPending ? "Saving..." : "Save Progress"}
               </Button>
             </form>
 
@@ -221,9 +240,9 @@ function ApplicationDetailPage() {
             enquiry.intake,
           ]
             .filter(Boolean)
-            .join(' • ')}
+            .join(" • ")}
           meta={enquiry.referenceNumber}
-          counterpartName={user?.name ?? 'Application Admin'}
+          counterpartName={user?.name ?? "Application Admin"}
           ownLabel={enquiry.fullName}
           isSending={addActivityMutation.isPending}
           onSendMessage={handleSendChatMessage}
@@ -253,5 +272,5 @@ function ApplicationDetailPage() {
         />
       </div>
     </div>
-  )
+  );
 }

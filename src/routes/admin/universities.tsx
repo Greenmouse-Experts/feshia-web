@@ -1,33 +1,33 @@
-import { useEffect, useMemo, useState } from 'react'
-import { createFileRoute, useNavigate } from '@tanstack/react-router'
-import { ExternalLink, Globe, Loader2, Search, Star } from 'lucide-react'
-import { toast } from 'sonner'
-import { z } from 'zod'
+import { useEffect, useMemo, useState } from "react";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { ExternalLink, Globe, Loader2, Search, Star } from "lucide-react";
+import { toast } from "sonner";
+import { z } from "zod";
 import {
   useAdminCountries,
   useAdminUniversities,
   useToggleUniversityFeatured,
-} from '@/api/adminApi'
-import { extract_message } from '@/api/client'
-import type { University } from '@/api/types'
-import { Pagination } from '@/components/data-display/Pagination'
-import { EmptyState } from '@/components/layout/EmptyState'
-import { ErrorState } from '@/components/layout/ErrorState'
-import { PageHeader } from '@/components/layout/PageHeader'
-import { PageLoader } from '@/components/layout/PageLoader'
-import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
-import { Card } from '@/components/ui/card'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
+} from "@/api/adminApi";
+import { extract_message } from "@/api/client";
+import type { University } from "@/api/types";
+import { Pagination } from "@/components/data-display/Pagination";
+import { EmptyState } from "@/components/layout/EmptyState";
+import { ErrorState } from "@/components/layout/ErrorState";
+import { PageHeader } from "@/components/layout/PageHeader";
+import { PageLoader } from "@/components/layout/PageLoader";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from '@/components/ui/select'
-import { Switch } from '@/components/ui/switch'
+} from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
 import {
   Table,
   TableBody,
@@ -35,49 +35,51 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from '@/components/ui/table'
-import { cn } from '@/lib/utils'
+} from "@/components/ui/table";
+import { cn } from "@/lib/utils";
 
 const searchSchema = z.object({
   search: z.string().optional(),
   country: z.string().optional(),
-  featured: z.enum(['ALL', 'FEATURED']).optional().catch('ALL'),
+  featured: z.enum(["ALL", "FEATURED"]).optional().catch("ALL"),
   page: z.coerce.number().int().min(1).optional().catch(1),
-})
+});
 
-export const Route = createFileRoute('/admin/universities')({
+export const Route = createFileRoute("/admin/universities")({
   validateSearch: (search) => searchSchema.parse(search),
   component: AdminUniversitiesPage,
-})
+});
 
 const FALLBACK_COUNTRIES = [
-  'United Kingdom',
-  'United States of America',
-  'Canada',
-  'Germany',
-  'China',
-  'Russia',
-]
+  "United Kingdom",
+  "United States of America",
+  "Canada",
+  "Germany",
+  "China",
+  "Russia",
+];
 
 function AdminUniversitiesPage() {
   const {
-    search = '',
-    country = 'ALL',
-    featured = 'ALL',
+    search = "",
+    country = "ALL",
+    featured = "ALL",
     page = 1,
-  } = Route.useSearch()
-  const navigate = useNavigate({ from: Route.fullPath })
+  } = Route.useSearch();
+  const navigate = useNavigate({ from: Route.fullPath });
 
-  const [searchInput, setSearchInput] = useState(search)
-  const [pendingUniversityId, setPendingUniversityId] = useState<string | null>(null)
-
-  useEffect(() => {
-    setSearchInput(search)
-  }, [search])
+  const [searchInput, setSearchInput] = useState(search);
+  const [pendingUniversityId, setPendingUniversityId] = useState<string | null>(
+    null,
+  );
 
   useEffect(() => {
-    const trimmed = searchInput.trim()
-    if (trimmed === search.trim()) return
+    setSearchInput(search);
+  }, [search]);
+
+  useEffect(() => {
+    const trimmed = searchInput.trim();
+    if (trimmed === search.trim()) return;
 
     const timer = window.setTimeout(() => {
       void navigate({
@@ -87,83 +89,86 @@ function AdminUniversitiesPage() {
           page: 1,
         }),
         replace: true,
-      })
-    }, 250)
+      });
+    }, 250);
 
-    return () => window.clearTimeout(timer)
-  }, [searchInput, search, navigate])
+    return () => window.clearTimeout(timer);
+  }, [searchInput, search, navigate]);
 
-  const featuredOnly = featured === 'FEATURED'
+  const featuredOnly = featured === "FEATURED";
   const universitiesQuery = useAdminUniversities({
     search,
     country,
     featured: featuredOnly,
     page,
     limit: 20,
-  })
-  const countriesQuery = useAdminCountries()
-  const toggleFeaturedMutation = useToggleUniversityFeatured()
+  });
+  const countriesQuery = useAdminCountries();
+  const toggleFeaturedMutation = useToggleUniversityFeatured();
 
   const countryOptions = useMemo(() => {
     const base =
       countriesQuery.data && countriesQuery.data.length > 0
         ? countriesQuery.data
-        : FALLBACK_COUNTRIES
-    const set = new Set(base)
-    if (country && country !== 'ALL') {
-      set.add(country)
+        : FALLBACK_COUNTRIES;
+    const set = new Set(base);
+    if (country && country !== "ALL") {
+      set.add(country);
     }
-    return ['ALL', ...Array.from(set).sort((a, b) => a.localeCompare(b))]
-  }, [countriesQuery.data, country])
+    return ["ALL", ...Array.from(set).sort((a, b) => a.localeCompare(b))];
+  }, [countriesQuery.data, country]);
 
-  const hasActiveFilters = Boolean(search.trim()) || country !== 'ALL' || featuredOnly
+  const hasActiveFilters =
+    Boolean(search.trim()) || country !== "ALL" || featuredOnly;
 
   const resetFilters = () => {
-    setSearchInput('')
+    setSearchInput("");
     void navigate({
       search: {
         page: 1,
       },
-    })
-  }
+    });
+  };
 
   const handleToggleFeatured = async (uni: University) => {
-    const nextFeatured = !uni.isFeatured
-    setPendingUniversityId(uni.id)
+    const nextFeatured = !uni.isFeatured;
+    setPendingUniversityId(uni.id);
     try {
       await toggleFeaturedMutation.mutateAsync({
         universityId: uni.id,
         isFeatured: nextFeatured,
-      })
+      });
       toast.success(
         nextFeatured
           ? `${uni.name} marked as Featured.`
           : `${uni.name} removed from Featured.`,
-      )
+      );
     } catch (err) {
-      toast.error(extract_message(err, 'Failed to update university featured status'))
+      toast.error(
+        extract_message(err, "Failed to update institution featured status"),
+      );
     } finally {
-      setPendingUniversityId((curr) => (curr === uni.id ? null : curr))
+      setPendingUniversityId((curr) => (curr === uni.id ? null : curr));
     }
-  }
+  };
 
-  const universities = universitiesQuery.data?.items ?? []
+  const universities = universitiesQuery.data?.items ?? [];
   const meta = universitiesQuery.data?.meta ?? {
     total: 0,
     page: 1,
     limit: 20,
     totalPages: 1,
-  }
+  };
 
   return (
     <div className="space-y-6">
       <PageHeader
         title="Universities & Featured Directory"
-        description="Curate which cached universities are highlighted as Featured on the public homepage."
+        description="Curate which cached institution are highlighted as Featured on the public homepage."
         actions={
           universitiesQuery.data ? (
             <Badge variant="outline" className="px-3 py-1 text-xs">
-              {meta.total} {meta.total === 1 ? 'university' : 'universities'}
+              {meta.total} {meta.total === 1 ? "institution" : "institution"}
             </Badge>
           ) : undefined
         }
@@ -175,7 +180,7 @@ function AdminUniversitiesPage() {
           <Input
             value={searchInput}
             onChange={(e) => setSearchInput(e.target.value)}
-            placeholder="Search universities by name, domain, or city..."
+            placeholder="Search institution by name, domain, or city..."
             className="pl-9"
           />
         </div>
@@ -186,10 +191,10 @@ function AdminUniversitiesPage() {
               void navigate({
                 search: (prev) => ({
                   ...prev,
-                  country: value === 'ALL' ? undefined : value,
+                  country: value === "ALL" ? undefined : value,
                   page: 1,
                 }),
-              })
+              });
             }}
           >
             <SelectTrigger>
@@ -198,7 +203,7 @@ function AdminUniversitiesPage() {
             <SelectContent>
               {countryOptions.map((c) => (
                 <SelectItem key={c} value={c}>
-                  {c === 'ALL' ? 'All Countries' : c}
+                  {c === "ALL" ? "All Countries" : c}
                 </SelectItem>
               ))}
             </SelectContent>
@@ -218,10 +223,10 @@ function AdminUniversitiesPage() {
               void navigate({
                 search: (prev) => ({
                   ...prev,
-                  featured: checked ? 'FEATURED' : undefined,
+                  featured: checked ? "FEATURED" : undefined,
                   page: 1,
                 }),
-              })
+              });
             }}
           />
         </div>
@@ -233,20 +238,20 @@ function AdminUniversitiesPage() {
       </div>
 
       {universitiesQuery.isLoading ? (
-        <PageLoader label="Loading universities..." />
+        <PageLoader label="Loading institution..." />
       ) : universitiesQuery.isError ? (
         <ErrorState
-          title="Failed to load universities"
+          title="Failed to load institution"
           error={universitiesQuery.error}
           onRetry={() => universitiesQuery.refetch()}
         />
       ) : universities.length === 0 ? (
         <EmptyState
-          title="No matching universities found"
+          title="No matching institution found"
           description={
             hasActiveFilters
-              ? 'Try adjusting your search query, country filter, or featured toggle.'
-              : 'No cached universities are available yet. Run University Sync in Settings & API Sync.'
+              ? "Try adjusting your search query, country filter, or featured toggle."
+              : "No cached institution are available yet. Run University Sync in Settings & API Sync."
           }
           action={
             hasActiveFilters ? (
@@ -271,7 +276,7 @@ function AdminUniversitiesPage() {
             </TableHeader>
             <TableBody>
               {universities.map((uni) => {
-                const isRowPending = pendingUniversityId === uni.id
+                const isRowPending = pendingUniversityId === uni.id;
                 return (
                   <TableRow key={uni.id}>
                     <TableCell>
@@ -327,22 +332,22 @@ function AdminUniversitiesPage() {
                     </TableCell>
                     <TableCell>
                       <Badge
-                        variant={uni.isFeatured ? 'warning' : 'secondary'}
+                        variant={uni.isFeatured ? "warning" : "secondary"}
                         className="gap-1"
                       >
                         <Star
                           className={cn(
-                            'h-3 w-3',
-                            uni.isFeatured && 'fill-current',
+                            "h-3 w-3",
+                            uni.isFeatured && "fill-current",
                           )}
                         />
-                        {uni.isFeatured ? 'Featured' : 'Standard'}
+                        {uni.isFeatured ? "Featured" : "Standard"}
                       </Badge>
                     </TableCell>
                     <TableCell className="text-right">
                       <Button
                         size="sm"
-                        variant={uni.isFeatured ? 'outline' : 'accent'}
+                        variant={uni.isFeatured ? "outline" : "accent"}
                         disabled={isRowPending}
                         onClick={() => handleToggleFeatured(uni)}
                       >
@@ -351,16 +356,16 @@ function AdminUniversitiesPage() {
                         ) : (
                           <Star
                             className={cn(
-                              'h-3.5 w-3.5',
-                              !uni.isFeatured && 'fill-current',
+                              "h-3.5 w-3.5",
+                              !uni.isFeatured && "fill-current",
                             )}
                           />
                         )}
-                        {uni.isFeatured ? 'Unfeature' : 'Feature'}
+                        {uni.isFeatured ? "Unfeature" : "Feature"}
                       </Button>
                     </TableCell>
                   </TableRow>
-                )
+                );
               })}
             </TableBody>
           </Table>
@@ -368,5 +373,5 @@ function AdminUniversitiesPage() {
         </Card>
       )}
     </div>
-  )
+  );
 }

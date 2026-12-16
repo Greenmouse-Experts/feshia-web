@@ -1,9 +1,9 @@
-import { Link } from '@tanstack/react-router'
-import type { ApplicationRecord, Enquiry } from '@/api/types'
-import { EmptyState } from '@/components/layout/EmptyState'
-import { StatusBadge } from '@/components/data-display/StatusBadge'
-import { Card } from '@/components/ui/card'
-import { Button } from '@/components/ui/button'
+import { Link } from "@tanstack/react-router";
+import type { ApplicationRecord, Enquiry } from "@/api/types";
+import { EmptyState } from "@/components/layout/EmptyState";
+import { StatusBadge } from "@/components/data-display/StatusBadge";
+import { Card } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
 import {
   Table,
   TableBody,
@@ -11,11 +11,11 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from '@/components/ui/table'
-import { formatDate } from '@/lib/utils'
+} from "@/components/ui/table";
+import { formatDate } from "@/lib/utils";
 
 interface ApplicationTableProps {
-  records: { application: ApplicationRecord; enquiry: Enquiry }[]
+  records: { application: ApplicationRecord; enquiry: Enquiry }[];
 }
 
 export function ApplicationTable({ records }: ApplicationTableProps) {
@@ -25,7 +25,7 @@ export function ApplicationTable({ records }: ApplicationTableProps) {
         title="No active application records"
         description="Accept a pending prospect handover above to begin managing external application stages."
       />
-    )
+    );
   }
 
   return (
@@ -35,7 +35,7 @@ export function ApplicationTable({ records }: ApplicationTableProps) {
           <TableRow>
             <TableHead>Reference</TableHead>
             <TableHead>Student</TableHead>
-            <TableHead>University & Programme</TableHead>
+            <TableHead>institution & Programme</TableHead>
             <TableHead>Owner Officer</TableHead>
             <TableHead>Processing Stage</TableHead>
             <TableHead>Updated</TableHead>
@@ -53,10 +53,16 @@ export function ApplicationTable({ records }: ApplicationTableProps) {
                 <p className="text-xs text-muted-foreground">{enquiry.email}</p>
               </TableCell>
               <TableCell>
-                <p className="text-sm">{enquiry.universityName ?? enquiry.destinationCountry}</p>
-                <p className="text-xs text-muted-foreground">{enquiry.programmeInterest}</p>
+                <p className="text-sm">
+                  {enquiry.universityName ?? enquiry.destinationCountry}
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  {enquiry.programmeInterest}
+                </p>
               </TableCell>
-              <TableCell className="text-sm">{application.ownerAdminName}</TableCell>
+              <TableCell className="text-sm">
+                {application.ownerAdminName}
+              </TableCell>
               <TableCell>
                 <StatusBadge status={application.processingStatus} />
               </TableCell>
@@ -75,5 +81,5 @@ export function ApplicationTable({ records }: ApplicationTableProps) {
         </TableBody>
       </Table>
     </Card>
-  )
+  );
 }

@@ -323,7 +323,7 @@ function AdminSettingsPage() {
                 <div className="min-w-0">
                   <p className="text-sm font-medium">Force Full Reindex</p>
                   <p className="text-xs text-muted-foreground">
-                    Rebuild vector embeddings across universities, destinations,
+                    Rebuild vector embeddings across institution, destinations,
                     and blogs.
                   </p>
                 </div>
@@ -390,7 +390,7 @@ function AdminSettingsPage() {
               </span>
               <span className="font-semibold text-foreground tabular-nums">
                 {settings.cachedUniversities.toLocaleString()} cached
-                universities
+                institution
               </span>
             </div>
             {settings.syncHealth.length === 0 ? (
