@@ -2,7 +2,6 @@ import { Link } from '@tanstack/react-router'
 import {
   ArrowRight,
   BookOpenCheck,
-  Building2,
   Calendar,
   Compass,
   ShieldCheck,
@@ -20,9 +19,9 @@ import {
   usePublicEvents,
 } from '@/api/publicApi'
 import { stripRichText } from '@/lib/richText'
-import { formatDate, formatUniversityLocation } from '@/lib/utils'
+import { formatDate } from '@/lib/utils'
 import { useUiStore } from '@/store/uiStore'
-import { useUniversityGate } from '@/hooks/useUniversityGate'
+import { UniversityCard } from './UniversityCard'
 
 export function HowItWorksSection() {
   const openEnquiryModal = useUiStore((s) => s.openEnquiryModal)
@@ -105,7 +104,6 @@ export function FeaturedUniversitiesSection() {
     error,
     refetch,
   } = useFeaturedUniversities(20)
-  const { handleDetailsClick } = useUniversityGate()
 
   return (
     <section className="border-y border-border bg-white py-16">
@@ -164,42 +162,7 @@ export function FeaturedUniversitiesSection() {
         ) : (
           <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
             {universities.slice(0, 6).map((uni) => (
-              <Card
-                key={uni.id}
-                className="flex flex-col justify-between transition-all hover:border-[#ED268F]/40 hover:shadow-md"
-              >
-                <CardHeader>
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-secondary text-accent">
-                      <Building2 className="h-5 w-5" />
-                    </div>
-                    <Badge variant="outline">{uni.country}</Badge>
-                  </div>
-                  <CardTitle className="mt-3">{uni.name}</CardTitle>
-                  <p className="text-xs text-muted-foreground">
-                    {formatUniversityLocation(uni)}
-                  </p>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  <p className="line-clamp-2 text-sm text-muted-foreground">
-                    {uni.overview ?? 'Institutional overview unavailable.'}
-                  </p>
-                  <div className="flex items-center justify-between pt-2">
-                    <span className="text-xs font-medium text-muted-foreground">
-                      {uni.programmes.length} programme{uni.programmes.length === 1 ? '' : 's'}
-                    </span>
-                    <Button asChild size="sm" variant="accent" className="rounded-full">
-                      <Link
-                        to="/universities/$id"
-                        params={{ id: uni.id }}
-                        onClick={(e) => handleDetailsClick(e, uni)}
-                      >
-                        View Details
-                      </Link>
-                    </Button>
-                  </div>
-                </CardContent>
-              </Card>
+              <UniversityCard key={uni.id} uni={uni} />
             ))}
           </div>
         )}
