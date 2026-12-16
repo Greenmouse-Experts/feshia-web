@@ -5,7 +5,6 @@ import {
   ArrowRightLeft,
   CreditCard,
   Download,
-  Mail,
   RefreshCw,
   UserCheck,
 } from "lucide-react";
