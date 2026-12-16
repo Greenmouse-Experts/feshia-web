@@ -109,6 +109,37 @@ lastSync ?? block lastSyncedAt ?? now`.
   returns `University`. Web applies it optimistically with rollback — mobile
   may do the same.
 
+### Tuition fees (per programme)
+
+Programmes carry contextual fee records at `programme.tuitionFees[]` on the
+public university detail (`GET /public/universities/{id}`), alongside the
+legacy free-text `programme.tuition` synced string.
+
+| Method | Path | Description |
+| --- | --- | --- |
+| POST | `/admin/programmes/{programmeId}/tuition-fees` | Add a fee record |
+| PATCH | `/admin/tuition-fees/{id}` | Update a fee record |
+| DELETE | `/admin/tuition-fees/{id}` | Delete a fee record |
+
+Body (`TuitionFeeInput`):
+
+```ts
+{ academicYear: string,                    // e.g. "2026/2027"
+  studentCategory: 'INTERNATIONAL' | 'DOMESTIC',
+  amount: string,                          // number AS STRING, e.g. "28500.00" (major units)
+  currency: string,                        // any code string, e.g. "GBP"
+  feePeriod: 'ANNUAL' | 'SEMESTER' | 'FULL_PROGRAMME',
+  sourceUrl?: string,                      // optional official fees page
+  markVerified?: boolean }                 // sets verifiedAt when true
+```
+
+Record (`TuitionFeeRecord`): `{ id, programmeId, academicYear, studentCategory,
+amount (string), currency, feePeriod, sourceUrl, verifiedAt, createdAt, updatedAt }`.
+Validation notes (probed live): a numeric (non-string) `amount` is rejected
+(`"amount must be a number string"`); other `studentCategory`/`feePeriod`
+values are rejected — only the enums above are valid. After mutations,
+refetch university detail + public/admin university lists.
+
 ## Payment settings
 
 - `GET /admin/payment-settings` → normalized `PaymentConfig`

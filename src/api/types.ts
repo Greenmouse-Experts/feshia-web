@@ -75,6 +75,37 @@ export interface Programme {
   intakes: string | null
   source?: string | null
   verifiedAt?: string | null
+  tuitionFees?: TuitionFeeRecord[]
+}
+
+export type TuitionStudentCategory = 'INTERNATIONAL' | 'DOMESTIC'
+
+export type TuitionFeePeriod = 'ANNUAL' | 'SEMESTER' | 'FULL_PROGRAMME'
+
+export interface TuitionFeeRecord {
+  id: string
+  programmeId: string
+  academicYear: string
+  studentCategory: TuitionStudentCategory | string
+  /** Number as a string, e.g. "57528.00" (major units, not subunits). */
+  amount: string
+  currency: string
+  feePeriod: TuitionFeePeriod | string
+  sourceUrl?: string | null
+  verifiedAt?: string | null
+  createdAt?: string
+  updatedAt?: string
+}
+
+export interface TuitionFeeInput {
+  academicYear: string
+  studentCategory: TuitionStudentCategory
+  /** Number as a string, e.g. "57528.00". */
+  amount: string
+  currency: string
+  feePeriod: TuitionFeePeriod
+  sourceUrl?: string
+  markVerified?: boolean
 }
 
 export interface AdmissionRequirement {

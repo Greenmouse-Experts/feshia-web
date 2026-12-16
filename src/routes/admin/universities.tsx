@@ -1,6 +1,13 @@
 import { useEffect, useMemo, useState } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { ExternalLink, Globe, Loader2, Search, Star } from "lucide-react";
+import {
+  ExternalLink,
+  Globe,
+  Loader2,
+  Search,
+  Star,
+  Wallet,
+} from "lucide-react";
 import { toast } from "sonner";
 import { z } from "zod";
 import {
@@ -37,6 +44,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
+import { TuitionFeesModal } from "./-components/TuitionFeesModal";
 
 const searchSchema = z.object({
   search: z.string().optional(),
@@ -72,6 +80,8 @@ function AdminUniversitiesPage() {
   const [pendingUniversityId, setPendingUniversityId] = useState<string | null>(
     null,
   );
+  const [tuitionUniversity, setTuitionUniversity] =
+    useState<University | null>(null);
 
   useEffect(() => {
     setSearchInput(search);
@@ -271,7 +281,7 @@ function AdminUniversitiesPage() {
                 <TableHead>Domain / Website</TableHead>
                 <TableHead>Cached Sources</TableHead>
                 <TableHead>Featured</TableHead>
-                <TableHead className="text-right">Action</TableHead>
+                <TableHead className="text-right">Actions</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -345,12 +355,21 @@ function AdminUniversitiesPage() {
                       </Badge>
                     </TableCell>
                     <TableCell className="text-right">
-                      <Button
-                        size="sm"
-                        variant={uni.isFeatured ? "outline" : "accent"}
-                        disabled={isRowPending}
-                        onClick={() => handleToggleFeatured(uni)}
-                      >
+                      <div className="inline-flex flex-wrap justify-end gap-1.5">
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => setTuitionUniversity(uni)}
+                        >
+                          <Wallet className="h-3.5 w-3.5" />
+                          Tuition Fees
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant={uni.isFeatured ? "outline" : "accent"}
+                          disabled={isRowPending}
+                          onClick={() => handleToggleFeatured(uni)}
+                        >
                         {isRowPending ? (
                           <Loader2 className="h-3.5 w-3.5 animate-spin" />
                         ) : (
@@ -362,7 +381,8 @@ function AdminUniversitiesPage() {
                           />
                         )}
                         {uni.isFeatured ? "Unfeature" : "Feature"}
-                      </Button>
+                        </Button>
+                      </div>
                     </TableCell>
                   </TableRow>
                 );
@@ -371,6 +391,13 @@ function AdminUniversitiesPage() {
           </Table>
           <Pagination meta={meta} className="px-4 pb-4" />
         </Card>
+      )}
+
+      {tuitionUniversity && (
+        <TuitionFeesModal
+          university={tuitionUniversity}
+          onClose={() => setTuitionUniversity(null)}
+        />
       )}
     </div>
   );

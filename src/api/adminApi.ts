@@ -21,6 +21,8 @@ import type {
   SyncRecentSourceItem,
   SystemSettings,
   TargetIntake,
+  TuitionFeeInput,
+  TuitionFeeRecord,
   University,
   UpdateTargetIntakePayload,
   User,
@@ -611,6 +613,82 @@ export function useToggleUniversityFeatured() {
       queryClient.invalidateQueries({ queryKey: ['public', 'universities'] })
       queryClient.invalidateQueries({ queryKey: ['admin', 'audit-logs'] })
     },
+  })
+}
+
+function invalidateTuitionFeeQueries(queryClient: ReturnType<typeof useQueryClient>) {
+  queryClient.invalidateQueries({ queryKey: ['admin', 'universities'] })
+  queryClient.invalidateQueries({ queryKey: ['public', 'universities'] })
+  queryClient.invalidateQueries({ queryKey: ['public', 'university'] })
+}
+
+export function useCreateTuitionFee() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async ({
+      programmeId,
+      ...input
+    }: { programmeId: string } & TuitionFeeInput) => {
+      try {
+        const res = await apiClient.post(
+          `/admin/programmes/${encodeURIComponent(programmeId)}/tuition-fees`,
+          {
+            academicYear: input.academicYear.trim(),
+            studentCategory: input.studentCategory,
+            amount: input.amount,
+            currency: input.currency,
+            feePeriod: input.feePeriod,
+            sourceUrl: input.sourceUrl?.trim() || undefined,
+            markVerified: input.markVerified,
+          },
+        )
+        return unwrapEnvelope<TuitionFeeRecord>(res.data)
+      } catch (err) {
+        throw new Error(extract_message(err, 'Failed to add tuition fee'))
+      }
+    },
+    onSuccess: () => invalidateTuitionFeeQueries(queryClient),
+  })
+}
+
+export function useUpdateTuitionFee() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async ({ id, ...input }: { id: string } & TuitionFeeInput) => {
+      try {
+        const res = await apiClient.patch(
+          `/admin/tuition-fees/${encodeURIComponent(id)}`,
+          {
+            academicYear: input.academicYear.trim(),
+            studentCategory: input.studentCategory,
+            amount: input.amount,
+            currency: input.currency,
+            feePeriod: input.feePeriod,
+            sourceUrl: input.sourceUrl?.trim() || undefined,
+            markVerified: input.markVerified,
+          },
+        )
+        return unwrapEnvelope<TuitionFeeRecord>(res.data)
+      } catch (err) {
+        throw new Error(extract_message(err, 'Failed to update tuition fee'))
+      }
+    },
+    onSuccess: () => invalidateTuitionFeeQueries(queryClient),
+  })
+}
+
+export function useDeleteTuitionFee() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (id: string) => {
+      try {
+        const res = await apiClient.delete(`/admin/tuition-fees/${encodeURIComponent(id)}`)
+        return unwrapEnvelope(res.data)
+      } catch (err) {
+        throw new Error(extract_message(err, 'Failed to delete tuition fee'))
+      }
+    },
+    onSuccess: () => invalidateTuitionFeeQueries(queryClient),
   })
 }
 
