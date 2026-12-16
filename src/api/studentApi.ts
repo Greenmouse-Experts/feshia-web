@@ -645,6 +645,24 @@ export function useUpdateStudentBlog(userId: string) {
   })
 }
 
+export function useSubmitStudentBlog(userId: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (blogId: string) => {
+      try {
+        const res = await apiClient.patch(`/student/blogs/${blogId}/submit`)
+        return unwrapEnvelope<BlogPost>(res.data)
+      } catch (err) {
+        throw new Error(extract_message(err, 'Failed to submit blog for review'))
+      }
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: studentKeys.blogs(userId) })
+      queryClient.invalidateQueries({ queryKey: ['cms', 'blogs'] })
+    },
+  })
+}
+
 export type RawPaymentRecord = Partial<StudentPayment> & {
   authorization_url?: string | null
   access_code?: string | null

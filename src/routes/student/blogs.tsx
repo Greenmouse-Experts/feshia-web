@@ -10,6 +10,7 @@ import { extract_message } from '@/api/client'
 import {
   useCreateStudentBlog,
   useStudentBlogs,
+  useSubmitStudentBlog,
   useUpdateStudentBlog,
 } from '@/api/studentApi'
 import type { BlogPost } from '@/api/types'
@@ -59,11 +60,13 @@ function StudentBlogsPage() {
   const { data: blogs, isLoading } = blogsQuery
   const createMutation = useCreateStudentBlog(user?.id ?? '', user?.name ?? '')
   const updateMutation = useUpdateStudentBlog(user?.id ?? '')
+  const submitMutation = useSubmitStudentBlog(user?.id ?? '')
   const [modalOpen, setModalOpen] = useState(false)
   const [editingBlog, setEditingBlog] = useState<BlogPost | null>(null)
   const [viewingBlog, setViewingBlog] = useState<BlogPost | null>(null)
   const [images, setImages] = useState<string[]>([])
-  const isSaving = createMutation.isPending || updateMutation.isPending
+  const isSaving =
+    createMutation.isPending || updateMutation.isPending || submitMutation.isPending
 
   const form = useForm<BlogFormValues>({
     resolver: zodResolver(blogSchema),
@@ -108,7 +111,14 @@ function StudentBlogsPage() {
           ...cleanValues,
           images: cleanImages,
         })
-        toast.success('Blog submission updated!')
+        if (submitForReview) {
+          await submitMutation.mutateAsync(editingBlog.id)
+        }
+        toast.success(
+          submitForReview
+            ? 'Blog submitted for Article Admin review!'
+            : 'Blog submission updated!',
+        )
       } else {
         await createMutation.mutateAsync({
           ...cleanValues,

@@ -42,6 +42,10 @@ do the equivalent for its content caches.
   (`status` is a `BlogStatus`). `authorId`/`authorName` args are **not sent**.
   Returns the created `BlogPost`.
 - `PATCH /cms/blogs/{id}` — partial update; same media rules. Returns `BlogPost`.
+  `status` is accepted here (`DRAFT | PENDING_REVIEW | APPROVED | REJECTED` —
+  other values are rejected) and is how admins move a post between states
+  directly; student-submission approve/reject should prefer the moderate
+  endpoint below so a rejection carries its reason.
 - `PATCH /cms/blogs/{id}/moderate` — body
   `{ decision: 'APPROVED' | 'REJECTED', rejectionReason?: string }` (sent as-is,
   may be `undefined` → omitted by JSON serialization). Returns `BlogPost`.

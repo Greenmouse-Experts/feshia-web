@@ -20,6 +20,7 @@ All payloads are envelope-wrapped (`data`).
 | GET | `/student/blogs` | Own blog posts (all statuses) |
 | POST | `/student/blogs` | Create blog post |
 | PATCH | `/student/blogs/{id}` | Update own blog post |
+| PATCH | `/student/blogs/{id}/submit` | Submit draft/rejected post for Article Admin approval |
 | GET | `/payments/config` | Application fee config (public) |
 | GET | `/student/payments` | Own payment records |
 | POST | `/student/payments/{id}/initialize` | Start Paystack checkout |
@@ -167,6 +168,10 @@ see [uploadsApi.md](./uploadsApi.md)). Response `data`: the created
   (new student posts start as drafts/pending per server rules).
 - `PATCH /student/blogs/{id}` — partial fields as above; blank `coverImage`
   is sent as omitted, `images` trimmed/filtered when provided.
+- `PATCH /student/blogs/{id}/submit` — no body; moves a draft (or
+  previously rejected) post to `PENDING_REVIEW` for Article Admin moderation
+  (`PATCH /cms/blogs/{id}/moderate`). Call it after a successful update when
+  resubmitting an edited draft/rejected post.
 
 ## Payments
 
