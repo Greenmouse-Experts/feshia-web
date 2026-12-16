@@ -149,11 +149,12 @@ export function PublicFooter() {
                 </Link>
               </li>
             </ul>
-
-            <p className="mt-2   text-zinc-400 text-sm">
-              Powered by EDUFACT CONSULTANTS
-            </p>
           </div>
+        </div>
+
+        <div className="mt-12 flex flex-col gap-2 border-t border-white/10 pt-6 text-xs text-zinc-500 sm:flex-row sm:items-center sm:justify-between">
+          <p>© Copyright 2026 Feshia. All rights reserved.</p>
+          <p>Powered by EDUFACT CONSULTANTS</p>
         </div>
       </div>
     </footer>
