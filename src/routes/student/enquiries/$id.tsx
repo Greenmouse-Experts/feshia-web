@@ -346,7 +346,7 @@ function StudentEnquiryDetailPage() {
                 <p className="text-xs leading-relaxed text-muted-foreground">
                   {matchedPayment?.customMessage ||
                     (isPaid
-                      ? "Your application processing fee has been verified. Your advisor can now proceed with your university application."
+                      ? "Your application processing fee has been verified. Your advisor can now proceed with your Institution application."
                       : "Your enquiry is qualified. Complete your application processing payment via Paystack to proceed to the application stage.")}
                 </p>
 

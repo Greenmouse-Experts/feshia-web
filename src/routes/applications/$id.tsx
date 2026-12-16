@@ -176,7 +176,7 @@ function ApplicationDetailPage() {
 
               <FormField
                 label="Internal Processing Notes"
-                hint="External university submissions occur outside FESHIA."
+                hint="External instituiton submissions occur outside FESHIA."
               >
                 <Textarea
                   rows={4}

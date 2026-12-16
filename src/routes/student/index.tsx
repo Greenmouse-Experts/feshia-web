@@ -1,25 +1,26 @@
-import { Link, createFileRoute } from '@tanstack/react-router'
-import { Bell, Calendar, FileText, MessageSquare } from 'lucide-react'
-import { useAuth } from '@/store/authStore'
-import { useStudentDashboard } from '@/api/studentApi'
-import { PageHeader } from '@/components/layout/PageHeader'
-import { PageLoader } from '@/components/layout/PageLoader'
-import { ErrorState } from '@/components/layout/ErrorState'
-import { StatCard } from '@/components/data-display/StatCard'
-import { StatusBadge } from '@/components/data-display/StatusBadge'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { Button } from '@/components/ui/button'
-import { formatAppointmentDateTime } from '@/lib/utils'
+import { Link, createFileRoute } from "@tanstack/react-router";
+import { Bell, Calendar, FileText, MessageSquare } from "lucide-react";
+import { useAuth } from "@/store/authStore";
+import { useStudentDashboard } from "@/api/studentApi";
+import { PageHeader } from "@/components/layout/PageHeader";
+import { PageLoader } from "@/components/layout/PageLoader";
+import { ErrorState } from "@/components/layout/ErrorState";
+import { StatCard } from "@/components/data-display/StatCard";
+import { StatusBadge } from "@/components/data-display/StatusBadge";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { formatAppointmentDateTime } from "@/lib/utils";
 
-export const Route = createFileRoute('/student/')({
+export const Route = createFileRoute("/student/")({
   component: StudentDashboardPage,
-})
+});
 
 function StudentDashboardPage() {
-  const { user } = useAuth()
-  const dashboardQuery = useStudentDashboard(user?.id ?? '')
+  const { user } = useAuth();
+  const dashboardQuery = useStudentDashboard(user?.id ?? "");
 
-  if (dashboardQuery.isLoading) return <PageLoader label="Loading your student dashboard..." />
+  if (dashboardQuery.isLoading)
+    return <PageLoader label="Loading your student dashboard..." />;
   if (dashboardQuery.isError || !dashboardQuery.data) {
     return (
       <ErrorState
@@ -27,16 +28,16 @@ function StudentDashboardPage() {
         error={dashboardQuery.error}
         onRetry={() => dashboardQuery.refetch()}
       />
-    )
+    );
   }
 
-  const { data } = dashboardQuery
+  const { data } = dashboardQuery;
 
   return (
     <div className="space-y-6">
       <PageHeader
-        title={`Welcome back, ${user?.name?.split(' ')[0] ?? 'Student'}`}
-        description="Track your linked university enquiries, upcoming consultations, and blog submissions."
+        title={`Welcome back, ${user?.name?.split(" ")[0] ?? "Student"}`}
+        description="Track your linked Institution enquiries, upcoming consultations, and blog submissions."
         actions={
           <Button asChild variant="accent">
             <Link to="/student/appointments">Book Appointment</Link>
@@ -55,21 +56,34 @@ function StudentDashboardPage() {
           value={data.summary.upcomingAppointments}
           icon={Calendar}
         />
-        <StatCard label="Submitted Blogs" value={data.summary.submittedBlogs} icon={FileText} />
-        <StatCard label="Notifications" value={data.summary.unreadNotifications} icon={Bell} />
+        <StatCard
+          label="Submitted Blogs"
+          value={data.summary.submittedBlogs}
+          icon={FileText}
+        />
+        <StatCard
+          label="Notifications"
+          value={data.summary.unreadNotifications}
+          icon={Bell}
+        />
       </div>
 
       <div className="grid gap-6 lg:grid-cols-2">
         <Card>
           <CardHeader className="flex flex-row items-center justify-between">
             <CardTitle>Your Linked Enquiries</CardTitle>
-            <Link to="/student/enquiries" className="text-xs font-medium text-accent hover:underline">
+            <Link
+              to="/student/enquiries"
+              className="text-xs font-medium text-accent hover:underline"
+            >
               View All
             </Link>
           </CardHeader>
           <CardContent className="space-y-3">
             {data.enquiries.length === 0 ? (
-              <p className="text-sm text-muted-foreground">No linked enquiries yet.</p>
+              <p className="text-sm text-muted-foreground">
+                No linked enquiries yet.
+              </p>
             ) : (
               data.enquiries.map((enq) => (
                 <div
@@ -77,11 +91,15 @@ function StudentDashboardPage() {
                   className="flex items-center justify-between gap-3 rounded-lg border border-border p-3.5"
                 >
                   <div>
-                    <p className="text-xs font-mono text-muted-foreground">{enq.referenceNumber}</p>
+                    <p className="text-xs font-mono text-muted-foreground">
+                      {enq.referenceNumber}
+                    </p>
                     <p className="font-semibold text-sm">
                       {enq.universityName ?? enq.destinationCountry}
                     </p>
-                    <p className="text-xs text-muted-foreground">{enq.programmeInterest}</p>
+                    <p className="text-xs text-muted-foreground">
+                      {enq.programmeInterest}
+                    </p>
                   </div>
                   <div className="flex flex-col items-end gap-2">
                     <StatusBadge status={enq.studentFacingStatus} />
@@ -100,13 +118,18 @@ function StudentDashboardPage() {
         <Card>
           <CardHeader className="flex flex-row items-center justify-between">
             <CardTitle>Upcoming Appointments</CardTitle>
-            <Link to="/student/appointments" className="text-xs font-medium text-accent hover:underline">
+            <Link
+              to="/student/appointments"
+              className="text-xs font-medium text-accent hover:underline"
+            >
               Manage
             </Link>
           </CardHeader>
           <CardContent className="space-y-3">
             {data.appointments.length === 0 ? (
-              <p className="text-sm text-muted-foreground">No upcoming appointments booked.</p>
+              <p className="text-sm text-muted-foreground">
+                No upcoming appointments booked.
+              </p>
             ) : (
               data.appointments.map((apt) => (
                 <div
@@ -119,7 +142,7 @@ function StudentDashboardPage() {
                       {formatAppointmentDateTime(apt.scheduledAt)}
                     </p>
                     <p className="text-xs text-muted-foreground">
-                      Advisor: {apt.adminName ?? 'Pending assignment'}
+                      Advisor: {apt.adminName ?? "Pending assignment"}
                     </p>
                   </div>
                   <StatusBadge status={apt.status} />
@@ -130,5 +153,5 @@ function StudentDashboardPage() {
         </Card>
       </div>
     </div>
-  )
+  );
 }

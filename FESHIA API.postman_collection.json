@@ -555,6 +555,28 @@
           "response": []
         },
         {
+          "name": "List active, non-expired admin-configured target intake periods for student enquiry submissions",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/public/intakes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "public",
+                "intakes"
+              ]
+            },
+            "description": "List active, non-expired admin-configured target intake periods for student enquiry submissions"
+          },
+          "response": []
+        },
+        {
           "name": "List published study destinations",
           "request": {
             "auth": {
@@ -1443,7 +1465,7 @@
           "response": []
         },
         {
-          "name": "Submit a student blog post for moderation (PENDING_REVIEW)",
+          "name": "Create a student blog post (save as DRAFT or submit as PENDING_REVIEW for moderation)",
           "event": [
             {
               "listen": "test",
@@ -1468,7 +1490,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"title\": \"\",\n  \"content\": \"\",\n  \"excerpt\": \"\",\n  \"coverImage\": \"https://example.com/resource\",\n  \"images\": [\n    \"https://example.com/resource\"\n  ],\n  \"category\": \"\"\n}",
+              "raw": "{\n  \"title\": \"\",\n  \"content\": \"\",\n  \"excerpt\": \"\",\n  \"coverImage\": \"https://example.com/resource\",\n  \"images\": [\n    \"https://example.com/resource\"\n  ],\n  \"category\": \"\",\n  \"status\": \"PENDING_REVIEW\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1485,12 +1507,12 @@
                 "blogs"
               ]
             },
-            "description": "Submit a student blog post for moderation (PENDING_REVIEW)"
+            "description": "Create a student blog post (save as DRAFT or submit as PENDING_REVIEW for moderation)"
           },
           "response": []
         },
         {
-          "name": "Update a pending or rejected student blog post",
+          "name": "Update a draft, pending, or rejected student blog post",
           "request": {
             "method": "PATCH",
             "header": [
@@ -1501,7 +1523,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"title\": \"\",\n  \"content\": \"\",\n  \"excerpt\": \"\",\n  \"coverImage\": \"https://example.com/resource\",\n  \"images\": [\n    \"https://example.com/resource\"\n  ],\n  \"category\": \"\"\n}",
+              "raw": "{\n  \"title\": \"\",\n  \"content\": \"\",\n  \"excerpt\": \"\",\n  \"coverImage\": \"https://example.com/resource\",\n  \"images\": [\n    \"https://example.com/resource\"\n  ],\n  \"category\": \"\",\n  \"status\": \"DRAFT\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1519,7 +1541,28 @@
                 "{{blogId}}"
               ]
             },
-            "description": "Update a pending or rejected student blog post"
+            "description": "Update a draft, pending, or rejected student blog post"
+          },
+          "response": []
+        },
+        {
+          "name": "Publish a student blog draft (or rejected post) for article admin approval",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/student/blogs/{{blogId}}/submit",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "student",
+                "blogs",
+                "{{blogId}}",
+                "submit"
+              ]
+            },
+            "description": "Publish a student blog draft (or rejected post) for article admin approval"
           },
           "response": []
         }
@@ -2077,6 +2120,25 @@
               ]
             },
             "description": "Get application stage counts and pending handover count"
+          },
+          "response": []
+        },
+        {
+          "name": "List all 18 ordered application processing stages with enum values and display labels",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/applications/stages",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "applications",
+                "stages"
+              ]
+            },
+            "description": "List all 18 ordered application processing stages with enum values and display labels"
           },
           "response": []
         },
@@ -3261,6 +3323,112 @@
               ]
             },
             "description": "Enqueue a BullMQ job to generate/refresh pgvector embeddings (requires SEARCH_MODE=hybrid)"
+          },
+          "response": []
+        },
+        {
+          "name": "List all configured enquiry target intakes (including expired and inactive periods)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/intakes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "intakes"
+              ]
+            },
+            "description": "List all configured enquiry target intakes (including expired and inactive periods)"
+          },
+          "response": []
+        },
+        {
+          "name": "Create a target intake period for student enquiry submissions (automatically hidden once endDate passes)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"label\": \"September 2027\",\n  \"startDate\": \"2027-09-01\",\n  \"endDate\": \"2027-08-31\",\n  \"isActive\": true,\n  \"sortOrder\": 0\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/admin/intakes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "intakes"
+              ]
+            },
+            "description": "Create a target intake period for student enquiry submissions (automatically hidden once endDate passes)"
+          },
+          "response": []
+        },
+        {
+          "name": "Update a configured target intake period",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"label\": \"September 2027 (Fall)\",\n  \"startDate\": \"2027-09-01\",\n  \"endDate\": \"2027-08-31\",\n  \"isActive\": true,\n  \"sortOrder\": 100\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/admin/intakes/{{id}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "intakes",
+                "{{id}}"
+              ]
+            },
+            "description": "Update a configured target intake period"
+          },
+          "response": []
+        },
+        {
+          "name": "Delete a configured target intake period",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/intakes/{{id}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "intakes",
+                "{{id}}"
+              ]
+            },
+            "description": "Delete a configured target intake period"
           },
           "response": []
         }

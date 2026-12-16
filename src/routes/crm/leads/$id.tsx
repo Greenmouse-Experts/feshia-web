@@ -272,7 +272,7 @@ function CrmLeadDetailPage() {
             </CardHeader>
             <CardContent className="grid gap-4 text-sm sm:grid-cols-2">
               <div>
-                <p className="text-xs text-muted-foreground">University</p>
+                <p className="text-xs text-muted-foreground">Instituition</p>
                 <p className="font-medium">
                   {lead.universityName ?? "Undecided"}
                 </p>
