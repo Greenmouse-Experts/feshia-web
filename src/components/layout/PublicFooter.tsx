@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { Instagram, Mail, Phone } from "lucide-react";
+import { Instagram, Mail } from "lucide-react";
 
 const FESHIA_LOGO = "/logo.png";
 
@@ -19,18 +19,26 @@ export function PublicFooter() {
               className="h-10 w-auto "
               draggable={false}
             />
-            <p className="max-w-sm text-sm text-zinc-400 leading-relaxed">
-              International study abroad discovery, AI-assisted university
-              research, and dedicated admission advisory by FESHIA.
-            </p>
             <ul className="space-y-2.5 text-xs text-zinc-300 pt-1">
               <li className="flex items-center gap-2">
-                <Phone className="h-4 w-4 shrink-0 text-[#ED268F]" />
-                <span>+234 901 994 7067 • +61 412 581 295</span>
+                <Mail className="h-4 w-4 shrink-0 text-[#ED268F]" />
+                <span>Ukoffice@feshia.com</span>
               </li>
               <li className="flex items-center gap-2">
                 <Mail className="h-4 w-4 shrink-0 text-[#ED268F]" />
-                <span>admissions@feshia.com</span>
+                <span>Canadaoffice@feshia.com</span>
+              </li>
+              <li className="flex items-center gap-2">
+                <Mail className="h-4 w-4 shrink-0 text-[#ED268F]" />
+                <span>Franceoffice@feshia.com</span>
+              </li>
+              <li className="flex items-center gap-2">
+                <Mail className="h-4 w-4 shrink-0 text-[#ED268F]" />
+                <span>europeoffice@feshia.com</span>
+              </li>
+              <li className="flex items-center gap-2">
+                <Mail className="h-4 w-4 shrink-0 text-[#ED268F]" />
+                <span>Usaoffice@feshia.com</span>
               </li>
             </ul>
             <a
