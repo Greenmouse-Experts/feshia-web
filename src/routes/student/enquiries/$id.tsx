@@ -487,8 +487,8 @@ function StudentEnquiryDetailPage() {
                       <GraduationCap className="h-4 w-4 text-accent" />
                     )}
                     {isApplicationFeePaid
-                      ? "University Processing Fee Paid"
-                      : "University Processing Fee"}
+                      ? "Institution Processing Fee Paid"
+                      : "Institution Processing Fee"}
                   </span>
                   <StatusBadge status={applicationPayment.status} />
                 </CardTitle>
@@ -504,7 +504,7 @@ function StudentEnquiryDetailPage() {
                 <div className="rounded-lg border border-border bg-card px-3 py-2.5 space-y-1">
                   <p className="text-[11px] font-medium text-muted-foreground">
                     {applicationPayment.description ||
-                      "FESHIA University Processing Fee"}
+                      "FESHIA Institution Processing Fee"}
                   </p>
                   <p className="text-lg font-bold text-foreground">
                     {formatCurrency(
@@ -557,7 +557,7 @@ function StudentEnquiryDetailPage() {
                       ) : (
                         <>
                           <ShieldCheck className="h-4 w-4" />
-                          Pay University Processing Fee
+                          Pay Institution Processing Fee
                         </>
                       )}
                     </Button>

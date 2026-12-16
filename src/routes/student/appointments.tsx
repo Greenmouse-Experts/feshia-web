@@ -152,7 +152,7 @@ function StudentAppointmentsPage() {
                       <SelectItem value="Initial Consultation">
                         Initial Consultation
                       </SelectItem>
-                      <SelectItem value="University Selection">
+                      <SelectItem value="Institution Selection">
                         Institution Selection
                       </SelectItem>
                       <SelectItem value="Document Review">

@@ -220,7 +220,7 @@ function ApplicationDetailPage() {
               application.applicationPayment) && (
               <div className="mt-5 space-y-2 border-t border-border pt-4 text-xs text-muted-foreground">
                 <p className="font-semibold text-foreground">
-                  University Processing Fee
+                  Institution Processing Fee
                 </p>
                 <div className="flex items-center justify-between gap-2">
                   <span>Status</span>

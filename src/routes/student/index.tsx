@@ -98,12 +98,12 @@ function StudentDashboardPage() {
                   <p className="font-semibold text-sm">
                     {payment.description ||
                       (payment.paymentType === "APPLICATION_FEE"
-                        ? "FESHIA University Processing Fee"
+                        ? "FESHIA Institution Processing Fee"
                         : "FESHIA Application Processing Fee")}
                   </p>
                   <p className="text-xs text-muted-foreground">
                     {payment.paymentType === "APPLICATION_FEE"
-                      ? "University Processing Fee"
+                      ? "Institution Processing Fee"
                       : "Processing Fee"}
                     {payment.enquiryReference
                       ? ` • ${payment.enquiryReference}`

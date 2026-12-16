@@ -46,8 +46,8 @@ function UniversitiesPage() {
   return (
     <>
       <PublicPageBanner
-        eyebrow="Global University Directory"
-        title="University Directory"
+        eyebrow="Global Institution Directory"
+        title="Institution Directory"
         description="Explore verified universities, available study programmes, scholarships, and admission details worldwide."
         breadcrumbLabel="Universities"
       />

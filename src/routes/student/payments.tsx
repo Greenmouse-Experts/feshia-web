@@ -58,7 +58,7 @@ const paymentSearchSchema = z.object({
 
 function paymentTypeLabel(payment: StudentPayment): string {
   return payment.paymentType === "APPLICATION_FEE"
-    ? "University Processing Fee"
+    ? "Institution Processing Fee"
     : "Processing Fee";
 }
 

@@ -79,7 +79,7 @@ function AdminSettingsPage() {
   const [applicationPaymentCurrency, setApplicationPaymentCurrency] =
     useState("NGN");
   const [applicationPaymentDescription, setApplicationPaymentDescription] =
-    useState("FESHIA University Processing Fee");
+    useState("FESHIA Institution Processing Fee");
 
   useEffect(() => {
     if (settings) {
@@ -111,7 +111,7 @@ function AdminSettingsPage() {
       );
       setApplicationPaymentDescription(
         applicationPaymentSettingsQuery.data.description ||
-          "FESHIA University Processing Fee",
+          "FESHIA Institution Processing Fee",
       );
     }
   }, [applicationPaymentSettingsQuery.data]);
@@ -189,7 +189,7 @@ function AdminSettingsPage() {
         currency: applicationPaymentCurrency,
         description: applicationPaymentDescription.trim(),
       });
-      toast.success("University processing fee settings saved!");
+      toast.success("Institution processing fee settings saved!");
     } catch (err) {
       toast.error(
         extract_message(err, "Failed to save application payment settings"),
@@ -224,7 +224,7 @@ function AdminSettingsPage() {
                   />
                 </FormField>
                 <FormField
-                  label="University Sync Countries"
+                  label="Institution Sync Countries"
                   htmlFor="institution-sync-countries"
                   hint="Select countries synced from public institution APIs"
                 >
@@ -407,7 +407,7 @@ function AdminSettingsPage() {
                   <div className="flex items-center justify-between gap-4 rounded-lg border border-border p-3">
                     <div className="min-w-0">
                       <p className="text-sm font-medium">
-                        Require University Processing Fee
+                        Require Institution Processing Fee
                       </p>
                       <p className="text-xs text-muted-foreground">
                         Charged once an application is marked Qualified.

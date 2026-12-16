@@ -15,7 +15,7 @@ import { useUiStore } from "@/store/uiStore";
 
 const DEFAULT_HERO_CONTENT = {
   badge: "FESHIA • Global Study Abroad Platform",
-  headline: "Your Global University Journey Starts with FESHIA",
+  headline: "Your Global Institution Journey Starts with FESHIA",
   subheadline:
     "Explore verified institutions across the UK, USA, Canada, Germany, China, and Russia — backed by AI research and dedicated FESHIA advisors.",
   primaryCta: "Explore Universities",
