@@ -300,7 +300,7 @@ function normalizeCountryNameList(
     .filter(Boolean)
 }
 
-async function fetchPublicCountriesDirectory(): Promise<PublicCountriesResult> {
+export async function fetchPublicCountriesDirectory(): Promise<PublicCountriesResult> {
   try {
     const res = await apiClient.get('/public/countries')
     const raw = unwrapEnvelope<

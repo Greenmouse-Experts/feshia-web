@@ -6,6 +6,7 @@ import {
   unwrapEnvelope,
 } from './client'
 import { downloadPaymentReceipt } from '@/lib/paystack'
+import { fetchPublicCountriesDirectory } from './publicApi'
 import { normalizePaymentRecord, type RawPaymentRecord } from './studentApi'
 import type {
   AuditLog,
@@ -547,22 +548,10 @@ export function useAdminUniversities(filters?: AdminUniversitiesFilters) {
 
 export function useAdminCountries() {
   return useQuery({
-    queryKey: ['public', 'countries'] as const,
+    queryKey: ['public', 'countries', 'names'] as const,
     queryFn: async (): Promise<string[]> => {
-      try {
-        const res = await apiClient.get('/public/countries')
-        const raw = unwrapEnvelope<
-          Array<string | { country?: string; name?: string; count?: number }>
-        >(res.data)
-        if (!Array.isArray(raw)) return []
-        const names = raw
-          .map((item) => (typeof item === 'string' ? item : (item.country ?? item.name ?? '')))
-          .map((name) => name.trim())
-          .filter(Boolean)
-        return Array.from(new Set(names)).sort((a, b) => a.localeCompare(b))
-      } catch (err) {
-        throw new Error(extract_message(err, 'Failed to load countries'))
-      }
+      const res = await fetchPublicCountriesDirectory()
+      return Array.from(new Set(res.countries)).sort((a, b) => a.localeCompare(b))
     },
   })
 }
