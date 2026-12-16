@@ -1,4 +1,4 @@
-import { Outlet, createFileRoute } from '@tanstack/react-router'
+import { Outlet, createFileRoute } from "@tanstack/react-router";
 import {
   BarChart3,
   Bell,
@@ -8,28 +8,31 @@ import {
   Settings,
   ShieldCheck,
   UserCog,
-} from 'lucide-react'
-import { DashboardShell, type SidebarNavItem } from '@/components/layout/DashboardShell'
-import { RoleGuard } from '@/components/layout/RoleGuard'
+} from "lucide-react";
+import {
+  DashboardShell,
+  type SidebarNavItem,
+} from "@/components/layout/DashboardShell";
+import { RoleGuard } from "@/components/layout/RoleGuard";
 
 const NAV_ITEMS: SidebarNavItem[] = [
-  { to: '/admin', label: 'Analytics & Overview', icon: BarChart3, exact: true },
-  { to: '/admin/users', label: 'Users & RBAC', icon: ShieldCheck },
-  { to: '/admin/universities', label: 'Universities', icon: GraduationCap },
-  { to: '/admin/payments', label: 'Payments', icon: CreditCard },
-  { to: '/admin/audit-logs', label: 'Audit Logs', icon: History },
-  { to: '/admin/settings', label: 'Settings & API Sync', icon: Settings },
-  { to: '/admin/notifications', label: 'Notifications', icon: Bell },
-  { to: '/admin/profile', label: 'Profile Settings', icon: UserCog },
-]
+  { to: "/admin", label: "Analytics & Overview", icon: BarChart3, exact: true },
+  { to: "/admin/users", label: "Users & RBAC", icon: ShieldCheck },
+  { to: "/admin/universities", label: "Institutions", icon: GraduationCap },
+  { to: "/admin/payments", label: "Payments", icon: CreditCard },
+  { to: "/admin/audit-logs", label: "Audit Logs", icon: History },
+  { to: "/admin/settings", label: "Settings & API Sync", icon: Settings },
+  { to: "/admin/notifications", label: "Notifications", icon: Bell },
+  { to: "/admin/profile", label: "Profile Settings", icon: UserCog },
+];
 
-export const Route = createFileRoute('/admin')({
+export const Route = createFileRoute("/admin")({
   component: AdminLayout,
-})
+});
 
 function AdminLayout() {
   return (
-    <RoleGuard allowedRoles={['SUPER_ADMIN']}>
+    <RoleGuard allowedRoles={["SUPER_ADMIN"]}>
       <DashboardShell
         workspaceTitle="Super Admin Console"
         roleLabel="Super Admin"
@@ -40,5 +43,5 @@ function AdminLayout() {
         <Outlet />
       </DashboardShell>
     </RoleGuard>
-  )
+  );
 }
