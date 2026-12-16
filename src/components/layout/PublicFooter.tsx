@@ -160,6 +160,9 @@ export function PublicFooter() {
               University records cached with provenance from Hipo, Univs, DEQAR
               & Edlink.
             </p>
+            <p className="mt-2 text-[10px] text-zinc-500">
+              Powered by EDUFACT CONSULTANTS
+            </p>
           </div>
         </div>
       </div>
