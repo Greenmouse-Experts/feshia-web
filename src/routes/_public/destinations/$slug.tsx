@@ -8,6 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { formatUniversityLocation } from '@/lib/utils'
 import { useUiStore } from '@/store/uiStore'
+import { useUniversityGate } from '@/hooks/useUniversityGate'
 
 export const Route = createFileRoute('/_public/destinations/$slug')({
   component: DestinationDetailPage,
@@ -17,6 +18,7 @@ function DestinationDetailPage() {
   const { slug } = Route.useParams()
   const { data, isLoading, isError, error, refetch } = useDestination(slug)
   const openEnquiryModal = useUiStore((s) => s.openEnquiryModal)
+  const { handleDetailsClick } = useUniversityGate()
 
   if (isLoading) return <PageLoader label="Loading destination guide..." />
   if (isError || !data) {
@@ -137,7 +139,11 @@ function DestinationDetailPage() {
                     </p>
                   </div>
                   <Button asChild size="sm" variant="outline">
-                    <Link to="/universities/$id" params={{ id: u.id }}>
+                    <Link
+                      to="/universities/$id"
+                      params={{ id: u.id }}
+                      onClick={(e) => handleDetailsClick(e, u)}
+                    >
                       View
                     </Link>
                   </Button>

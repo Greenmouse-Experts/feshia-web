@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
+import { useNavigate } from '@tanstack/react-router'
 import { Controller, useForm } from 'react-hook-form'
 import { z } from 'zod'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { AlertCircle, CheckCircle2, Sparkles } from 'lucide-react'
+import { AlertCircle, CheckCircle2, ExternalLink, Sparkles } from 'lucide-react'
 import { toast } from 'sonner'
 import {
   Dialog,
@@ -70,7 +71,13 @@ function splitPhoneForForm(rawPhone?: string | null): {
 }
 
 export function EnquiryModal() {
-  const { enquiryModalOpen, enquiryPrefill, closeEnquiryModal } = useUiStore()
+  const {
+    enquiryModalOpen,
+    enquiryPrefill,
+    closeEnquiryModal,
+    markEnquirySubmitted,
+  } = useUiStore()
+  const navigate = useNavigate()
   const { user } = useAuth()
   const submitMutation = useSubmitEnquiry()
   const countriesQuery = usePublicCountriesDirectory()
@@ -250,9 +257,18 @@ export function EnquiryModal() {
         source: enquiryPrefill.source,
         consentGiven: values.consentGiven,
       })
+      markEnquirySubmitted()
       setSubmittedRef(res.enquiry.referenceNumber)
       setDuplicateNote(res.duplicateDetected)
       toast.success(`Enquiry submitted! Reference: ${res.enquiry.referenceNumber}`)
+
+      if (enquiryPrefill.pendingExternalUrl && typeof window !== 'undefined') {
+        window.open(enquiryPrefill.pendingExternalUrl, '_blank', 'noopener,noreferrer')
+      } else if (enquiryPrefill.pendingRedirectTo) {
+        const target = enquiryPrefill.pendingRedirectTo
+        closeEnquiryModal()
+        navigate({ to: target })
+      }
     } catch (err) {
       const msg = extract_message(err, 'Failed to submit enquiry')
       setSubmitError(msg)
@@ -271,9 +287,13 @@ export function EnquiryModal() {
               : 'Submit a Study Abroad Enquiry'}
           </DialogTitle>
           <DialogDescription>
-            {user
-              ? 'Submit a new study abroad enquiry and track advisor responses right from your student portal.'
-              : 'No account needed. A Customer Representative will review your request and send a personalized registration link to track your progress.'}
+            {enquiryPrefill.gateReason === 'UNIVERSITY_WEBSITE'
+              ? `Please fill and submit this form before opening ${selectedUniversityName ? `${selectedUniversityName}'s` : 'the university'} official website.`
+              : enquiryPrefill.gateReason === 'INSTITUTION_DETAILS'
+                ? `Complete this quick enquiry form to view full details for ${selectedUniversityName || 'this institution'} and get advisor support.`
+                : user
+                  ? 'Submit a new study abroad enquiry and track advisor responses right from your student portal.'
+                  : 'No account needed. A Customer Representative will review your request and send a personalized registration link to track your progress.'}
           </DialogDescription>
         </DialogHeader>
 
@@ -297,7 +317,23 @@ export function EnquiryModal() {
             <p className="text-xs text-muted-foreground">
               Watch your inbox for an email from our Customer Representative with your single-use FESHIA registration link.
             </p>
-            <Button onClick={closeEnquiryModal} className="mt-2 w-full">
+            {enquiryPrefill.pendingExternalUrl && (
+              <Button asChild variant="accent" className="mt-2 w-full gap-1.5">
+                <a
+                  href={enquiryPrefill.pendingExternalUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  Open Official Website
+                  <ExternalLink className="h-4 w-4" />
+                </a>
+              </Button>
+            )}
+            <Button
+              variant={enquiryPrefill.pendingExternalUrl ? 'outline' : 'default'}
+              onClick={closeEnquiryModal}
+              className="mt-2 w-full"
+            >
               Done
             </Button>
           </div>

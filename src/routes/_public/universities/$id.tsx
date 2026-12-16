@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react'
 import { Link, createFileRoute } from '@tanstack/react-router'
 import {
   AlertCircle,
@@ -19,6 +20,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { formatDate, formatUniversityLocation, toExternalUrl } from '@/lib/utils'
 import { useUiStore } from '@/store/uiStore'
+import { useUniversityGate } from '@/hooks/useUniversityGate'
 
 export const Route = createFileRoute('/_public/universities/$id')({
   component: UniversityDetailPage,
@@ -28,6 +30,23 @@ function UniversityDetailPage() {
   const { id } = Route.useParams()
   const { data: uni, isLoading, isError, error, refetch } = useUniversity(id)
   const openEnquiryModal = useUiStore((s) => s.openEnquiryModal)
+  const { hasSubmittedEnquiry, handleWebsiteClick } = useUniversityGate()
+  const promptedUniIdRef = useRef<string | null>(null)
+
+  useEffect(() => {
+    if (!uni || hasSubmittedEnquiry || promptedUniIdRef.current === uni.id) return
+    promptedUniIdRef.current = uni.id
+    const state = useUiStore.getState()
+    if (!state.enquiryModalOpen) {
+      openEnquiryModal({
+        source: 'UNIVERSITY_KNOW_MORE',
+        universityId: uni.id,
+        universityName: uni.name,
+        destinationCountry: uni.country,
+        gateReason: 'INSTITUTION_DETAILS',
+      })
+    }
+  }, [uni, hasSubmittedEnquiry, openEnquiryModal])
 
   if (isLoading) return <PageLoader label="Loading university details..." />
   if (isError || !uni) {
@@ -104,15 +123,26 @@ function UniversityDetailPage() {
               </div>
             </div>
             <div className="flex flex-wrap gap-2">
-              {websiteHref && (
-                <Button asChild variant="outline">
-                  <a href={websiteHref} target="_blank" rel="noreferrer">
+              {websiteHref &&
+                (hasSubmittedEnquiry ? (
+                  <Button asChild variant="outline">
+                    <a href={websiteHref} target="_blank" rel="noreferrer">
+                      <Globe className="h-4 w-4" />
+                      Official Website
+                      <ExternalLink className="h-3.5 w-3.5" />
+                    </a>
+                  </Button>
+                ) : (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={(e) => handleWebsiteClick(e, uni, websiteHref)}
+                  >
                     <Globe className="h-4 w-4" />
                     Official Website
                     <ExternalLink className="h-3.5 w-3.5" />
-                  </a>
-                </Button>
-              )}
+                  </Button>
+                ))}
               <Button
                 variant="accent"
                 onClick={() =>

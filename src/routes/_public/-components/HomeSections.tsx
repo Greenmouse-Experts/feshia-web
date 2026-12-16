@@ -22,6 +22,7 @@ import {
 import { stripRichText } from '@/lib/richText'
 import { formatDate, formatUniversityLocation } from '@/lib/utils'
 import { useUiStore } from '@/store/uiStore'
+import { useUniversityGate } from '@/hooks/useUniversityGate'
 
 export function HowItWorksSection() {
   const openEnquiryModal = useUiStore((s) => s.openEnquiryModal)
@@ -104,6 +105,7 @@ export function FeaturedUniversitiesSection() {
     error,
     refetch,
   } = useFeaturedUniversities(20)
+  const { handleDetailsClick } = useUniversityGate()
 
   return (
     <section className="border-y border-border bg-white py-16">
@@ -187,7 +189,11 @@ export function FeaturedUniversitiesSection() {
                       {uni.programmes.length} programme{uni.programmes.length === 1 ? '' : 's'}
                     </span>
                     <Button asChild size="sm" variant="accent" className="rounded-full">
-                      <Link to="/universities/$id" params={{ id: uni.id }}>
+                      <Link
+                        to="/universities/$id"
+                        params={{ id: uni.id }}
+                        onClick={(e) => handleDetailsClick(e, uni)}
+                      >
                         View Details
                       </Link>
                     </Button>

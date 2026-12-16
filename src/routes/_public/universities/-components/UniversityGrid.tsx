@@ -4,9 +4,10 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/layout/EmptyState'
-import { formatUniversityLocation } from '@/lib/utils'
+import { formatUniversityLocation, toExternalUrl } from '@/lib/utils'
 import type { University } from '@/api/types'
 import { useUiStore } from '@/store/uiStore'
+import { useUniversityGate } from '@/hooks/useUniversityGate'
 
 export function UniversityGrid({
   universities,
@@ -16,6 +17,8 @@ export function UniversityGrid({
   onResetFilters: () => void
 }) {
   const openEnquiryModal = useUiStore((s) => s.openEnquiryModal)
+  const { hasSubmittedEnquiry, handleDetailsClick, handleWebsiteClick } =
+    useUniversityGate()
 
   if (universities.length === 0) {
     return (
@@ -37,6 +40,7 @@ export function UniversityGrid({
         const isVerified =
           uni.verificationStatus === 'VERIFIED' || uni.verificationStatus === 'PUBLISHED'
         const locationLabel = formatUniversityLocation(uni)
+        const websiteHref = toExternalUrl(uni.website)
         return (
           <Card key={uni.id} className="flex flex-col justify-between">
             <CardHeader>
@@ -87,16 +91,27 @@ export function UniversityGrid({
                 </div>
               )}
               <div className="flex items-center justify-between gap-2 border-t border-border pt-3">
-                {uni.website ? (
-                  <a
-                    href={uni.website}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground hover:text-foreground"
-                  >
-                    Official Site
-                    <ExternalLink className="h-3 w-3" />
-                  </a>
+                {websiteHref ? (
+                  hasSubmittedEnquiry ? (
+                    <a
+                      href={websiteHref}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground hover:text-foreground"
+                    >
+                      Official Site
+                      <ExternalLink className="h-3 w-3" />
+                    </a>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={(e) => handleWebsiteClick(e, uni, websiteHref)}
+                      className="inline-flex cursor-pointer items-center gap-1 text-xs font-medium text-muted-foreground hover:text-foreground"
+                    >
+                      Official Site
+                      <ExternalLink className="h-3 w-3" />
+                    </button>
+                  )
                 ) : (
                   <span className="text-xs text-muted-foreground">Site unavailable</span>
                 )}
@@ -116,7 +131,11 @@ export function UniversityGrid({
                     Know More
                   </Button>
                   <Button asChild size="sm" variant="accent">
-                    <Link to="/universities/$id" params={{ id: uni.id }}>
+                    <Link
+                      to="/universities/$id"
+                      params={{ id: uni.id }}
+                      onClick={(e) => handleDetailsClick(e, uni)}
+                    >
                       Details
                     </Link>
                   </Button>

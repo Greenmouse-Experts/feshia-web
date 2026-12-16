@@ -1,0 +1,56 @@
+import type { MouseEvent } from 'react'
+import { useUiStore } from '@/store/uiStore'
+
+export interface UniversityGateTarget {
+  id: string
+  name: string
+  country: string
+}
+
+/**
+ * Provides click handlers that gate institution detail pages and official
+ * university website links behind the enquiry popup form until submitted.
+ */
+export function useUniversityGate() {
+  const hasSubmittedEnquiry = useUiStore((s) => s.hasSubmittedEnquiry)
+  const openEnquiryModal = useUiStore((s) => s.openEnquiryModal)
+
+  const handleDetailsClick = (
+    e: MouseEvent,
+    uni: UniversityGateTarget,
+  ) => {
+    if (hasSubmittedEnquiry) return
+    e.preventDefault()
+    openEnquiryModal({
+      source: 'UNIVERSITY_KNOW_MORE',
+      universityId: uni.id,
+      universityName: uni.name,
+      destinationCountry: uni.country,
+      pendingRedirectTo: `/universities/${uni.id}`,
+      gateReason: 'INSTITUTION_DETAILS',
+    })
+  }
+
+  const handleWebsiteClick = (
+    e: MouseEvent,
+    uni: UniversityGateTarget,
+    websiteUrl: string,
+  ) => {
+    if (hasSubmittedEnquiry) return
+    e.preventDefault()
+    openEnquiryModal({
+      source: 'UNIVERSITY_KNOW_MORE',
+      universityId: uni.id,
+      universityName: uni.name,
+      destinationCountry: uni.country,
+      pendingExternalUrl: websiteUrl,
+      gateReason: 'UNIVERSITY_WEBSITE',
+    })
+  }
+
+  return {
+    hasSubmittedEnquiry,
+    handleDetailsClick,
+    handleWebsiteClick,
+  }
+}

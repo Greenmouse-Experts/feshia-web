@@ -19,6 +19,7 @@ import {
 } from '@/components/ui/select'
 import { formatDate } from '@/lib/utils'
 import { useUiStore } from '@/store/uiStore'
+import { useUniversityGate } from '@/hooks/useUniversityGate'
 
 export const Route = createFileRoute('/_public/ai-search')({
   component: AiSearchPage,
@@ -30,6 +31,7 @@ function AiSearchPage() {
   const [result, setResult] = useState<AiDeepSearchResult | null>(null)
   const searchMutation = useAiDeepSearch()
   const openEnquiryModal = useUiStore((s) => s.openEnquiryModal)
+  const { handleDetailsClick } = useUniversityGate()
 
   const runSearch = async () => {
     if (!query.trim()) return
@@ -250,7 +252,11 @@ function AiSearchPage() {
                   </p>
                   <div className="flex justify-between pt-1">
                     <Button asChild size="sm" variant="outline">
-                      <Link to="/universities/$id" params={{ id: u.id }}>
+                      <Link
+                        to="/universities/$id"
+                        params={{ id: u.id }}
+                        onClick={(e) => handleDetailsClick(e, u)}
+                      >
                         View University
                       </Link>
                     </Button>
