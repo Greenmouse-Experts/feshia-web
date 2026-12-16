@@ -26,6 +26,8 @@ export const Route = createFileRoute('/_public/universities/$id')({
   component: UniversityDetailPage,
 })
 
+const INSTITUTION_GATE_DELAY_MS = 3000
+
 function UniversityDetailPage() {
   const { id } = Route.useParams()
   const { data: uni, isLoading, isError, error, refetch } = useUniversity(id)
@@ -36,8 +38,10 @@ function UniversityDetailPage() {
   useEffect(() => {
     if (!uni || hasSubmittedEnquiry || promptedUniIdRef.current === uni.id) return
     promptedUniIdRef.current = uni.id
-    const state = useUiStore.getState()
-    if (!state.enquiryModalOpen) {
+
+    const timer = window.setTimeout(() => {
+      const state = useUiStore.getState()
+      if (state.hasSubmittedEnquiry || state.enquiryModalOpen) return
       openEnquiryModal({
         source: 'UNIVERSITY_KNOW_MORE',
         universityId: uni.id,
@@ -45,8 +49,13 @@ function UniversityDetailPage() {
         destinationCountry: uni.country,
         gateReason: 'INSTITUTION_DETAILS',
       })
-    }
-  }, [uni, hasSubmittedEnquiry, openEnquiryModal])
+    }, INSTITUTION_GATE_DELAY_MS)
+
+    return () => window.clearTimeout(timer)
+    // Keyed by university id so refetches returning a new object identity
+    // do not cancel the pending prompt.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [uni?.id, hasSubmittedEnquiry, openEnquiryModal])
 
   if (isLoading) return <PageLoader label="Loading university details..." />
   if (isError || !uni) {
