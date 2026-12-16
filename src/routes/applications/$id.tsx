@@ -97,18 +97,48 @@ function ApplicationDetailPage() {
         adminName: user?.name ?? "Application Admin",
       });
       setStudentVisibleNote("");
-      if (
-        status === "Qualified" &&
-        result.applicationPaymentStatus === "PENDING"
-      ) {
-        toast.success(
-          "Application marked Qualified — university processing fee invoice sent to the student.",
-        );
+      if (status === "Qualified") {
+        if (result.applicationPaymentStatus === "PENDING") {
+          toast.success(
+            "Application marked Qualified — university processing fee invoice sent to the student.",
+          );
+        } else if (result.applicationPaymentStatus !== "PAID") {
+          toast.warning(
+            "Application is Qualified, but no fee invoice was created. Ask a Super Admin to enable the University Application Fee (Stage 2) in Settings.",
+          );
+        } else {
+          toast.success("Internal processing status updated");
+        }
       } else {
         toast.success("Internal processing status updated");
       }
     } catch (err) {
       toast.error(extract_message(err, "Failed to update status"));
+    }
+  };
+
+  const handleRequestApplicationFee = async () => {
+    try {
+      const result = await updateMutation.mutateAsync({
+        processingStatus: "Qualified",
+        internalNotes,
+        adminId: user?.id ?? "usr-app-1",
+        adminName: user?.name ?? "Application Admin",
+      });
+      setStatus(result.processingStatus);
+      if (result.applicationPaymentStatus === "PENDING") {
+        toast.success(
+          "Application marked Qualified — university application fee invoice sent to the student.",
+        );
+      } else if (result.applicationPaymentStatus === "PAID") {
+        toast.success("Application marked Qualified.");
+      } else {
+        toast.warning(
+          "No fee invoice was created. Ask a Super Admin to enable the University Application Fee (Stage 2) in Settings, then try again.",
+        );
+      }
+    } catch (err) {
+      toast.error(extract_message(err, "Failed to request application fee"));
     }
   };
 
@@ -259,6 +289,32 @@ function ApplicationDetailPage() {
                       Submitted is blocked until it is paid.
                     </p>
                   )}
+                {(!application.applicationPaymentStatus ||
+                  application.applicationPaymentStatus === "NOT_REQUESTED") && (
+                  <>
+                    <p>
+                      No university application fee has been requested yet.
+                      Marking the application Qualified creates the fee invoice
+                      using the amount configured by the Super Admin. If it
+                      stays Not Requested, the Stage 2 fee is likely disabled
+                      — a Super Admin can enable it in Settings.
+                    </p>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="accent"
+                      className="w-full"
+                      disabled={updateMutation.isPending}
+                      onClick={() => void handleRequestApplicationFee()}
+                    >
+                      {updateMutation.isPending
+                        ? "Requesting..."
+                        : application.processingStatus === "Qualified"
+                          ? "Re-request Application Fee"
+                          : "Mark Qualified & Request Application Fee"}
+                    </Button>
+                  </>
+                )}
               </div>
             )}
 

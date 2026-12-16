@@ -124,6 +124,9 @@ applicationPayment: StudentPayment | null   // paymentType: 'APPLICATION_FEE'
 - Setting `processingStatus` to **`QUALIFIED`** automatically creates the
   `PENDING` `APPLICATION_FEE` payment for the student, emails them, and sends
   a notification; the status response returns the three fee fields above.
+  If the Stage-2 config is disabled (`enabled: false` / amount `0`), no
+  invoice is created and the status stays `NOT_REQUESTED` even at `QUALIFIED`
+  — enable it in Super Admin Settings first.
 - Advancing to `APPLICATION_PREPARATION` or `APPLICATION_SUBMITTED` is
   **blocked server-side until `isApplicationFeePaid === true`** — surface the
   server's error message and the pending fee status in the UI instead of

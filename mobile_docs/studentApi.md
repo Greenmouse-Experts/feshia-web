@@ -189,7 +189,10 @@ fees apart.
 - `GET /student/enquiries/{id}` additionally exposes `applicationPayment`
   (the Stage-2 record, when one exists), `applicationPaymentStatus`, and
   `isApplicationFeePaid` alongside the Stage-1 `payment` — render both cards
-  when present instead of preferring one paid payment over the other.
+  when present instead of preferring one paid payment over the other. When an
+  application is underway but no Stage-2 invoice exists yet, still show the
+  University Application Fee card in its `NOT_REQUESTED` state (no pay
+  button) so students can see the second fee is coming.
 - `GET /payments/config` (no auth needed) → `PaymentConfig`:
   `{ enabled, amount (number), currency ('NGN' default), description
      (default 'FESHIA Application Processing Fee'), publicKeyConfigured (bool),

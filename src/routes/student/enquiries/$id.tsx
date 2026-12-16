@@ -291,6 +291,48 @@ function StudentEnquiryDetailPage() {
         Back to My Enquiries
       </Link>
 
+      {applicationPayment && !isApplicationFeePaid && (
+        <div className="flex flex-col gap-3 rounded-xl border border-accent/40 bg-secondary/50 p-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-start gap-3">
+            <GraduationCap className="mt-0.5 h-5 w-5 shrink-0 text-accent" />
+            <div>
+              <p className="text-sm font-semibold text-foreground">
+                University Application Fee Pending
+              </p>
+              <p className="text-xs text-muted-foreground">
+                {formatCurrency(
+                  applicationPayment.amount,
+                  applicationPayment.currency,
+                )}{" "}
+                — complete payment via Paystack so your advisor can prepare
+                and submit your application.
+              </p>
+            </div>
+          </div>
+          <Button
+            type="button"
+            variant="accent"
+            className="shrink-0"
+            disabled={
+              isLaunchingPaystack || initializePaymentMutation.isPending
+            }
+            onClick={() => void handlePayWithPaystack(applicationPayment)}
+          >
+            {isLaunchingPaystack || initializePaymentMutation.isPending ? (
+              <>
+                <Loader2 className="h-4 w-4 animate-spin" />
+                <span>Opening...</span>
+              </>
+            ) : (
+              <>
+                <CreditCard className="h-4 w-4" />
+                <span>Pay Application Fee</span>
+              </>
+            )}
+          </Button>
+        </div>
+      )}
+
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start xl:grid-cols-[minmax(0,1fr)_360px]">
         <EnquiryChatThread
           key={enquiry.id}
@@ -581,6 +623,32 @@ function StudentEnquiryDetailPage() {
                     )}
                   </div>
                 )}
+              </CardContent>
+            </Card>
+          )}
+
+          {!applicationPayment && applicationProgress && (
+            <Card>
+              <CardHeader className="pb-3">
+                <CardTitle className="flex items-center justify-between gap-2 text-base">
+                  <span className="flex items-center gap-2">
+                    <GraduationCap className="h-4 w-4 text-accent" />
+                    University Application Fee
+                  </span>
+                  <StatusBadge
+                    status={
+                      enquiryQuery.data?.applicationPaymentStatus ??
+                      "NOT_REQUESTED"
+                    }
+                  />
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-3 text-sm">
+                <p className="text-xs leading-relaxed text-muted-foreground">
+                  {applicationProgress.processingStatus === "Qualified"
+                    ? "Your advisor has marked your application Qualified. The university application fee invoice will appear here once issued — you'll also find it under Payments."
+                    : "Once your application is marked Qualified, you'll be asked to pay the university application fee here so preparation and submission can proceed."}
+                </p>
               </CardContent>
             </Card>
           )}
