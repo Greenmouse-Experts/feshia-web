@@ -249,7 +249,7 @@ function StudentEnquiryDetailPage() {
     },
     { label: "Programme", value: enquiry.programmeInterest },
     { label: "Study Level", value: enquiry.studyLevel || "Not specified" },
-    { label: "Target Intake", value: enquiry.intake ?? "Flexible" },
+    { label: "Study Intake", value: enquiry.intake ?? "Flexible" },
     { label: "Submitted", value: formatDateTime(enquiry.createdAt) },
     ...(enquiry.assignedRepName
       ? [{ label: "Assigned Advisor", value: enquiry.assignedRepName }]

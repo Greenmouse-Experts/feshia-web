@@ -16,7 +16,7 @@ export function PublicFooter() {
             <img
               src={FESHIA_LOGO}
               alt="FESHIA"
-              className="h-10 w-auto brightness-0 invert"
+              className="h-10 w-auto "
               draggable={false}
             />
             <p className="max-w-sm text-sm text-zinc-400 leading-relaxed">
@@ -156,9 +156,9 @@ export function PublicFooter() {
                 </Link>
               </li>
             </ul>
-            <p className="mt-5 text-[11px] text-zinc-500 leading-relaxed">
-              University records cached with provenance from Hipo, Univs, DEQAR
-              & Edlink.
+
+            <p className="mt-2   text-zinc-400 text-sm">
+              Powered by EDUFACT CONSULTANTS
             </p>
           </div>
         </div>

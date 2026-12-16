@@ -1,73 +1,76 @@
-import { useEffect, useMemo, useState } from 'react'
-import { useNavigate } from '@tanstack/react-router'
-import { Controller, useForm } from 'react-hook-form'
-import { z } from 'zod'
-import { zodResolver } from '@hookform/resolvers/zod'
-import { AlertCircle, CheckCircle2, ExternalLink, Sparkles } from 'lucide-react'
-import { toast } from 'sonner'
+import { useEffect, useMemo, useState } from "react";
+import { useNavigate } from "@tanstack/react-router";
+import { Controller, useForm } from "react-hook-form";
+import { z } from "zod";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { AlertCircle, CheckCircle2, ExternalLink, Sparkles } from "lucide-react";
+import { toast } from "sonner";
 import {
   Dialog,
   DialogContent,
   DialogDescription,
   DialogHeader,
   DialogTitle,
-} from '@/components/ui/dialog'
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Textarea } from '@/components/ui/textarea'
-import { Checkbox } from '@/components/ui/checkbox'
+} from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from '@/components/ui/select'
-import { FormField } from '@/components/forms/FormField'
-import { SearchableCombobox, type ComboboxOption } from '@/components/forms/SearchableCombobox'
-import { extract_message } from '@/api/client'
+} from "@/components/ui/select";
+import { FormField } from "@/components/forms/FormField";
+import {
+  SearchableCombobox,
+  type ComboboxOption,
+} from "@/components/forms/SearchableCombobox";
+import { extract_message } from "@/api/client";
 import {
   usePublicCountriesDirectory,
   useSubmitEnquiry,
   useUniversitiesPage,
-} from '@/api/publicApi'
-import { useUiStore } from '@/store/uiStore'
-import { useAuth } from '@/store/authStore'
+} from "@/api/publicApi";
+import { useUiStore } from "@/store/uiStore";
+import { useAuth } from "@/store/authStore";
 
 const enquirySchema = z.object({
-  fullName: z.string().min(2, 'Please enter your full name'),
-  email: z.string().email('Enter a valid email address'),
-  countryCode: z.string().min(2, 'Required'),
-  phone: z.string().min(6, 'Enter a valid phone number'),
-  destinationCountry: z.string().min(2, 'Select a study destination'),
+  fullName: z.string().min(2, "Please enter your full name"),
+  email: z.string().email("Enter a valid email address"),
+  countryCode: z.string().min(2, "Required"),
+  phone: z.string().min(6, "Enter a valid phone number"),
+  destinationCountry: z.string().min(2, "Select a study destination"),
   universityId: z.string().optional(),
   universityName: z.string().optional(),
-  programmeInterest: z.string().min(2, 'Enter programme or course of interest'),
-  studyLevel: z.string().min(2, 'Select intended study level'),
+  programmeInterest: z.string().min(2, "Enter programme or course of interest"),
+  studyLevel: z.string().min(2, "Select intended study level"),
   intake: z.string().optional(),
-  message: z.string().min(5, 'Briefly describe how our consultants can help'),
+  message: z.string().min(5, "Briefly describe how our consultants can help"),
   consentGiven: z.boolean().refine((v) => v === true, {
-    message: 'You must consent to FESHIA data processing to submit an enquiry',
+    message: "You must consent to FESHIA data processing to submit an enquiry",
   }),
-})
+});
 
-type EnquiryFormValues = z.infer<typeof enquirySchema>
+type EnquiryFormValues = z.infer<typeof enquirySchema>;
 
 function splitPhoneForForm(rawPhone?: string | null): {
-  countryCode: string
-  phone: string
+  countryCode: string;
+  phone: string;
 } {
-  const trimmed = (rawPhone ?? '').trim()
-  if (!trimmed) return { countryCode: '+234', phone: '' }
-  const knownCodes = ['+234', '+44', '+1', '+49', '+86', '+7', '+61']
-  const matched = knownCodes.find((code) => trimmed.startsWith(code))
+  const trimmed = (rawPhone ?? "").trim();
+  if (!trimmed) return { countryCode: "+234", phone: "" };
+  const knownCodes = ["+234", "+44", "+1", "+49", "+86", "+7", "+61"];
+  const matched = knownCodes.find((code) => trimmed.startsWith(code));
   if (matched) {
     return {
       countryCode: matched,
       phone: trimmed.slice(matched.length).trim(),
-    }
+    };
   }
-  return { countryCode: '+234', phone: trimmed }
+  return { countryCode: "+234", phone: trimmed };
 }
 
 export function EnquiryModal() {
@@ -76,78 +79,79 @@ export function EnquiryModal() {
     enquiryPrefill,
     closeEnquiryModal,
     markEnquirySubmitted,
-  } = useUiStore()
-  const navigate = useNavigate()
-  const { user } = useAuth()
-  const submitMutation = useSubmitEnquiry()
-  const countriesQuery = usePublicCountriesDirectory()
+  } = useUiStore();
+  const navigate = useNavigate();
+  const { user } = useAuth();
+  const submitMutation = useSubmitEnquiry();
+  const countriesQuery = usePublicCountriesDirectory();
 
-  const [submittedRef, setSubmittedRef] = useState<string | null>(null)
-  const [duplicateNote, setDuplicateNote] = useState(false)
-  const [submitError, setSubmitError] = useState<string | null>(null)
-  const [countrySearch, setCountrySearch] = useState('')
-  const [universitySearch, setUniversitySearch] = useState('')
-  const [debouncedUniversitySearch, setDebouncedUniversitySearch] = useState('')
+  const [submittedRef, setSubmittedRef] = useState<string | null>(null);
+  const [duplicateNote, setDuplicateNote] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [countrySearch, setCountrySearch] = useState("");
+  const [universitySearch, setUniversitySearch] = useState("");
+  const [debouncedUniversitySearch, setDebouncedUniversitySearch] =
+    useState("");
 
-  const initialPhone = splitPhoneForForm(user?.phone)
+  const initialPhone = splitPhoneForForm(user?.phone);
 
   const form = useForm<EnquiryFormValues>({
     resolver: zodResolver(enquirySchema),
     defaultValues: {
-      fullName: user?.name || '',
-      email: user?.email || '',
+      fullName: user?.name || "",
+      email: user?.email || "",
       countryCode: initialPhone.countryCode,
       phone: initialPhone.phone,
-      destinationCountry: enquiryPrefill.destinationCountry || '',
-      universityId: enquiryPrefill.universityId || '',
-      universityName: enquiryPrefill.universityName || '',
-      programmeInterest: enquiryPrefill.programmeInterest || '',
-      studyLevel: 'Postgraduate',
-      intake: 'September 2027',
-      message: '',
+      destinationCountry: enquiryPrefill.destinationCountry || "",
+      universityId: enquiryPrefill.universityId || "",
+      universityName: enquiryPrefill.universityName || "",
+      programmeInterest: enquiryPrefill.programmeInterest || "",
+      studyLevel: "Postgraduate",
+      intake: "September 2027",
+      message: "",
       consentGiven: false,
     },
-  })
+  });
 
-  const selectedCountry = form.watch('destinationCountry')
-  const selectedUniversityId = form.watch('universityId')
-  const selectedUniversityName = form.watch('universityName')
+  const selectedCountry = form.watch("destinationCountry");
+  const selectedUniversityId = form.watch("universityId");
+  const selectedUniversityName = form.watch("universityName");
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
-      setDebouncedUniversitySearch(universitySearch.trim())
-    }, 250)
-    return () => window.clearTimeout(timer)
-  }, [universitySearch])
+      setDebouncedUniversitySearch(universitySearch.trim());
+    }, 250);
+    return () => window.clearTimeout(timer);
+  }, [universitySearch]);
 
   useEffect(() => {
     if (enquiryModalOpen) {
-      const nextPhone = splitPhoneForForm(user?.phone)
-      setSubmittedRef(null)
-      setDuplicateNote(false)
-      setSubmitError(null)
-      setCountrySearch('')
-      setUniversitySearch('')
-      setDebouncedUniversitySearch('')
+      const nextPhone = splitPhoneForForm(user?.phone);
+      setSubmittedRef(null);
+      setDuplicateNote(false);
+      setSubmitError(null);
+      setCountrySearch("");
+      setUniversitySearch("");
+      setDebouncedUniversitySearch("");
       form.reset({
-        fullName: user?.name || '',
-        email: user?.email || '',
+        fullName: user?.name || "",
+        email: user?.email || "",
         countryCode: nextPhone.countryCode,
         phone: nextPhone.phone,
         destinationCountry:
           enquiryPrefill.destinationCountry ||
           countriesQuery.data?.featuredCountries[0] ||
-          '',
-        universityId: enquiryPrefill.universityId || '',
-        universityName: enquiryPrefill.universityName || '',
-        programmeInterest: enquiryPrefill.programmeInterest || '',
-        studyLevel: 'Postgraduate',
-        intake: 'September 2027',
-        message: '',
+          "",
+        universityId: enquiryPrefill.universityId || "",
+        universityName: enquiryPrefill.universityName || "",
+        programmeInterest: enquiryPrefill.programmeInterest || "",
+        studyLevel: "Postgraduate",
+        intake: "September 2027",
+        message: "",
         consentGiven: false,
-      })
+      });
     }
-  }, [enquiryModalOpen, enquiryPrefill, form, user])
+  }, [enquiryModalOpen, enquiryPrefill, form, user]);
 
   useEffect(() => {
     if (
@@ -156,7 +160,10 @@ export function EnquiryModal() {
       !enquiryPrefill.destinationCountry &&
       countriesQuery.data?.featuredCountries[0]
     ) {
-      form.setValue('destinationCountry', countriesQuery.data.featuredCountries[0])
+      form.setValue(
+        "destinationCountry",
+        countriesQuery.data.featuredCountries[0],
+      );
     }
   }, [
     enquiryModalOpen,
@@ -164,83 +171,92 @@ export function EnquiryModal() {
     enquiryPrefill.destinationCountry,
     countriesQuery.data,
     form,
-  ])
+  ]);
 
   const universitiesQuery = useUniversitiesPage({
     search: debouncedUniversitySearch || undefined,
     country: selectedCountry || undefined,
     page: 1,
     limit: 25,
-  })
+  });
 
   const countryOptions = useMemo<ComboboxOption[]>(() => {
-    const featured = countriesQuery.data?.featuredCountries ?? []
-    const allDir = countriesQuery.data?.allDirectoryCountries ?? []
-    const countMap = new Map(allDir.map((c) => [c.country.toLowerCase(), c.count]))
-    const featuredSet = new Set(featured.map((c) => c.toLowerCase()))
+    const featured = countriesQuery.data?.featuredCountries ?? [];
+    const allDir = countriesQuery.data?.allDirectoryCountries ?? [];
+    const countMap = new Map(
+      allDir.map((c) => [c.country.toLowerCase(), c.count]),
+    );
+    const featuredSet = new Set(featured.map((c) => c.toLowerCase()));
 
-    const allOptions: ComboboxOption[] = []
+    const allOptions: ComboboxOption[] = [];
 
     featured.forEach((country) => {
-      const count = countMap.get(country.toLowerCase())
+      const count = countMap.get(country.toLowerCase());
       allOptions.push({
         value: country,
         label: country,
-        meta: count !== undefined ? `${count.toLocaleString()} institutions` : undefined,
-        badge: 'Popular',
-        group: 'Popular Destinations',
-      })
-    })
+        meta:
+          count !== undefined
+            ? `${count.toLocaleString()} institutions`
+            : undefined,
+        badge: "Popular",
+        group: "Popular Destinations",
+      });
+    });
 
     allDir.forEach(({ country, count }) => {
-      if (featuredSet.has(country.toLowerCase())) return
+      if (featuredSet.has(country.toLowerCase())) return;
       allOptions.push({
         value: country,
         label: country,
         meta: `${count.toLocaleString()} institutions`,
-        group: featured.length > 0 ? 'All Directory Countries' : undefined,
-      })
-    })
+        group: featured.length > 0 ? "All Directory Countries" : undefined,
+      });
+    });
 
     if (
       selectedCountry &&
-      !allOptions.some((o) => o.value.toLowerCase() === selectedCountry.toLowerCase())
+      !allOptions.some(
+        (o) => o.value.toLowerCase() === selectedCountry.toLowerCase(),
+      )
     ) {
       allOptions.unshift({
         value: selectedCountry,
         label: selectedCountry,
-        group: 'Selected',
-      })
+        group: "Selected",
+      });
     }
 
-    const q = countrySearch.trim().toLowerCase()
-    if (!q) return allOptions
-    return allOptions.filter((opt) => opt.label.toLowerCase().includes(q))
-  }, [countriesQuery.data, countrySearch, selectedCountry])
+    const q = countrySearch.trim().toLowerCase();
+    if (!q) return allOptions;
+    return allOptions.filter((opt) => opt.label.toLowerCase().includes(q));
+  }, [countriesQuery.data, countrySearch, selectedCountry]);
 
-  const universityItems = universitiesQuery.data?.items ?? []
-  const universityMeta = universitiesQuery.data?.meta
+  const universityItems = universitiesQuery.data?.items ?? [];
+  const universityMeta = universitiesQuery.data?.meta;
 
   const universityOptions = useMemo<ComboboxOption[]>(
     () =>
       universityItems.map((uni) => ({
         value: uni.id,
         label: uni.name,
-        meta: [uni.city, uni.stateProvince, uni.country].filter(Boolean).join(' • '),
-        badge: uni.isFeatured ? 'Featured' : undefined,
+        meta: [uni.city, uni.stateProvince, uni.country]
+          .filter(Boolean)
+          .join(" • "),
+        badge: uni.isFeatured ? "Featured" : undefined,
       })),
     [universityItems],
-  )
+  );
 
   const universityFooterHint = useMemo(() => {
     if (!universityMeta || universityMeta.total <= universityItems.length) {
-      return undefined
+      return undefined;
     }
-    return `Showing ${universityItems.length} of ${universityMeta.total.toLocaleString()} institutions — type to narrow search.`
-  }, [universityMeta, universityItems.length])
+    return `Showing ${universityItems.length} of ${universityMeta.total.toLocaleString()} institutions — type to narrow search.`;
+  }, [universityMeta, universityItems.length]);
 
   const onSubmit = async (values: EnquiryFormValues) => {
-    setSubmitError(null)
+    setSubmitError(null);
     try {
       const res = await submitMutation.mutateAsync({
         fullName: values.fullName,
@@ -256,44 +272,53 @@ export function EnquiryModal() {
         message: values.message,
         source: enquiryPrefill.source,
         consentGiven: values.consentGiven,
-      })
-      markEnquirySubmitted()
-      setSubmittedRef(res.enquiry.referenceNumber)
-      setDuplicateNote(res.duplicateDetected)
-      toast.success(`Enquiry submitted! Reference: ${res.enquiry.referenceNumber}`)
+      });
+      markEnquirySubmitted();
+      setSubmittedRef(res.enquiry.referenceNumber);
+      setDuplicateNote(res.duplicateDetected);
+      toast.success(
+        `Enquiry submitted! Reference: ${res.enquiry.referenceNumber}`,
+      );
 
-      if (enquiryPrefill.pendingExternalUrl && typeof window !== 'undefined') {
-        window.open(enquiryPrefill.pendingExternalUrl, '_blank', 'noopener,noreferrer')
+      if (enquiryPrefill.pendingExternalUrl && typeof window !== "undefined") {
+        window.open(
+          enquiryPrefill.pendingExternalUrl,
+          "_blank",
+          "noopener,noreferrer",
+        );
       } else if (enquiryPrefill.pendingRedirectTo) {
-        const target = enquiryPrefill.pendingRedirectTo
-        closeEnquiryModal()
-        navigate({ to: target })
+        const target = enquiryPrefill.pendingRedirectTo;
+        closeEnquiryModal();
+        navigate({ to: target });
       }
     } catch (err) {
-      const msg = extract_message(err, 'Failed to submit enquiry')
-      setSubmitError(msg)
-      toast.error(msg)
+      const msg = extract_message(err, "Failed to submit enquiry");
+      setSubmitError(msg);
+      toast.error(msg);
     }
-  }
+  };
 
   return (
-    <Dialog open={enquiryModalOpen} onOpenChange={(open) => !open && closeEnquiryModal()}>
+    <Dialog
+      open={enquiryModalOpen}
+      onOpenChange={(open) => !open && closeEnquiryModal()}
+    >
       <DialogContent className="max-w-2xl">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Sparkles className="h-5 w-5 text-accent" />
             {selectedUniversityName
               ? `Enquire About ${selectedUniversityName}`
-              : 'Submit a Study Abroad Enquiry'}
+              : "Submit a Study Abroad Enquiry"}
           </DialogTitle>
           <DialogDescription>
-            {enquiryPrefill.gateReason === 'UNIVERSITY_WEBSITE'
-              ? `Please fill and submit this form before opening ${selectedUniversityName ? `${selectedUniversityName}'s` : 'the university'} official website.`
-              : enquiryPrefill.gateReason === 'INSTITUTION_DETAILS'
-                ? `Complete this quick enquiry form to view full details for ${selectedUniversityName || 'this institution'} and get advisor support.`
+            {enquiryPrefill.gateReason === "UNIVERSITY_WEBSITE"
+              ? `Please fill and submit this form before opening ${selectedUniversityName ? `${selectedUniversityName}'s` : "the university"} official website.`
+              : enquiryPrefill.gateReason === "INSTITUTION_DETAILS"
+                ? `Complete this quick enquiry form to view full details for ${selectedUniversityName || "this institution"} and get advisor support.`
                 : user
-                  ? 'Submit a new study abroad enquiry and track advisor responses right from your student portal.'
-                  : 'No account needed. A Customer Representative will review your request and send a personalized registration link to track your progress.'}
+                  ? "Submit a new study abroad enquiry and track advisor responses right from your student portal."
+                  : "No account needed. A Customer Representative will review your request and send a personalized registration link to track your progress."}
           </DialogDescription>
         </DialogHeader>
 
@@ -311,11 +336,13 @@ export function EnquiryModal() {
             </div>
             {duplicateNote && (
               <p className="text-xs text-amber-700">
-                Note: We noticed a recent similar enquiry from your email; our advisory team has linked both for faster review.
+                Note: We noticed a recent similar enquiry from your email; our
+                advisory team has linked both for faster review.
               </p>
             )}
             <p className="text-xs text-muted-foreground">
-              Watch your inbox for an email from our Customer Representative with your single-use FESHIA registration link.
+              Watch your inbox for an email from our Customer Representative
+              with your single-use FESHIA registration link.
             </p>
             {enquiryPrefill.pendingExternalUrl && (
               <Button asChild variant="accent" className="mt-2 w-full gap-1.5">
@@ -355,7 +382,10 @@ export function EnquiryModal() {
                 required
                 error={form.formState.errors.fullName?.message}
               >
-                <Input placeholder="e.g. Amara Okafor" {...form.register('fullName')} />
+                <Input
+                  placeholder="e.g. Amara Okafor"
+                  {...form.register("fullName")}
+                />
               </FormField>
 
               <FormField
@@ -363,7 +393,11 @@ export function EnquiryModal() {
                 required
                 error={form.formState.errors.email?.message}
               >
-                <Input type="email" placeholder="you@example.com" {...form.register('email')} />
+                <Input
+                  type="email"
+                  placeholder="you@example.com"
+                  {...form.register("email")}
+                />
               </FormField>
             </div>
 
@@ -373,7 +407,7 @@ export function EnquiryModal() {
                 required
                 error={form.formState.errors.countryCode?.message}
               >
-                <Input placeholder="+234" {...form.register('countryCode')} />
+                <Input placeholder="+234" {...form.register("countryCode")} />
               </FormField>
               <div className="sm:col-span-2">
                 <FormField
@@ -381,14 +415,17 @@ export function EnquiryModal() {
                   required
                   error={form.formState.errors.phone?.message}
                 >
-                  <Input placeholder="803 412 8891" {...form.register('phone')} />
+                  <Input
+                    placeholder="803 412 8891"
+                    {...form.register("phone")}
+                  />
                 </FormField>
               </div>
             </div>
 
             <div className="grid gap-4 sm:grid-cols-2">
               <FormField
-                label="Destination Country"
+                label="Study Destination "
                 required
                 error={form.formState.errors.destinationCountry?.message}
               >
@@ -400,7 +437,7 @@ export function EnquiryModal() {
                       value={field.value}
                       selectedLabel={field.value}
                       options={countryOptions}
-                      placeholder="Select destination country"
+                      placeholder="Select Study Destination "
                       searchPlaceholder="Search countries..."
                       searchValue={countrySearch}
                       onSearchChange={setCountrySearch}
@@ -408,16 +445,16 @@ export function EnquiryModal() {
                       isError={countriesQuery.isError}
                       error={countriesQuery.error}
                       onRetry={() => countriesQuery.refetch()}
-                      emptyMessage="No matching destination country."
+                      emptyMessage="No matching Study Destination ."
                       onSelect={(opt) => {
-                        const nextCountry = opt?.value ?? ''
+                        const nextCountry = opt?.value ?? "";
                         if (nextCountry !== field.value) {
-                          form.setValue('universityId', '')
-                          form.setValue('universityName', '')
-                          setUniversitySearch('')
-                          setDebouncedUniversitySearch('')
+                          form.setValue("universityId", "");
+                          form.setValue("universityName", "");
+                          setUniversitySearch("");
+                          setDebouncedUniversitySearch("");
                         }
-                        field.onChange(nextCountry)
+                        field.onChange(nextCountry);
                       }}
                     />
                   )}
@@ -439,8 +476,12 @@ export function EnquiryModal() {
                       </SelectTrigger>
                       <SelectContent>
                         <SelectItem value="Foundation">Foundation</SelectItem>
-                        <SelectItem value="Undergraduate">Undergraduate</SelectItem>
-                        <SelectItem value="Postgraduate">Postgraduate</SelectItem>
+                        <SelectItem value="Undergraduate">
+                          Undergraduate
+                        </SelectItem>
+                        <SelectItem value="Postgraduate">
+                          Postgraduate
+                        </SelectItem>
                         <SelectItem value="PhD">PhD / Research</SelectItem>
                       </SelectContent>
                     </Select>
@@ -450,21 +491,21 @@ export function EnquiryModal() {
             </div>
 
             <FormField
-              label="Preferred University"
+              label="Preferred Institution"
               hint={
                 selectedCountry
                   ? `Search verified institutions in ${selectedCountry} (optional)`
-                  : 'Optional — search verified institutions across the directory'
+                  : "Optional — search verified institutions across the directory"
               }
             >
               <SearchableCombobox
-                value={selectedUniversityId || selectedUniversityName || ''}
-                selectedLabel={selectedUniversityName || ''}
+                value={selectedUniversityId || selectedUniversityName || ""}
+                selectedLabel={selectedUniversityName || ""}
                 options={universityOptions}
                 placeholder={
                   selectedCountry
                     ? `Search universities in ${selectedCountry} (optional)`
-                    : 'Search universities (optional)'
+                    : "Search universities (optional)"
                 }
                 searchPlaceholder="Type university name to search..."
                 searchValue={universitySearch}
@@ -478,20 +519,22 @@ export function EnquiryModal() {
                 emptyMessage={
                   debouncedUniversitySearch
                     ? `No universities found matching "${debouncedUniversitySearch}".`
-                    : 'No universities available for this filter.'
+                    : "No universities available for this filter."
                 }
                 footerHint={universityFooterHint}
                 onSelect={(opt) => {
                   if (!opt) {
-                    form.setValue('universityId', '')
-                    form.setValue('universityName', '')
-                    return
+                    form.setValue("universityId", "");
+                    form.setValue("universityName", "");
+                    return;
                   }
-                  const matched = universityItems.find((u) => u.id === opt.value)
-                  form.setValue('universityId', opt.value)
-                  form.setValue('universityName', opt.label)
+                  const matched = universityItems.find(
+                    (u) => u.id === opt.value,
+                  );
+                  form.setValue("universityId", opt.value);
+                  form.setValue("universityName", opt.label);
                   if (matched?.country && !selectedCountry) {
-                    form.setValue('destinationCountry', matched.country)
+                    form.setValue("destinationCountry", matched.country);
                   }
                 }}
               />
@@ -505,11 +548,14 @@ export function EnquiryModal() {
               >
                 <Input
                   placeholder="e.g. MSc Data Science"
-                  {...form.register('programmeInterest')}
+                  {...form.register("programmeInterest")}
                 />
               </FormField>
-              <FormField label="Target Intake" hint="Optional">
-                <Input placeholder="e.g. September 2027" {...form.register('intake')} />
+              <FormField label="Study Intake" hint="Optional">
+                <Input
+                  placeholder="e.g. September 2027"
+                  {...form.register("intake")}
+                />
               </FormField>
             </div>
 
@@ -521,7 +567,7 @@ export function EnquiryModal() {
               <Textarea
                 rows={3}
                 placeholder="Share your academic background, target intake, or scholarship questions..."
-                {...form.register('message')}
+                {...form.register("message")}
               />
             </FormField>
 
@@ -534,12 +580,19 @@ export function EnquiryModal() {
                     <Checkbox
                       id="consent"
                       checked={field.value}
-                      onCheckedChange={(checked) => field.onChange(checked === true)}
+                      onCheckedChange={(checked) =>
+                        field.onChange(checked === true)
+                      }
                     />
                   )}
                 />
-                <label htmlFor="consent" className="text-xs text-muted-foreground leading-relaxed">
-                  I consent to FESHIA processing my personal information to respond to my study abroad enquiry in accordance with NDPA privacy rules.
+                <label
+                  htmlFor="consent"
+                  className="text-xs text-muted-foreground leading-relaxed"
+                >
+                  I consent to FESHIA processing my personal information to
+                  respond to my study abroad enquiry in accordance with NDPA
+                  privacy rules.
                 </label>
               </div>
               {form.formState.errors.consentGiven && (
@@ -550,16 +603,24 @@ export function EnquiryModal() {
             </div>
 
             <div className="flex justify-end gap-2 pt-2">
-              <Button type="button" variant="outline" onClick={closeEnquiryModal}>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={closeEnquiryModal}
+              >
                 Cancel
               </Button>
-              <Button type="submit" variant="accent" disabled={submitMutation.isPending}>
-                {submitMutation.isPending ? 'Submitting...' : 'Submit Enquiry'}
+              <Button
+                type="submit"
+                variant="accent"
+                disabled={submitMutation.isPending}
+              >
+                {submitMutation.isPending ? "Submitting..." : "Submit Enquiry"}
               </Button>
             </div>
           </form>
         )}
       </DialogContent>
     </Dialog>
-  )
+  );
 }
