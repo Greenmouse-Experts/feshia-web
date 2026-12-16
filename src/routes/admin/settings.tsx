@@ -358,7 +358,7 @@ function AdminSettingsPage() {
 
         <Card className="min-w-0">
           <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3">
-            <CardTitle>University API Sync Health</CardTitle>
+            <CardTitle>Institution API Sync Health</CardTitle>
             <Button
               size="sm"
               variant="outline"
@@ -368,7 +368,7 @@ function AdminSettingsPage() {
                   await syncMutation.mutateAsync({
                     countries: selectedCountries,
                   });
-                  toast.success("University directory sync triggered!");
+                  toast.success("Institution directory sync triggered!");
                 } catch (err) {
                   toast.error(extract_message(err, "Sync failed"));
                 }

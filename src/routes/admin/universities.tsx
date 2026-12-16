@@ -251,7 +251,7 @@ function AdminUniversitiesPage() {
           description={
             hasActiveFilters
               ? "Try adjusting your search query, country filter, or featured toggle."
-              : "No cached institution are available yet. Run University Sync in Settings & API Sync."
+              : "No cached institution are available yet. Run Institution Sync in Settings & API Sync."
           }
           action={
             hasActiveFilters ? (
@@ -266,7 +266,7 @@ function AdminUniversitiesPage() {
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>University</TableHead>
+                <TableHead>Institution</TableHead>
                 <TableHead>Country</TableHead>
                 <TableHead>Domain / Website</TableHead>
                 <TableHead>Cached Sources</TableHead>
