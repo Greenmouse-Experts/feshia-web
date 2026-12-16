@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'react'
-import { createFileRoute } from '@tanstack/react-router'
-import { CreditCard, RefreshCw, Sparkles } from 'lucide-react'
-import { toast } from 'sonner'
+import { useEffect, useState } from "react";
+import { createFileRoute } from "@tanstack/react-router";
+import { CreditCard, RefreshCw, Sparkles } from "lucide-react";
+import { toast } from "sonner";
 import {
   usePaymentSettings,
   useReindexEmbeddings,
@@ -9,83 +9,91 @@ import {
   useTriggerUniversitySync,
   useUpdatePaymentSettings,
   useUpdateSystemSettings,
-} from '@/api/adminApi'
-import { extract_message } from '@/api/client'
-import { PageHeader } from '@/components/layout/PageHeader'
-import { PageLoader } from '@/components/layout/PageLoader'
-import { ErrorState } from '@/components/layout/ErrorState'
-import { StatusBadge } from '@/components/data-display/StatusBadge'
-import { Badge } from '@/components/ui/badge'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Switch } from '@/components/ui/switch'
+} from "@/api/adminApi";
+import { extract_message } from "@/api/client";
+import { PageHeader } from "@/components/layout/PageHeader";
+import { PageLoader } from "@/components/layout/PageLoader";
+import { ErrorState } from "@/components/layout/ErrorState";
+import { StatusBadge } from "@/components/data-display/StatusBadge";
+import { Badge } from "@/components/ui/badge";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Switch } from "@/components/ui/switch";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from '@/components/ui/select'
-import { FormField } from '@/components/forms/FormField'
-import { CountryMultiSelect } from '@/components/forms/CountryMultiSelect'
-import { formatDateTime } from '@/lib/utils'
+} from "@/components/ui/select";
+import { FormField } from "@/components/forms/FormField";
+import { CountryMultiSelect } from "@/components/forms/CountryMultiSelect";
+import { TargetIntakesCard } from "@/routes/admin/-components/TargetIntakesCard";
+import { formatDateTime } from "@/lib/utils";
 
-export const Route = createFileRoute('/admin/settings')({
+export const Route = createFileRoute("/admin/settings")({
   component: AdminSettingsPage,
-})
+});
 
 function AdminSettingsPage() {
-  const { data: settings, isLoading, isError, error, refetch } = useSystemSettings()
-  const paymentSettingsQuery = usePaymentSettings()
-  const updateMutation = useUpdateSystemSettings()
-  const updatePaymentMutation = useUpdatePaymentSettings()
-  const syncMutation = useTriggerUniversitySync()
-  const reindexMutation = useReindexEmbeddings()
+  const {
+    data: settings,
+    isLoading,
+    isError,
+    error,
+    refetch,
+  } = useSystemSettings();
+  const paymentSettingsQuery = usePaymentSettings();
+  const updateMutation = useUpdateSystemSettings();
+  const updatePaymentMutation = useUpdatePaymentSettings();
+  const syncMutation = useTriggerUniversitySync();
+  const reindexMutation = useReindexEmbeddings();
 
-  const [expiryHours, setExpiryHours] = useState(72)
+  const [expiryHours, setExpiryHours] = useState(72);
   const [selectedCountries, setSelectedCountries] = useState<string[]>([
-    'United Kingdom',
-    'United States',
-    'Canada',
-    'Germany',
-    'China',
-    'Russia',
-  ])
-  const [forceReindex, setForceReindex] = useState(false)
+    "United Kingdom",
+    "United States",
+    "Canada",
+    "Germany",
+    "China",
+    "Russia",
+  ]);
+  const [forceReindex, setForceReindex] = useState(false);
 
-  const [paymentEnabled, setPaymentEnabled] = useState(true)
-  const [paymentAmount, setPaymentAmount] = useState(0)
-  const [paymentCurrency, setPaymentCurrency] = useState('NGN')
+  const [paymentEnabled, setPaymentEnabled] = useState(true);
+  const [paymentAmount, setPaymentAmount] = useState(0);
+  const [paymentCurrency, setPaymentCurrency] = useState("NGN");
   const [paymentDescription, setPaymentDescription] = useState(
-    'FESHIA Application Processing Fee',
-  )
+    "FESHIA Application Processing Fee",
+  );
 
   useEffect(() => {
     if (settings) {
-      setExpiryHours(settings.invitation_token_expiry_hours)
-      setSelectedCountries(settings.university_sync_countries)
+      setExpiryHours(settings.invitation_token_expiry_hours);
+      setSelectedCountries(settings.university_sync_countries);
     }
-  }, [settings])
+  }, [settings]);
 
   useEffect(() => {
     if (paymentSettingsQuery.data) {
-      setPaymentEnabled(paymentSettingsQuery.data.enabled)
-      setPaymentAmount(paymentSettingsQuery.data.amount)
-      setPaymentCurrency(paymentSettingsQuery.data.currency || 'NGN')
+      setPaymentEnabled(paymentSettingsQuery.data.enabled);
+      setPaymentAmount(paymentSettingsQuery.data.amount);
+      setPaymentCurrency(paymentSettingsQuery.data.currency || "NGN");
       setPaymentDescription(
-        paymentSettingsQuery.data.description || 'FESHIA Application Processing Fee',
-      )
+        paymentSettingsQuery.data.description ||
+          "FESHIA Application Processing Fee",
+      );
     }
-  }, [paymentSettingsQuery.data])
+  }, [paymentSettingsQuery.data]);
 
-  if (isLoading) return <PageLoader label="Loading system settings..." />
+  if (isLoading) return <PageLoader label="Loading system settings..." />;
   if (isError || !settings) {
     return (
       <div className="space-y-6">
         <PageHeader
           title="System Settings & API Sync Health"
-          description="Configure registration invitation expiry, sync countries, university directory sync, and AI search embeddings."
+          description="Configure registration invitation expiry, sync countries, institution directory sync, and AI search embeddings."
         />
         <ErrorState
           title="Failed to load system settings"
@@ -93,31 +101,31 @@ function AdminSettingsPage() {
           onRetry={() => refetch()}
         />
       </div>
-    )
+    );
   }
 
   const handleSave = async (e: React.FormEvent) => {
-    e.preventDefault()
+    e.preventDefault();
     try {
       await updateMutation.mutateAsync({
         invitation_token_expiry_hours: expiryHours,
         university_sync_countries: selectedCountries,
-      })
-      toast.success('System settings saved!')
+      });
+      toast.success("System settings saved!");
     } catch (err) {
-      toast.error(extract_message(err, 'Failed to save settings'))
+      toast.error(extract_message(err, "Failed to save settings"));
     }
-  }
+  };
 
   const handleSavePaymentSettings = async (e: React.FormEvent) => {
-    e.preventDefault()
+    e.preventDefault();
     if (!Number.isFinite(paymentAmount) || paymentAmount < 0) {
-      toast.error('Please enter a valid fee amount.')
-      return
+      toast.error("Please enter a valid fee amount.");
+      return;
     }
     if (!paymentDescription.trim()) {
-      toast.error('Please enter a payment description.')
-      return
+      toast.error("Please enter a payment description.");
+      return;
     }
     try {
       await updatePaymentMutation.mutateAsync({
@@ -125,18 +133,18 @@ function AdminSettingsPage() {
         amount: paymentAmount,
         currency: paymentCurrency,
         description: paymentDescription.trim(),
-      })
-      toast.success('Paystack payment settings saved!')
+      });
+      toast.success("Paystack payment settings saved!");
     } catch (err) {
-      toast.error(extract_message(err, 'Failed to save payment settings'))
+      toast.error(extract_message(err, "Failed to save payment settings"));
     }
-  }
+  };
 
   return (
     <div className="space-y-6">
       <PageHeader
         title="System Settings & API Sync Health"
-        description="Configure registration invitation expiry, Paystack application fee settings, university directory sync, and AI search embeddings."
+        description="Configure registration invitation expiry, Paystack application fee settings, institution directory sync, and AI search embeddings."
       />
 
       <div className="grid items-start gap-6 lg:grid-cols-2">
@@ -147,7 +155,10 @@ function AdminSettingsPage() {
             </CardHeader>
             <CardContent>
               <form onSubmit={handleSave} className="space-y-4">
-                <FormField label="Registration Invitation Expiry (Hours)" required>
+                <FormField
+                  label="Registration Invitation Expiry (Hours)"
+                  required
+                >
                   <Input
                     type="number"
                     min={1}
@@ -157,18 +168,24 @@ function AdminSettingsPage() {
                 </FormField>
                 <FormField
                   label="University Sync Countries"
-                  htmlFor="university-sync-countries"
-                  hint="Select countries synced from public university APIs"
+                  htmlFor="institution-sync-countries"
+                  hint="Select countries synced from public institution APIs"
                 >
                   <CountryMultiSelect
-                    id="university-sync-countries"
+                    id="institution-sync-countries"
                     value={selectedCountries}
                     onChange={setSelectedCountries}
                     disabled={updateMutation.isPending}
                   />
                 </FormField>
-                <Button type="submit" variant="accent" disabled={updateMutation.isPending}>
-                  {updateMutation.isPending ? 'Saving...' : 'Save Configuration'}
+                <Button
+                  type="submit"
+                  variant="accent"
+                  disabled={updateMutation.isPending}
+                >
+                  {updateMutation.isPending
+                    ? "Saving..."
+                    : "Save Configuration"}
                 </Button>
               </form>
             </CardContent>
@@ -182,17 +199,23 @@ function AdminSettingsPage() {
               </CardTitle>
               {paymentSettingsQuery.data && (
                 <Badge
-                  variant={paymentSettingsQuery.data.publicKeyConfigured ? 'success' : 'warning'}
+                  variant={
+                    paymentSettingsQuery.data.publicKeyConfigured
+                      ? "success"
+                      : "warning"
+                  }
                 >
                   {paymentSettingsQuery.data.publicKeyConfigured
-                    ? 'Paystack Key Ready'
-                    : 'Public Key Missing'}
+                    ? "Paystack Key Ready"
+                    : "Public Key Missing"}
                 </Badge>
               )}
             </CardHeader>
             <CardContent>
               {paymentSettingsQuery.isLoading ? (
-                <p className="text-xs text-muted-foreground">Loading payment settings...</p>
+                <p className="text-xs text-muted-foreground">
+                  Loading payment settings...
+                </p>
               ) : paymentSettingsQuery.isError ? (
                 <ErrorState
                   title="Failed to load payment settings"
@@ -200,12 +223,18 @@ function AdminSettingsPage() {
                   onRetry={() => paymentSettingsQuery.refetch()}
                 />
               ) : (
-                <form onSubmit={handleSavePaymentSettings} className="space-y-4">
+                <form
+                  onSubmit={handleSavePaymentSettings}
+                  className="space-y-4"
+                >
                   <div className="flex items-center justify-between gap-4 rounded-lg border border-border p-3">
                     <div className="min-w-0">
-                      <p className="text-sm font-medium">Require Application Processing Fee</p>
+                      <p className="text-sm font-medium">
+                        Require Application Processing Fee
+                      </p>
                       <p className="text-xs text-muted-foreground">
-                        Charge qualified enquiries via Paystack before transferring to Application Admin.
+                        Charge qualified enquiries via Paystack before
+                        transferring to Application Admin.
                       </p>
                     </div>
                     <Switch
@@ -222,7 +251,9 @@ function AdminSettingsPage() {
                         min={0}
                         step="any"
                         value={paymentAmount}
-                        onChange={(e) => setPaymentAmount(Number(e.target.value))}
+                        onChange={(e) =>
+                          setPaymentAmount(Number(e.target.value))
+                        }
                         disabled={updatePaymentMutation.isPending}
                       />
                     </FormField>
@@ -237,11 +268,17 @@ function AdminSettingsPage() {
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
-                          <SelectItem value="NGN">NGN — Nigerian Naira</SelectItem>
+                          <SelectItem value="NGN">
+                            NGN — Nigerian Naira
+                          </SelectItem>
                           <SelectItem value="USD">USD — US Dollar</SelectItem>
-                          <SelectItem value="GBP">GBP — British Pound</SelectItem>
+                          <SelectItem value="GBP">
+                            GBP — British Pound
+                          </SelectItem>
                           <SelectItem value="EUR">EUR — Euro</SelectItem>
-                          <SelectItem value="CAD">CAD — Canadian Dollar</SelectItem>
+                          <SelectItem value="CAD">
+                            CAD — Canadian Dollar
+                          </SelectItem>
                         </SelectContent>
                       </Select>
                     </FormField>
@@ -265,7 +302,9 @@ function AdminSettingsPage() {
                     variant="accent"
                     disabled={updatePaymentMutation.isPending}
                   >
-                    {updatePaymentMutation.isPending ? 'Saving...' : 'Save Payment Settings'}
+                    {updatePaymentMutation.isPending
+                      ? "Saving..."
+                      : "Save Payment Settings"}
                   </Button>
                 </form>
               )}
@@ -284,10 +323,14 @@ function AdminSettingsPage() {
                 <div className="min-w-0">
                   <p className="text-sm font-medium">Force Full Reindex</p>
                   <p className="text-xs text-muted-foreground">
-                    Rebuild vector embeddings across universities, destinations, and blogs.
+                    Rebuild vector embeddings across universities, destinations,
+                    and blogs.
                   </p>
                 </div>
-                <Switch checked={forceReindex} onCheckedChange={setForceReindex} />
+                <Switch
+                  checked={forceReindex}
+                  onCheckedChange={setForceReindex}
+                />
               </div>
               <Button
                 variant="outline"
@@ -295,17 +338,19 @@ function AdminSettingsPage() {
                 onClick={async () => {
                   try {
                     await reindexMutation.mutateAsync({
-                      entityType: 'all',
+                      entityType: "all",
                       forceReindex,
-                    })
-                    toast.success('AI embeddings reindex started!')
+                    });
+                    toast.success("AI embeddings reindex started!");
                   } catch (err) {
-                    toast.error(extract_message(err, 'Reindex failed'))
+                    toast.error(extract_message(err, "Reindex failed"));
                   }
                 }}
               >
                 <Sparkles className="h-4 w-4 text-accent" />
-                {reindexMutation.isPending ? 'Reindexing...' : 'Reindex Embeddings'}
+                {reindexMutation.isPending
+                  ? "Reindexing..."
+                  : "Reindex Embeddings"}
               </Button>
             </CardContent>
           </Card>
@@ -320,15 +365,17 @@ function AdminSettingsPage() {
               disabled={syncMutation.isPending}
               onClick={async () => {
                 try {
-                  await syncMutation.mutateAsync({ countries: selectedCountries })
-                  toast.success('University directory sync triggered!')
+                  await syncMutation.mutateAsync({
+                    countries: selectedCountries,
+                  });
+                  toast.success("University directory sync triggered!");
                 } catch (err) {
-                  toast.error(extract_message(err, 'Sync failed'))
+                  toast.error(extract_message(err, "Sync failed"));
                 }
               }}
             >
               <RefreshCw
-                className={`h-3.5 w-3.5 ${syncMutation.isPending ? 'animate-spin' : ''}`}
+                className={`h-3.5 w-3.5 ${syncMutation.isPending ? "animate-spin" : ""}`}
               />
               Run Sync Now
             </Button>
@@ -336,18 +383,20 @@ function AdminSettingsPage() {
           <CardContent className="min-w-0 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-xs text-muted-foreground">
               <span>
-                Last global sync:{' '}
+                Last global sync:{" "}
                 {settings.lastUniversitySyncAt
                   ? formatDateTime(settings.lastUniversitySyncAt)
-                  : 'Not yet synced'}
+                  : "Not yet synced"}
               </span>
               <span className="font-semibold text-foreground tabular-nums">
-                {settings.cachedUniversities.toLocaleString()} cached universities
+                {settings.cachedUniversities.toLocaleString()} cached
+                universities
               </span>
             </div>
             {settings.syncHealth.length === 0 ? (
               <p className="rounded-lg border border-dashed border-border p-4 text-xs text-muted-foreground">
-                No external sync runs recorded yet. Click "Run Sync Now" to populate the live university directory.
+                No external sync runs recorded yet. Click "Run Sync Now" to
+                populate the live institution directory.
               </p>
             ) : (
               <div className="space-y-2.5">
@@ -355,11 +404,11 @@ function AdminSettingsPage() {
                   const countLabel =
                     item.upserted !== undefined
                       ? `${item.upserted.toLocaleString()} upserted / ${(item.fetched ?? 0).toLocaleString()} fetched`
-                      : `${item.recordsCount.toLocaleString()} cached records`
+                      : `${item.recordsCount.toLocaleString()} cached records`;
                   const durationLabel =
                     item.durationMs !== undefined && item.durationMs > 0
                       ? ` • ${(item.durationMs / 1000).toFixed(1)}s`
-                      : ''
+                      : "";
                   return (
                     <div
                       key={item.provider}
@@ -368,7 +417,9 @@ function AdminSettingsPage() {
                       <div className="flex items-start justify-between gap-3">
                         <div className="min-w-0 flex-1">
                           <div className="flex flex-wrap items-center gap-2">
-                            <p className="text-sm font-semibold">{item.provider}</p>
+                            <p className="text-sm font-semibold">
+                              {item.provider}
+                            </p>
                             {item.rateLimited && (
                               <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-medium text-amber-800">
                                 Rate limited
@@ -390,7 +441,7 @@ function AdminSettingsPage() {
                         </p>
                       )}
                     </div>
-                  )
+                  );
                 })}
               </div>
             )}
@@ -428,6 +479,8 @@ function AdminSettingsPage() {
           </CardContent>
         </Card>
       </div>
+
+      <TargetIntakesCard />
     </div>
-  )
+  );
 }

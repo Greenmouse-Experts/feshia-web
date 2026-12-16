@@ -31,6 +31,7 @@ import {
 import { extract_message } from "@/api/client";
 import {
   usePublicCountriesDirectory,
+  usePublicIntakes,
   useSubmitEnquiry,
   useUniversitiesPage,
 } from "@/api/publicApi";
@@ -84,6 +85,8 @@ export function EnquiryModal() {
   const { user } = useAuth();
   const submitMutation = useSubmitEnquiry();
   const countriesQuery = usePublicCountriesDirectory();
+  const intakesQuery = usePublicIntakes();
+  const availableIntakes = intakesQuery.data ?? [];
 
   const [submittedRef, setSubmittedRef] = useState<string | null>(null);
   const [duplicateNote, setDuplicateNote] = useState(false);
@@ -107,7 +110,7 @@ export function EnquiryModal() {
       universityName: enquiryPrefill.universityName || "",
       programmeInterest: enquiryPrefill.programmeInterest || "",
       studyLevel: "Postgraduate",
-      intake: "September 2027",
+      intake: availableIntakes[0]?.label || "",
       message: "",
       consentGiven: false,
     },
@@ -146,7 +149,7 @@ export function EnquiryModal() {
         universityName: enquiryPrefill.universityName || "",
         programmeInterest: enquiryPrefill.programmeInterest || "",
         studyLevel: "Postgraduate",
-        intake: "September 2027",
+        intake: availableIntakes[0]?.label || "",
         message: "",
         consentGiven: false,
       });
@@ -172,6 +175,17 @@ export function EnquiryModal() {
     countriesQuery.data,
     form,
   ]);
+
+  const selectedIntake = form.watch("intake");
+  useEffect(() => {
+    if (!enquiryModalOpen || availableIntakes.length === 0) return;
+    const isValid = availableIntakes.some(
+      (item) => item.label === selectedIntake || item.id === selectedIntake,
+    );
+    if (!selectedIntake || !isValid) {
+      form.setValue("intake", availableIntakes[0].label);
+    }
+  }, [enquiryModalOpen, availableIntakes, selectedIntake, form]);
 
   const universitiesQuery = useUniversitiesPage({
     search: debouncedUniversitySearch || undefined,
@@ -551,10 +565,43 @@ export function EnquiryModal() {
                   {...form.register("programmeInterest")}
                 />
               </FormField>
-              <FormField label="Study Intake" hint="Optional">
-                <Input
-                  placeholder="e.g. September 2027"
-                  {...form.register("intake")}
+              <FormField
+                label="Study Intake"
+                hint={
+                  availableIntakes.length === 0 && !intakesQuery.isLoading
+                    ? "No active intakes configured"
+                    : "Optional"
+                }
+              >
+                <Controller
+                  control={form.control}
+                  name="intake"
+                  render={({ field }) => (
+                    <Select
+                      value={field.value || ""}
+                      onValueChange={field.onChange}
+                      disabled={intakesQuery.isLoading || availableIntakes.length === 0}
+                    >
+                      <SelectTrigger>
+                        <SelectValue
+                          placeholder={
+                            intakesQuery.isLoading
+                              ? "Loading intakes..."
+                              : availableIntakes.length === 0
+                                ? "No active intakes available"
+                                : "Select target intake"
+                          }
+                        />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {availableIntakes.map((item) => (
+                          <SelectItem key={item.id} value={item.label}>
+                            {item.label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  )}
                 />
               </FormField>
             </div>

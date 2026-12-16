@@ -6,9 +6,10 @@ import {
   unwrapEnvelope,
 } from './client'
 import { downloadPaymentReceipt } from '@/lib/paystack'
-import { fetchPublicCountriesDirectory } from './publicApi'
+import { extractTargetIntakes, fetchPublicCountriesDirectory, publicKeys } from './publicApi'
 import { normalizePaymentRecord, type RawPaymentRecord } from './studentApi'
 import type {
+  CreateTargetIntakePayload,
   AuditLog,
   PaginatedResult,
   PaymentConfig,
@@ -19,7 +20,9 @@ import type {
   SyncProviderStatus,
   SyncRecentSourceItem,
   SystemSettings,
+  TargetIntake,
   University,
+  UpdateTargetIntakePayload,
   User,
   UserRole,
   UserStatus,
@@ -42,6 +45,7 @@ export const adminKeys = {
     ['admin', 'audit-logs', filters] as const,
   reports: ['admin', 'reports'] as const,
   settings: ['admin', 'settings'] as const,
+  intakes: ['admin', 'intakes'] as const,
   paymentSettings: ['admin', 'payment-settings'] as const,
   payments: (filters?: { page?: number; limit?: number; search?: string; status?: string }) =>
     ['admin', 'payments', filters] as const,
@@ -799,4 +803,74 @@ export async function downloadAdminPaymentReceipt(paymentId: string, reference?:
     `/payments/${encodeURIComponent(paymentId)}/receipt`,
     reference || paymentId,
   )
+}
+
+export function useAdminIntakes() {
+  return useQuery({
+    queryKey: adminKeys.intakes,
+    queryFn: async (): Promise<TargetIntake[]> => {
+      try {
+        const res = await apiClient.get('/admin/intakes')
+        return extractTargetIntakes(res.data)
+      } catch (err) {
+        throw new Error(extract_message(err, 'Failed to load target intakes'))
+      }
+    },
+  })
+}
+
+export function useCreateAdminIntake() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (payload: CreateTargetIntakePayload): Promise<TargetIntake> => {
+      try {
+        const res = await apiClient.post('/admin/intakes', payload)
+        return unwrapEnvelope<TargetIntake>(res.data)
+      } catch (err) {
+        throw new Error(extract_message(err, 'Failed to create target intake'))
+      }
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: adminKeys.intakes })
+      queryClient.invalidateQueries({ queryKey: publicKeys.intakes })
+    },
+  })
+}
+
+export function useUpdateAdminIntake() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async ({
+      id,
+      ...payload
+    }: UpdateTargetIntakePayload): Promise<TargetIntake> => {
+      try {
+        const res = await apiClient.patch(`/admin/intakes/${encodeURIComponent(id)}`, payload)
+        return unwrapEnvelope<TargetIntake>(res.data)
+      } catch (err) {
+        throw new Error(extract_message(err, 'Failed to update target intake'))
+      }
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: adminKeys.intakes })
+      queryClient.invalidateQueries({ queryKey: publicKeys.intakes })
+    },
+  })
+}
+
+export function useDeleteAdminIntake() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (id: string) => {
+      try {
+        await apiClient.delete(`/admin/intakes/${encodeURIComponent(id)}`)
+      } catch (err) {
+        throw new Error(extract_message(err, 'Failed to delete target intake'))
+      }
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: adminKeys.intakes })
+      queryClient.invalidateQueries({ queryKey: publicKeys.intakes })
+    },
+  })
 }

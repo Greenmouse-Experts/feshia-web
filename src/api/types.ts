@@ -122,6 +122,36 @@ export interface University {
   tuitionDisclaimer?: string | null
 }
 
+export interface TargetIntake {
+  id: string
+  label: string
+  startDate?: string | null
+  endDate: string
+  isActive: boolean
+  sortOrder?: number
+  isExpired?: boolean
+  isAvailableToStudents?: boolean
+  createdAt?: string
+  updatedAt?: string
+}
+
+export interface CreateTargetIntakePayload {
+  label: string
+  endDate: string
+  startDate?: string | null
+  isActive?: boolean
+  sortOrder?: number
+}
+
+export interface UpdateTargetIntakePayload {
+  id: string
+  label?: string
+  endDate?: string
+  startDate?: string | null
+  isActive?: boolean
+  sortOrder?: number
+}
+
 export type EnquirySource =
   | 'UNIVERSITY_KNOW_MORE'
   | 'TALK_TO_CONSULTANT'

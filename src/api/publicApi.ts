@@ -8,6 +8,7 @@ import type {
   FaqItem,
   PaginatedResult,
   StudyDestination,
+  TargetIntake,
   University,
 } from './types'
 
@@ -23,6 +24,7 @@ export const publicKeys = {
   }) => ['public', 'universities', filters] as const,
   university: (id: string) => ['public', 'university', id] as const,
   countries: ['public', 'countries'] as const,
+  intakes: ['public', 'intakes'] as const,
   blogs: (filters?: { page?: number; limit?: number; search?: string; category?: string }) =>
     ['public', 'blogs', filters] as const,
   blog: (slug: string) => ['public', 'blog', slug] as const,
@@ -367,6 +369,38 @@ export function usePublicCountries() {
     queryFn: async (): Promise<string[]> => {
       const res = await fetchPublicCountriesDirectory()
       return res.countries
+    },
+  })
+}
+
+export function extractTargetIntakes(payload: unknown): TargetIntake[] {
+  const raw = unwrapEnvelope<
+    TargetIntake[] | { items?: TargetIntake[]; intakes?: TargetIntake[] }
+  >(payload)
+  const list = Array.isArray(raw)
+    ? raw
+    : Array.isArray(raw?.intakes)
+      ? raw.intakes
+      : Array.isArray(raw?.items)
+        ? raw.items
+        : []
+  return [...list].sort(
+    (a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0) || a.label.localeCompare(b.label),
+  )
+}
+
+export function usePublicIntakes() {
+  return useQuery({
+    queryKey: publicKeys.intakes,
+    queryFn: async (): Promise<TargetIntake[]> => {
+      try {
+        const res = await apiClient.get('/public/intakes')
+        return extractTargetIntakes(res.data).filter(
+          (item) => item.isActive !== false && item.isExpired !== true,
+        )
+      } catch (err) {
+        throw new Error(extract_message(err, 'Failed to load study intakes'))
+      }
     },
   })
 }
