@@ -38,7 +38,7 @@ export function ApplicationTable({ records }: ApplicationTableProps) {
             <TableHead>institution & Programme</TableHead>
             <TableHead>Owner Officer</TableHead>
             <TableHead>Processing Stage</TableHead>
-            <TableHead>Application Fee</TableHead>
+            <TableHead>Processing Fee</TableHead>
             <TableHead>Updated</TableHead>
             <TableHead className="text-right">Action</TableHead>
           </TableRow>
@@ -69,7 +69,9 @@ export function ApplicationTable({ records }: ApplicationTableProps) {
               </TableCell>
               <TableCell>
                 <StatusBadge
-                  status={application.applicationPaymentStatus ?? "NOT_REQUESTED"}
+                  status={
+                    application.applicationPaymentStatus ?? "NOT_REQUESTED"
+                  }
                 />
               </TableCell>
               <TableCell className="text-xs text-muted-foreground">

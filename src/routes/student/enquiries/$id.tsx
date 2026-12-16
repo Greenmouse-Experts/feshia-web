@@ -76,8 +76,7 @@ function StudentEnquiryDetailPage() {
     }
     const list = paymentsQuery.data ?? [];
     const forEnquiry = list.filter(
-      (item) =>
-        item.enquiryId === id && item.paymentType !== "APPLICATION_FEE",
+      (item) => item.enquiryId === id && item.paymentType !== "APPLICATION_FEE",
     );
     if (forEnquiry.length === 0) return null;
     return (
@@ -88,8 +87,7 @@ function StudentEnquiryDetailPage() {
   const applicationPayment =
     enquiryQuery.data?.applicationPayment ??
     (paymentsQuery.data ?? []).find(
-      (item) =>
-        item.enquiryId === id && item.paymentType === "APPLICATION_FEE",
+      (item) => item.enquiryId === id && item.paymentType === "APPLICATION_FEE",
     ) ??
     null;
 
@@ -157,9 +155,7 @@ function StudentEnquiryDetailPage() {
   );
   const isApplicationFeePaid =
     enquiryQuery.data?.isApplicationFeePaid ??
-    Boolean(
-      applicationPayment && isPaymentPaid(applicationPayment.status),
-    );
+    Boolean(applicationPayment && isPaymentPaid(applicationPayment.status));
   const showPaymentSection =
     Boolean(matchedPayment) ||
     (isQualified && (paymentConfig?.enabled ?? true));
@@ -167,7 +163,9 @@ function StudentEnquiryDetailPage() {
     (showPaymentSection && !isPaid) ||
     Boolean(applicationPayment && !isApplicationFeePaid);
   const headerPayTarget: StudentPayment | undefined =
-    showPaymentSection && !isPaid ? undefined : (applicationPayment ?? undefined);
+    showPaymentSection && !isPaid
+      ? undefined
+      : (applicationPayment ?? undefined);
   const displayAmount = matchedPayment?.amount ?? paymentConfig?.amount ?? 0;
   const displayCurrency =
     matchedPayment?.currency ?? paymentConfig?.currency ?? "NGN";
@@ -400,7 +398,8 @@ function StudentEnquiryDetailPage() {
                     className="w-full"
                     disabled={isDownloadingReceipt}
                     onClick={() =>
-                      matchedPayment && void handleDownloadReceipt(matchedPayment)
+                      matchedPayment &&
+                      void handleDownloadReceipt(matchedPayment)
                     }
                   >
                     <Download className="h-4 w-4" />
@@ -488,8 +487,8 @@ function StudentEnquiryDetailPage() {
                       <GraduationCap className="h-4 w-4 text-accent" />
                     )}
                     {isApplicationFeePaid
-                      ? "University Application Fee Paid"
-                      : "University Application Fee"}
+                      ? "University Processing Fee Paid"
+                      : "University Processing Fee"}
                   </span>
                   <StatusBadge status={applicationPayment.status} />
                 </CardTitle>
@@ -498,14 +497,14 @@ function StudentEnquiryDetailPage() {
                 <p className="text-xs leading-relaxed text-muted-foreground">
                   {applicationPayment.customMessage ||
                     (isApplicationFeePaid
-                      ? "Your university application fee has been verified. Your advisor can now prepare and submit your application."
-                      : "Your application has been marked Qualified. Complete the university application fee via Paystack so preparation and submission can proceed.")}
+                      ? "Your university processing fee has been verified. Your advisor can now prepare and submit your application."
+                      : "Your application has been marked Qualified. Complete the university processing fee via Paystack so preparation and submission can proceed.")}
                 </p>
 
                 <div className="rounded-lg border border-border bg-card px-3 py-2.5 space-y-1">
                   <p className="text-[11px] font-medium text-muted-foreground">
                     {applicationPayment.description ||
-                      "FESHIA University Application Fee"}
+                      "FESHIA University Processing Fee"}
                   </p>
                   <p className="text-lg font-bold text-foreground">
                     {formatCurrency(
@@ -558,7 +557,7 @@ function StudentEnquiryDetailPage() {
                       ) : (
                         <>
                           <ShieldCheck className="h-4 w-4" />
-                          Pay University Application Fee
+                          Pay University Processing Fee
                         </>
                       )}
                     </Button>

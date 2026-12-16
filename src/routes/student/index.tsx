@@ -1,5 +1,11 @@
 import { Link, createFileRoute } from "@tanstack/react-router";
-import { Bell, Calendar, CreditCard, FileText, MessageSquare } from "lucide-react";
+import {
+  Bell,
+  Calendar,
+  CreditCard,
+  FileText,
+  MessageSquare,
+} from "lucide-react";
 import { useAuth } from "@/store/authStore";
 import { useStudentDashboard } from "@/api/studentApi";
 import { PageHeader } from "@/components/layout/PageHeader";
@@ -92,12 +98,12 @@ function StudentDashboardPage() {
                   <p className="font-semibold text-sm">
                     {payment.description ||
                       (payment.paymentType === "APPLICATION_FEE"
-                        ? "FESHIA University Application Fee"
+                        ? "FESHIA University Processing Fee"
                         : "FESHIA Application Processing Fee")}
                   </p>
                   <p className="text-xs text-muted-foreground">
                     {payment.paymentType === "APPLICATION_FEE"
-                      ? "University Application Fee"
+                      ? "University Processing Fee"
                       : "Processing Fee"}
                     {payment.enquiryReference
                       ? ` • ${payment.enquiryReference}`

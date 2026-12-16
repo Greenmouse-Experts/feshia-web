@@ -79,7 +79,7 @@ function AdminSettingsPage() {
   const [applicationPaymentCurrency, setApplicationPaymentCurrency] =
     useState("NGN");
   const [applicationPaymentDescription, setApplicationPaymentDescription] =
-    useState("FESHIA University Application Fee");
+    useState("FESHIA University Processing Fee");
 
   useEffect(() => {
     if (settings) {
@@ -111,7 +111,7 @@ function AdminSettingsPage() {
       );
       setApplicationPaymentDescription(
         applicationPaymentSettingsQuery.data.description ||
-          "FESHIA University Application Fee",
+          "FESHIA University Processing Fee",
       );
     }
   }, [applicationPaymentSettingsQuery.data]);
@@ -169,19 +169,17 @@ function AdminSettingsPage() {
     }
   };
 
-  const handleSaveApplicationPaymentSettings = async (
-    e: React.FormEvent,
-  ) => {
+  const handleSaveApplicationPaymentSettings = async (e: React.FormEvent) => {
     e.preventDefault();
     if (
       !Number.isFinite(applicationPaymentAmount) ||
       applicationPaymentAmount < 0
     ) {
-      toast.error("Please enter a valid application fee amount.");
+      toast.error("Please enter a valid processing fee amount.");
       return;
     }
     if (!applicationPaymentDescription.trim()) {
-      toast.error("Please enter an application fee description.");
+      toast.error("Please enter an processing fee description.");
       return;
     }
     try {
@@ -191,7 +189,7 @@ function AdminSettingsPage() {
         currency: applicationPaymentCurrency,
         description: applicationPaymentDescription.trim(),
       });
-      toast.success("University application fee settings saved!");
+      toast.success("University processing fee settings saved!");
     } catch (err) {
       toast.error(
         extract_message(err, "Failed to save application payment settings"),
@@ -203,7 +201,7 @@ function AdminSettingsPage() {
     <div className="space-y-6">
       <PageHeader
         title="System Settings & API Sync Health"
-        description="Configure registration invitation expiry, Paystack application fee settings, institution directory sync, and AI search embeddings."
+        description="Configure registration invitation expiry, Paystack processing fee settings, institution directory sync, and AI search embeddings."
       />
 
       <div className="grid items-start gap-6 lg:grid-cols-2">
@@ -254,7 +252,7 @@ function AdminSettingsPage() {
             <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2">
               <CardTitle className="flex items-center gap-2 text-base">
                 <CreditCard className="h-4 w-4 shrink-0 text-accent" />
-                Paystack Application Fee
+                Paystack Processing Fee
               </CardTitle>
               {paymentSettingsQuery.data && (
                 <Badge
@@ -374,7 +372,7 @@ function AdminSettingsPage() {
             <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2">
               <CardTitle className="flex items-center gap-2 text-base">
                 <GraduationCap className="h-4 w-4 shrink-0 text-accent" />
-                University Application Fee (Stage 2)
+                Institution Processing Fee (Stage 2)
               </CardTitle>
               {applicationPaymentSettingsQuery.data && (
                 <Badge
@@ -409,12 +407,12 @@ function AdminSettingsPage() {
                   <div className="flex items-center justify-between gap-4 rounded-lg border border-border p-3">
                     <div className="min-w-0">
                       <p className="text-sm font-medium">
-                        Require University Application Fee
+                        Require University Processing Fee
                       </p>
                       <p className="text-xs text-muted-foreground">
                         Charged once an application is marked Qualified.
-                        Progression to Application Preparation or Submission
-                        is blocked until it is paid.
+                        Progression to Application Preparation or Submission is
+                        blocked until it is paid.
                       </p>
                     </div>
                     <Switch
@@ -425,7 +423,7 @@ function AdminSettingsPage() {
                   </div>
 
                   <div className="grid gap-3 sm:grid-cols-2">
-                    <FormField label="Application Fee Amount" required>
+                    <FormField label="Processing Fee Amount" required>
                       <Input
                         type="number"
                         min={0}
@@ -474,7 +472,7 @@ function AdminSettingsPage() {
                       onChange={(e) =>
                         setApplicationPaymentDescription(e.target.value)
                       }
-                      placeholder="FESHIA University Application Fee"
+                      placeholder="FESHIA Institution Processing Fee"
                       disabled={updateApplicationPaymentMutation.isPending}
                     />
                   </FormField>
@@ -486,7 +484,7 @@ function AdminSettingsPage() {
                   >
                     {updateApplicationPaymentMutation.isPending
                       ? "Saving..."
-                      : "Save Application Fee Settings"}
+                      : "Save Processing Fee Settings"}
                   </Button>
                 </form>
               )}

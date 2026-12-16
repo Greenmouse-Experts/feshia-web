@@ -97,9 +97,12 @@ function ApplicationDetailPage() {
         adminName: user?.name ?? "Application Admin",
       });
       setStudentVisibleNote("");
-      if (status === "Qualified" && result.applicationPaymentStatus === "PENDING") {
+      if (
+        status === "Qualified" &&
+        result.applicationPaymentStatus === "PENDING"
+      ) {
         toast.success(
-          "Application marked Qualified — university application fee invoice sent to the student.",
+          "Application marked Qualified — university processing fee invoice sent to the student.",
         );
       } else {
         toast.success("Internal processing status updated");
@@ -217,12 +220,14 @@ function ApplicationDetailPage() {
               application.applicationPayment) && (
               <div className="mt-5 space-y-2 border-t border-border pt-4 text-xs text-muted-foreground">
                 <p className="font-semibold text-foreground">
-                  University Application Fee
+                  University Processing Fee
                 </p>
                 <div className="flex items-center justify-between gap-2">
                   <span>Status</span>
                   <StatusBadge
-                    status={application.applicationPaymentStatus ?? "NOT_REQUESTED"}
+                    status={
+                      application.applicationPaymentStatus ?? "NOT_REQUESTED"
+                    }
                   />
                 </div>
                 {application.applicationPayment && (
@@ -249,9 +254,9 @@ function ApplicationDetailPage() {
                 {application.applicationPaymentStatus === "PENDING" &&
                   !application.isApplicationFeePaid && (
                     <p className="text-amber-700">
-                      Waiting for the student to pay the university
-                      application fee. Progression to Application Preparation
-                      or Application Submitted is blocked until it is paid.
+                      Waiting for the student to pay the university application
+                      fee. Progression to Application Preparation or Application
+                      Submitted is blocked until it is paid.
                     </p>
                   )}
               </div>
