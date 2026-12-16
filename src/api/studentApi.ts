@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { apiClient, extract_message, unwrapEnvelope } from './client'
+import { normalizeApplicationStatusLabel } from './applicationsApi'
 import { downloadPaymentReceipt } from '@/lib/paystack'
 import type {
   ActivityAttachment,
@@ -57,29 +58,6 @@ export interface StudentApplicationProgress {
   ownerAdminName: string | null
   notes: string | null
   importantDates: { label: string; date: string }[]
-}
-
-const APP_STATUS_FROM_API: Record<string, string> = {
-  HANDOVER_ACCEPTED: 'Handover Accepted',
-  INITIAL_CONSULTATION: 'Initial Consultation',
-  DOCUMENTS_REQUESTED: 'Documents Requested',
-  DOCUMENTS_RECEIVED: 'Documents Received',
-  APPLICATION_PREPARATION: 'Application Preparation',
-  APPLICATION_SUBMITTED: 'Application Submitted',
-  AWAITING_UNIVERSITY_DECISION: 'Awaiting University Decision',
-  OFFER_RECEIVED: 'Offer Received',
-  ADDITIONAL_REQUIREMENTS_PENDING: 'Additional Requirements Pending',
-  VISA_GUIDANCE: 'Visa Guidance',
-  ADMISSION_COMPLETED: 'Admission Completed',
-  NOT_PROCEEDING: 'Not Proceeding',
-  CLOSED: 'Closed',
-}
-
-function normalizeApplicationStatusLabel(rawStatus?: string | null): string | null {
-  if (!rawStatus) return null
-  const trimmed = rawStatus.trim()
-  if (!trimmed) return null
-  return APP_STATUS_FROM_API[trimmed] ?? trimmed
 }
 
 function normalizeImportantDates(raw: unknown): { label: string; date: string }[] {

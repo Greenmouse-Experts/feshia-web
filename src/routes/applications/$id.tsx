@@ -3,8 +3,10 @@ import { Link, createFileRoute } from "@tanstack/react-router";
 import { ArrowLeft } from "lucide-react";
 import { toast } from "sonner";
 import {
+  DEFAULT_APPLICATION_STAGES,
   useAddApplicationActivity,
   useApplicationDetail,
+  useApplicationStages,
   useUpdateApplicationStatus,
 } from "@/api/applicationsApi";
 import { extract_message } from "@/api/client";
@@ -35,26 +37,11 @@ export const Route = createFileRoute("/applications/$id")({
   component: ApplicationDetailPage,
 });
 
-const PROCESSING_STAGES: ApplicationProcessingStatus[] = [
-  "Handover Accepted",
-  "Initial Consultation",
-  "Documents Requested",
-  "Documents Received",
-  "Application Preparation",
-  "Application Submitted",
-  "Awaiting University Decision",
-  "Offer Received",
-  "Additional Requirements Pending",
-  "Visa Guidance",
-  "Admission Completed",
-  "Not Proceeding",
-  "Closed",
-];
-
 function ApplicationDetailPage() {
   const { id } = Route.useParams();
   const { user } = useAuth();
   const { data, isLoading, isError, error, refetch } = useApplicationDetail(id);
+  const { data: stages = DEFAULT_APPLICATION_STAGES } = useApplicationStages();
   const updateMutation = useUpdateApplicationStatus(id);
 
   const [status, setStatus] =
@@ -167,7 +154,7 @@ function ApplicationDetailPage() {
           </CardHeader>
           <CardContent>
             <form onSubmit={handleSaveStatus} className="space-y-4">
-              <FormField label="Processing Stage (13 Stages)" required>
+              <FormField label="Processing Stage" required>
                 <Select
                   value={status}
                   onValueChange={(v) =>
@@ -178,9 +165,9 @@ function ApplicationDetailPage() {
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    {PROCESSING_STAGES.map((s) => (
-                      <SelectItem key={s} value={s}>
-                        {s}
+                    {stages.map((s) => (
+                      <SelectItem key={s.value} value={s.label}>
+                        {s.label}
                       </SelectItem>
                     ))}
                   </SelectContent>

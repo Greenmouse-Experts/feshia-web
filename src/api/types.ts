@@ -282,20 +282,32 @@ export interface ProspectTransfer {
   createdAt: string
 }
 
+export interface ApplicationStageItem {
+  value: string
+  label: string
+  order: number
+}
+
 export type ApplicationProcessingStatus =
   | 'Handover Accepted'
   | 'Initial Consultation'
   | 'Documents Requested'
   | 'Documents Received'
+  | 'Qualified'
   | 'Application Preparation'
   | 'Application Submitted'
   | 'Awaiting University Decision'
   | 'Offer Received'
+  | 'Tuition Deposit Paid'
   | 'Additional Requirements Pending'
-  | 'Visa Guidance'
+  | 'Visa Submitted'
+  | 'Visa Granted'
+  | 'Visa Rejection'
+  | 'Predeparture Briefing'
   | 'Admission Completed'
-  | 'Not Proceeding'
+  | 'Re-application'
   | 'Closed'
+  | (string & {})
 
 export interface ApplicationRecord {
   id: string

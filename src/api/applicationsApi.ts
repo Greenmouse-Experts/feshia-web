@@ -5,6 +5,7 @@ import type {
   ActivityType,
   ApplicationProcessingStatus,
   ApplicationRecord,
+  ApplicationStageItem,
   Enquiry,
   LeadActivity,
   ProspectTransfer,
@@ -13,30 +14,77 @@ import type {
 export const applicationsKeys = {
   all: ['applications'] as const,
   stats: ['applications', 'stats'] as const,
+  stages: ['applications', 'stages'] as const,
   list: (filters?: { status?: string; search?: string; page?: number; limit?: number }) =>
     ['applications', 'list', filters] as const,
   detail: (id: string) => ['applications', 'detail', id] as const,
 }
 
-const APP_STATUS_TO_API: Record<string, string> = {
-  'Handover Accepted': 'HANDOVER_ACCEPTED',
-  'Initial Consultation': 'INITIAL_CONSULTATION',
-  'Documents Requested': 'DOCUMENTS_REQUESTED',
-  'Documents Received': 'DOCUMENTS_RECEIVED',
-  'Application Preparation': 'APPLICATION_PREPARATION',
-  'Application Submitted': 'APPLICATION_SUBMITTED',
-  'Awaiting University Decision': 'AWAITING_UNIVERSITY_DECISION',
-  'Offer Received': 'OFFER_RECEIVED',
-  'Additional Requirements Pending': 'ADDITIONAL_REQUIREMENTS_PENDING',
+export const DEFAULT_APPLICATION_STAGES: ApplicationStageItem[] = [
+  { value: 'HANDOVER_ACCEPTED', label: 'Handover Accepted', order: 1 },
+  { value: 'INITIAL_CONSULTATION', label: 'Initial Consultation', order: 2 },
+  { value: 'DOCUMENTS_REQUESTED', label: 'Documents Requested', order: 3 },
+  { value: 'DOCUMENTS_RECEIVED', label: 'Documents Received', order: 4 },
+  { value: 'QUALIFIED', label: 'Qualified', order: 5 },
+  { value: 'APPLICATION_PREPARATION', label: 'Application Preparation', order: 6 },
+  { value: 'APPLICATION_SUBMITTED', label: 'Application Submitted', order: 7 },
+  { value: 'AWAITING_UNIVERSITY_DECISION', label: 'Awaiting University Decision', order: 8 },
+  { value: 'OFFER_RECEIVED', label: 'Offer Received', order: 9 },
+  { value: 'TUITION_DEPOSIT_PAID', label: 'Tuition Deposit Paid', order: 10 },
+  { value: 'ADDITIONAL_REQUIREMENTS_PENDING', label: 'Additional Requirements Pending', order: 11 },
+  { value: 'VISA_SUBMITTED', label: 'Visa Submitted', order: 12 },
+  { value: 'VISA_GRANTED', label: 'Visa Granted', order: 13 },
+  { value: 'VISA_REJECTION', label: 'Visa Rejection', order: 14 },
+  { value: 'PREDEPARTURE_BRIEFING', label: 'Predeparture Briefing', order: 15 },
+  { value: 'ADMISSION_COMPLETED', label: 'Admission Completed', order: 16 },
+  { value: 'RE_APPLICATION', label: 'Re-application', order: 17 },
+  { value: 'CLOSED', label: 'Closed', order: 18 },
+]
+
+export const APP_STATUS_TO_API: Record<string, string> = {
+  ...Object.fromEntries(DEFAULT_APPLICATION_STAGES.map((s) => [s.label, s.value])),
+  // Legacy aliases retained for existing records
   'Visa Guidance': 'VISA_GUIDANCE',
-  'Admission Completed': 'ADMISSION_COMPLETED',
   'Not Proceeding': 'NOT_PROCEEDING',
-  Closed: 'CLOSED',
 }
 
-const APP_STATUS_FROM_API: Record<string, ApplicationProcessingStatus> = Object.fromEntries(
+export const APP_STATUS_FROM_API: Record<string, ApplicationProcessingStatus> = Object.fromEntries(
   Object.entries(APP_STATUS_TO_API).map(([label, code]) => [code, label as ApplicationProcessingStatus]),
 ) as Record<string, ApplicationProcessingStatus>
+
+export function normalizeApplicationStatusLabel(rawStatus?: string | null): string | null {
+  if (!rawStatus) return null
+  const trimmed = rawStatus.trim()
+  if (!trimmed) return null
+  return APP_STATUS_FROM_API[trimmed] ?? trimmed
+}
+
+export function useApplicationStages() {
+  return useQuery({
+    queryKey: applicationsKeys.stages,
+    queryFn: async () => {
+      try {
+        const res = await apiClient.get('/applications/stages')
+        const raw = unwrapEnvelope<ApplicationStageItem[]>(res.data)
+        if (!Array.isArray(raw) || raw.length === 0) {
+          return DEFAULT_APPLICATION_STAGES
+        }
+        const sorted = [...raw].sort((a, b) => a.order - b.order)
+        for (const stage of sorted) {
+          if (stage.label && stage.value) {
+            APP_STATUS_TO_API[stage.label] = stage.value
+            APP_STATUS_FROM_API[stage.value] = stage.label
+          }
+        }
+        return sorted
+      } catch {
+        return DEFAULT_APPLICATION_STAGES
+      }
+    },
+    placeholderData: DEFAULT_APPLICATION_STAGES,
+    staleTime: 5 * 60 * 1000,
+  })
+}
 
 type RawApplicationActivity = LeadActivity & { admin?: { name?: string | null } | null }
 type RawApplicationEnquiry = Enquiry & { university?: { name?: string | null } | null }
