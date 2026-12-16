@@ -166,7 +166,7 @@ function CrmAppointmentsPage() {
             assignedAdminId && assignedAdminId !== "UNASSIGNED"
               ? assignedAdminId
               : undefined,
-          locationDetails: locationDetails.trim() || undefined,
+          locationDetails: locationDetails.trim(),
           notes: notes.trim(),
         });
         toast.success(
@@ -187,7 +187,7 @@ function CrmAppointmentsPage() {
           assignedAdminId && assignedAdminId !== "UNASSIGNED"
             ? assignedAdminId
             : undefined,
-        locationDetails: locationDetails.trim() || undefined,
+        locationDetails: locationDetails.trim(),
         notes: notes.trim(),
       });
       toast.success(`Appointment for ${activeApt.studentName} confirmed.`);
@@ -475,10 +475,10 @@ function CrmAppointmentsPage() {
                 ? `Propose a new consultation date and time for ${activeApt?.studentName}. The student can accept, decline, or cancel.`
                 : activeApt?.locationType === "PHYSICAL" ||
                     activeApt?.locationType === "IN_PERSON"
-                  ? `Confirm the physical consultation for ${activeApt?.studentName} and provide the office / physical address.`
+                  ? `Confirm the physical consultation for ${activeApt?.studentName} and optionally provide the office / physical address.`
                   : activeApt?.locationType === "VIRTUAL"
-                    ? `Confirm the virtual consultation for ${activeApt?.studentName} and share the online meeting link.`
-                    : `Confirm the consultation for ${activeApt?.studentName} and share meeting link or physical address.`}
+                    ? `Confirm the virtual consultation for ${activeApt?.studentName} and optionally share an online meeting link.`
+                    : `Confirm the consultation for ${activeApt?.studentName} and optionally share a meeting link or physical address.`}
             </DialogDescription>
           </DialogHeader>
 
@@ -525,17 +525,17 @@ function CrmAppointmentsPage() {
               label={
                 activeApt?.locationType === "PHYSICAL" ||
                 activeApt?.locationType === "IN_PERSON"
-                  ? "Physical Address"
+                  ? "Physical Address (Optional)"
                   : activeApt?.locationType === "VIRTUAL"
-                    ? "Meeting Link"
-                    : "Location Details (Meeting Link or Physical Address)"
+                    ? "Meeting Link (Optional)"
+                    : "Location Details (Optional)"
               }
               hint={
                 activeApt?.locationType === "PHYSICAL" ||
                 activeApt?.locationType === "IN_PERSON"
-                  ? "Provide the office or physical meeting address for the student."
+                  ? "Optional — provide the office or physical meeting address for the student."
                   : activeApt?.locationType === "VIRTUAL"
-                    ? "Paste the Google Meet, Zoom, or video consultation link."
+                    ? "Optional — paste the Google Meet, Zoom, or video consultation link if you have one ready."
                     : "Optional — meeting URL or physical office address"
               }
             >

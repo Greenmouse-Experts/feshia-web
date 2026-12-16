@@ -384,7 +384,7 @@ export function useUpdateCrmAppointment() {
         if (status) body.status = status
         if (scheduledAt) body.scheduledAt = scheduledAt
         if (adminId) body.adminId = adminId
-        if (locationDetails !== undefined && locationDetails.trim()) {
+        if (locationDetails !== undefined) {
           body.locationDetails = locationDetails.trim()
         }
         if (notes !== undefined) body.notes = notes

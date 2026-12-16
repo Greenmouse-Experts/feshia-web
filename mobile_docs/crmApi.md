@@ -133,8 +133,10 @@ Response `data`: partial users → normalized `User[]`
   (falls back to single-page meta). Appointments normalized as in
   [studentApi.md](./studentApi.md#appointments) (nested student/admin fallbacks).
 - `PATCH /crm/appointments/{id}` — partial body, only provided fields sent:
-  `{ status?, scheduledAt?, adminId?, locationDetails? (trimmed, omitted when
-     blank), notes? }`. Returns normalized `Appointment`.
+  `{ status?, scheduledAt?, adminId?, locationDetails?, notes? }`.
+  `locationDetails` (meeting link/physical address) is **optional**: it is
+  sent trimmed whenever provided, including `""` to clear/no-op; omit the
+  field entirely to leave the current value untouched. Returns normalized `Appointment`.
   **Rescheduling:** changing `scheduledAt`/`locationDetails` here is how a rep
   proposes a new time; the student then accepts/rejects via
   `PATCH /student/appointments/{id}/reschedule-response`.
