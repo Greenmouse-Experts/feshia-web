@@ -6,6 +6,7 @@ import {
   Compass,
   CreditCard,
   Download,
+  GraduationCap,
   Loader2,
   RefreshCw,
   ShieldCheck,
@@ -33,6 +34,7 @@ import {
   buildThreadEntries,
   type ChatMessageInput,
 } from "@/components/shared/EnquiryChatThread";
+import type { StudentPayment } from "@/api/types";
 import { isPaymentPaid, launchPaystackCheckout } from "@/lib/paystack";
 import { formatCurrency, formatDate, formatDateTime } from "@/lib/utils";
 
@@ -69,14 +71,27 @@ function StudentEnquiryDetailPage() {
   const embeddedPayment = enquiryQuery.data?.payment ?? null;
 
   const matchedPayment = useMemo(() => {
-    if (embeddedPayment) return embeddedPayment;
+    if (embeddedPayment && embeddedPayment.paymentType !== "APPLICATION_FEE") {
+      return embeddedPayment;
+    }
     const list = paymentsQuery.data ?? [];
-    const forEnquiry = list.filter((item) => item.enquiryId === id);
+    const forEnquiry = list.filter(
+      (item) =>
+        item.enquiryId === id && item.paymentType !== "APPLICATION_FEE",
+    );
     if (forEnquiry.length === 0) return null;
     return (
       forEnquiry.find((item) => isPaymentPaid(item.status)) ?? forEnquiry[0]
     );
   }, [embeddedPayment, paymentsQuery.data, id]);
+
+  const applicationPayment =
+    enquiryQuery.data?.applicationPayment ??
+    (paymentsQuery.data ?? []).find(
+      (item) =>
+        item.enquiryId === id && item.paymentType === "APPLICATION_FEE",
+    ) ??
+    null;
 
   useEffect(() => {
     const callbackRef = searchReference || searchTrxref;
@@ -140,9 +155,19 @@ function StudentEnquiryDetailPage() {
   const isPaid = Boolean(
     matchedPayment && isPaymentPaid(matchedPayment.status),
   );
+  const isApplicationFeePaid =
+    enquiryQuery.data?.isApplicationFeePaid ??
+    Boolean(
+      applicationPayment && isPaymentPaid(applicationPayment.status),
+    );
   const showPaymentSection =
     Boolean(matchedPayment) ||
     (isQualified && (paymentConfig?.enabled ?? true));
+  const showHeaderPay =
+    (showPaymentSection && !isPaid) ||
+    Boolean(applicationPayment && !isApplicationFeePaid);
+  const headerPayTarget: StudentPayment | undefined =
+    showPaymentSection && !isPaid ? undefined : (applicationPayment ?? undefined);
   const displayAmount = matchedPayment?.amount ?? paymentConfig?.amount ?? 0;
   const displayCurrency =
     matchedPayment?.currency ?? paymentConfig?.currency ?? "NGN";
@@ -160,16 +185,20 @@ function StudentEnquiryDetailPage() {
     }
   };
 
-  const handlePayWithPaystack = async () => {
+  const handlePayWithPaystack = async (payment?: StudentPayment) => {
     if (isLaunchingPaystack || initializePaymentMutation.isPending) return;
     setIsLaunchingPaystack(true);
     try {
-      let targetPayment = matchedPayment;
+      let targetPayment = payment ?? matchedPayment;
       if (!targetPayment) {
         const refreshed = await paymentsQuery.refetch();
         const list = refreshed.data ?? [];
         targetPayment =
-          list.find((item) => item.enquiryId === enquiry.id) ?? null;
+          list.find(
+            (item) =>
+              item.enquiryId === enquiry.id &&
+              item.paymentType !== "APPLICATION_FEE",
+          ) ?? null;
       }
 
       if (!targetPayment) {
@@ -179,9 +208,10 @@ function StudentEnquiryDetailPage() {
         return;
       }
 
-      const initData = await initializePaymentMutation.mutateAsync(
-        targetPayment.id,
-      );
+      const initData = await initializePaymentMutation.mutateAsync({
+        paymentId: targetPayment.id,
+        callbackUrl: `${window.location.origin}/student/enquiries/${id}`,
+      });
       const ref = initData.reference || targetPayment.reference;
       const mode = await launchPaystackCheckout({
         accessCode: initData.accessCode,
@@ -209,14 +239,11 @@ function StudentEnquiryDetailPage() {
     }
   };
 
-  const handleDownloadReceipt = async () => {
-    if (!matchedPayment || isDownloadingReceipt) return;
+  const handleDownloadReceipt = async (payment: StudentPayment) => {
+    if (isDownloadingReceipt) return;
     setIsDownloadingReceipt(true);
     try {
-      await downloadStudentPaymentReceipt(
-        matchedPayment.id,
-        matchedPayment.reference,
-      );
+      await downloadStudentPaymentReceipt(payment.id, payment.reference);
     } catch (err) {
       toast.error(extract_message(err, "Failed to download receipt"));
     } finally {
@@ -284,12 +311,12 @@ function StudentEnquiryDetailPage() {
           onSendMessage={handleSendFollowUp}
           headerActions={
             <>
-              {showPaymentSection && !isPaid && (
+              {showHeaderPay && (
                 <Button
                   type="button"
                   size="sm"
                   variant="accent"
-                  onClick={() => void handlePayWithPaystack()}
+                  onClick={() => void handlePayWithPaystack(headerPayTarget)}
                   disabled={
                     isLaunchingPaystack || initializePaymentMutation.isPending
                   }
@@ -337,7 +364,7 @@ function StudentEnquiryDetailPage() {
                     ) : (
                       <CreditCard className="h-4 w-4 text-accent" />
                     )}
-                    {isPaid ? "Application Fee Paid" : "Proceed to Application"}
+                    {isPaid ? "Processing Fee Paid" : "Proceed to Application"}
                   </span>
                   <StatusBadge status={matchedPayment?.status ?? "PENDING"} />
                 </CardTitle>
@@ -372,7 +399,9 @@ function StudentEnquiryDetailPage() {
                     variant="outline"
                     className="w-full"
                     disabled={isDownloadingReceipt}
-                    onClick={() => void handleDownloadReceipt()}
+                    onClick={() =>
+                      matchedPayment && void handleDownloadReceipt(matchedPayment)
+                    }
                   >
                     <Download className="h-4 w-4" />
                     {isDownloadingReceipt
@@ -434,6 +463,121 @@ function StudentEnquiryDetailPage() {
                           className={`h-3.5 w-3.5 ${paymentsQuery.isFetching ? "animate-spin" : ""}`}
                         />
                         Check for Payment Invoice
+                      </Button>
+                    )}
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          )}
+
+          {applicationPayment && (
+            <Card
+              className={
+                isApplicationFeePaid
+                  ? "border-emerald-200 bg-emerald-50/30"
+                  : "border-accent/40 bg-secondary/40"
+              }
+            >
+              <CardHeader className="pb-3">
+                <CardTitle className="flex items-center justify-between gap-2 text-base">
+                  <span className="flex items-center gap-2">
+                    {isApplicationFeePaid ? (
+                      <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+                    ) : (
+                      <GraduationCap className="h-4 w-4 text-accent" />
+                    )}
+                    {isApplicationFeePaid
+                      ? "University Application Fee Paid"
+                      : "University Application Fee"}
+                  </span>
+                  <StatusBadge status={applicationPayment.status} />
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-3 text-sm">
+                <p className="text-xs leading-relaxed text-muted-foreground">
+                  {applicationPayment.customMessage ||
+                    (isApplicationFeePaid
+                      ? "Your university application fee has been verified. Your advisor can now prepare and submit your application."
+                      : "Your application has been marked Qualified. Complete the university application fee via Paystack so preparation and submission can proceed.")}
+                </p>
+
+                <div className="rounded-lg border border-border bg-card px-3 py-2.5 space-y-1">
+                  <p className="text-[11px] font-medium text-muted-foreground">
+                    {applicationPayment.description ||
+                      "FESHIA University Application Fee"}
+                  </p>
+                  <p className="text-lg font-bold text-foreground">
+                    {formatCurrency(
+                      applicationPayment.amount,
+                      applicationPayment.currency,
+                    )}
+                  </p>
+                  {applicationPayment.reference && (
+                    <p className="font-mono text-[11px] text-muted-foreground break-all">
+                      Ref: {applicationPayment.reference}
+                    </p>
+                  )}
+                </div>
+
+                {isApplicationFeePaid ? (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="w-full"
+                    disabled={isDownloadingReceipt}
+                    onClick={() =>
+                      void handleDownloadReceipt(applicationPayment)
+                    }
+                  >
+                    <Download className="h-4 w-4" />
+                    {isDownloadingReceipt
+                      ? "Downloading Receipt..."
+                      : "Download Payment Receipt"}
+                  </Button>
+                ) : (
+                  <div className="space-y-2">
+                    <Button
+                      type="button"
+                      variant="accent"
+                      className="w-full"
+                      disabled={
+                        isLaunchingPaystack ||
+                        initializePaymentMutation.isPending
+                      }
+                      onClick={() =>
+                        void handlePayWithPaystack(applicationPayment)
+                      }
+                    >
+                      {isLaunchingPaystack ||
+                      initializePaymentMutation.isPending ? (
+                        <>
+                          <Loader2 className="h-4 w-4 animate-spin" />
+                          Initializing Paystack...
+                        </>
+                      ) : (
+                        <>
+                          <ShieldCheck className="h-4 w-4" />
+                          Pay University Application Fee
+                        </>
+                      )}
+                    </Button>
+
+                    {applicationPayment.reference && (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        className="w-full"
+                        disabled={verifyPaymentMutation.isPending}
+                        onClick={() =>
+                          void handleVerifyPayment(applicationPayment.reference)
+                        }
+                      >
+                        <RefreshCw className="h-3.5 w-3.5" />
+                        {verifyPaymentMutation.isPending
+                          ? "Verifying..."
+                          : "Verify Payment Status"}
                       </Button>
                     )}
                   </div>

@@ -109,6 +109,28 @@ Body:
 `adminId`/`adminName` args are **not sent**. Returns the normalized
 `ApplicationRecord`. Refetch applications + student views.
 
+## Application fee (Stage 2)
+
+Records carry the university application fee state (list items expose these as
+**siblings** of `application`; detail and status-update responses expose them
+at the same level or on the record — lift them in normalization):
+
+```ts
+applicationPaymentStatus: 'NOT_REQUESTED' | 'PENDING' | 'PAID' | 'FAILED' | 'WAIVED'
+isApplicationFeePaid: boolean
+applicationPayment: StudentPayment | null   // paymentType: 'APPLICATION_FEE'
+```
+
+- Setting `processingStatus` to **`QUALIFIED`** automatically creates the
+  `PENDING` `APPLICATION_FEE` payment for the student, emails them, and sends
+  a notification; the status response returns the three fee fields above.
+- Advancing to `APPLICATION_PREPARATION` or `APPLICATION_SUBMITTED` is
+  **blocked server-side until `isApplicationFeePaid === true`** — surface the
+  server's error message and the pending fee status in the UI instead of
+  retrying blindly.
+- The fee amount/currency/description come from the Super Admin Stage-2
+  config (`/admin/application-payment-settings`, see [adminApi.md](./adminApi.md#payment-settings)).
+
 ## POST /applications/{id}/activities
 
 Body: `{ type: ActivityType, notes: string, isInternal: boolean, attachments?: ActivityAttachment[] }`

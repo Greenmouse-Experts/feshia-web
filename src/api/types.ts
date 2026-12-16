@@ -340,6 +340,13 @@ export type ApplicationProcessingStatus =
   | 'Closed'
   | (string & {})
 
+export type ApplicationPaymentStatus =
+  | 'NOT_REQUESTED'
+  | 'PENDING'
+  | 'PAID'
+  | 'FAILED'
+  | 'WAIVED'
+
 export interface ApplicationRecord {
   id: string
   enquiryId: string
@@ -349,6 +356,10 @@ export interface ApplicationRecord {
   importantDates: { label: string; date: string }[]
   internalNotes: string
   updatedAt: string
+  /** Stage-2 university application fee state (created when stage is Qualified). */
+  applicationPaymentStatus?: ApplicationPaymentStatus | string
+  isApplicationFeePaid?: boolean
+  applicationPayment?: StudentPayment | null
 }
 
 export type AppointmentStatus = 'PENDING' | 'CONFIRMED' | 'RESCHEDULED' | 'CANCELLED'
@@ -534,6 +545,12 @@ export interface StudentPayment {
   currency: string
   status: PaymentStatus
   reference: string
+  /** Stage 1 processing fee vs Stage 2 university application fee. */
+  paymentType?: 'PROCESSING_FEE' | 'APPLICATION_FEE' | string | null
+  /** Set for APPLICATION_FEE payments (the linked application record). */
+  applicationId?: string | null
+  destinationCountry?: string | null
+  programmeInterest?: string | null
   description?: string | null
   customMessage?: string | null
   authorizationUrl?: string | null

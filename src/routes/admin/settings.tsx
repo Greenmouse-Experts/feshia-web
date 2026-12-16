@@ -1,12 +1,14 @@
 import { useEffect, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import { CreditCard, RefreshCw, Sparkles } from "lucide-react";
+import { CreditCard, GraduationCap, RefreshCw, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 import {
+  useApplicationPaymentSettings,
   usePaymentSettings,
   useReindexEmbeddings,
   useSystemSettings,
   useTriggerUniversitySync,
+  useUpdateApplicationPaymentSettings,
   useUpdatePaymentSettings,
   useUpdateSystemSettings,
 } from "@/api/adminApi";
@@ -45,8 +47,11 @@ function AdminSettingsPage() {
     refetch,
   } = useSystemSettings();
   const paymentSettingsQuery = usePaymentSettings();
+  const applicationPaymentSettingsQuery = useApplicationPaymentSettings();
   const updateMutation = useUpdateSystemSettings();
   const updatePaymentMutation = useUpdatePaymentSettings();
+  const updateApplicationPaymentMutation =
+    useUpdateApplicationPaymentSettings();
   const syncMutation = useTriggerUniversitySync();
   const reindexMutation = useReindexEmbeddings();
 
@@ -68,6 +73,14 @@ function AdminSettingsPage() {
     "FESHIA Application Processing Fee",
   );
 
+  const [applicationPaymentEnabled, setApplicationPaymentEnabled] =
+    useState(true);
+  const [applicationPaymentAmount, setApplicationPaymentAmount] = useState(0);
+  const [applicationPaymentCurrency, setApplicationPaymentCurrency] =
+    useState("NGN");
+  const [applicationPaymentDescription, setApplicationPaymentDescription] =
+    useState("FESHIA University Application Fee");
+
   useEffect(() => {
     if (settings) {
       setExpiryHours(settings.invitation_token_expiry_hours);
@@ -86,6 +99,22 @@ function AdminSettingsPage() {
       );
     }
   }, [paymentSettingsQuery.data]);
+
+  useEffect(() => {
+    if (applicationPaymentSettingsQuery.data) {
+      setApplicationPaymentEnabled(
+        applicationPaymentSettingsQuery.data.enabled,
+      );
+      setApplicationPaymentAmount(applicationPaymentSettingsQuery.data.amount);
+      setApplicationPaymentCurrency(
+        applicationPaymentSettingsQuery.data.currency || "NGN",
+      );
+      setApplicationPaymentDescription(
+        applicationPaymentSettingsQuery.data.description ||
+          "FESHIA University Application Fee",
+      );
+    }
+  }, [applicationPaymentSettingsQuery.data]);
 
   if (isLoading) return <PageLoader label="Loading system settings..." />;
   if (isError || !settings) {
@@ -137,6 +166,36 @@ function AdminSettingsPage() {
       toast.success("Paystack payment settings saved!");
     } catch (err) {
       toast.error(extract_message(err, "Failed to save payment settings"));
+    }
+  };
+
+  const handleSaveApplicationPaymentSettings = async (
+    e: React.FormEvent,
+  ) => {
+    e.preventDefault();
+    if (
+      !Number.isFinite(applicationPaymentAmount) ||
+      applicationPaymentAmount < 0
+    ) {
+      toast.error("Please enter a valid application fee amount.");
+      return;
+    }
+    if (!applicationPaymentDescription.trim()) {
+      toast.error("Please enter an application fee description.");
+      return;
+    }
+    try {
+      await updateApplicationPaymentMutation.mutateAsync({
+        enabled: applicationPaymentEnabled,
+        amount: applicationPaymentAmount,
+        currency: applicationPaymentCurrency,
+        description: applicationPaymentDescription.trim(),
+      });
+      toast.success("University application fee settings saved!");
+    } catch (err) {
+      toast.error(
+        extract_message(err, "Failed to save application payment settings"),
+      );
     }
   };
 
@@ -305,6 +364,129 @@ function AdminSettingsPage() {
                     {updatePaymentMutation.isPending
                       ? "Saving..."
                       : "Save Payment Settings"}
+                  </Button>
+                </form>
+              )}
+            </CardContent>
+          </Card>
+
+          <Card className="min-w-0">
+            <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2">
+              <CardTitle className="flex items-center gap-2 text-base">
+                <GraduationCap className="h-4 w-4 shrink-0 text-accent" />
+                University Application Fee (Stage 2)
+              </CardTitle>
+              {applicationPaymentSettingsQuery.data && (
+                <Badge
+                  variant={
+                    applicationPaymentSettingsQuery.data.publicKeyConfigured
+                      ? "success"
+                      : "warning"
+                  }
+                >
+                  {applicationPaymentSettingsQuery.data.publicKeyConfigured
+                    ? "Paystack Key Ready"
+                    : "Public Key Missing"}
+                </Badge>
+              )}
+            </CardHeader>
+            <CardContent>
+              {applicationPaymentSettingsQuery.isLoading ? (
+                <p className="text-xs text-muted-foreground">
+                  Loading application payment settings...
+                </p>
+              ) : applicationPaymentSettingsQuery.isError ? (
+                <ErrorState
+                  title="Failed to load application payment settings"
+                  error={applicationPaymentSettingsQuery.error}
+                  onRetry={() => applicationPaymentSettingsQuery.refetch()}
+                />
+              ) : (
+                <form
+                  onSubmit={handleSaveApplicationPaymentSettings}
+                  className="space-y-4"
+                >
+                  <div className="flex items-center justify-between gap-4 rounded-lg border border-border p-3">
+                    <div className="min-w-0">
+                      <p className="text-sm font-medium">
+                        Require University Application Fee
+                      </p>
+                      <p className="text-xs text-muted-foreground">
+                        Charged once an application is marked Qualified.
+                        Progression to Application Preparation or Submission
+                        is blocked until it is paid.
+                      </p>
+                    </div>
+                    <Switch
+                      checked={applicationPaymentEnabled}
+                      onCheckedChange={setApplicationPaymentEnabled}
+                      disabled={updateApplicationPaymentMutation.isPending}
+                    />
+                  </div>
+
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <FormField label="Application Fee Amount" required>
+                      <Input
+                        type="number"
+                        min={0}
+                        step="any"
+                        value={applicationPaymentAmount}
+                        onChange={(e) =>
+                          setApplicationPaymentAmount(Number(e.target.value))
+                        }
+                        disabled={updateApplicationPaymentMutation.isPending}
+                      />
+                    </FormField>
+
+                    <FormField label="Currency" required>
+                      <Select
+                        value={applicationPaymentCurrency}
+                        onValueChange={setApplicationPaymentCurrency}
+                        disabled={updateApplicationPaymentMutation.isPending}
+                      >
+                        <SelectTrigger>
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="NGN">
+                            NGN — Nigerian Naira
+                          </SelectItem>
+                          <SelectItem value="USD">USD — US Dollar</SelectItem>
+                          <SelectItem value="GBP">
+                            GBP — British Pound
+                          </SelectItem>
+                          <SelectItem value="EUR">EUR — Euro</SelectItem>
+                          <SelectItem value="CAD">
+                            CAD — Canadian Dollar
+                          </SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </FormField>
+                  </div>
+
+                  <FormField
+                    label="Fee Description"
+                    hint="Displayed to students during Paystack checkout and on receipts."
+                    required
+                  >
+                    <Input
+                      value={applicationPaymentDescription}
+                      onChange={(e) =>
+                        setApplicationPaymentDescription(e.target.value)
+                      }
+                      placeholder="FESHIA University Application Fee"
+                      disabled={updateApplicationPaymentMutation.isPending}
+                    />
+                  </FormField>
+
+                  <Button
+                    type="submit"
+                    variant="accent"
+                    disabled={updateApplicationPaymentMutation.isPending}
+                  >
+                    {updateApplicationPaymentMutation.isPending
+                      ? "Saving..."
+                      : "Save Application Fee Settings"}
                   </Button>
                 </form>
               )}

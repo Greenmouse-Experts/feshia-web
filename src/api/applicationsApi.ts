@@ -1,5 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { apiClient, extractPaginationMeta, extract_message, unwrapEnvelope } from './client'
+import { normalizePaymentRecord, type RawPaymentRecord } from './studentApi'
+import { isPaymentPaid } from '@/lib/paystack'
 import type {
   ActivityAttachment,
   ActivityType,
@@ -28,7 +30,7 @@ export const DEFAULT_APPLICATION_STAGES: ApplicationStageItem[] = [
   { value: 'QUALIFIED', label: 'Qualified', order: 5 },
   { value: 'APPLICATION_PREPARATION', label: 'Application Preparation', order: 6 },
   { value: 'APPLICATION_SUBMITTED', label: 'Application Submitted', order: 7 },
-  { value: 'AWAITING_UNIVERSITY_DECISION', label: 'Awaiting University Decision', order: 8 },
+  { value: 'AWAITING_INSTITUTION_DECISION', label: 'Awaiting Institution Decision', order: 8 },
   { value: 'OFFER_RECEIVED', label: 'Offer Received', order: 9 },
   { value: 'TUITION_DEPOSIT_PAID', label: 'Tuition Deposit Paid', order: 10 },
   { value: 'ADDITIONAL_REQUIREMENTS_PENDING', label: 'Additional Requirements Pending', order: 11 },
@@ -92,12 +94,18 @@ type RawApplicationTransfer = ProspectTransfer & {
   fromRep?: { name?: string | null } | null
   toAppAdmin?: { name?: string | null } | null
 }
-type RawApplicationRecord = ApplicationRecord & {
+type RawApplicationRecord = Omit<
+  ApplicationRecord,
+  'applicationPayment' | 'applicationPaymentStatus' | 'isApplicationFeePaid'
+> & {
   ownerAdmin?: { name?: string | null } | null
   enquiry?: RawApplicationEnquiry
   activities?: RawApplicationActivity[]
   transfer?: RawApplicationTransfer | null
   transfers?: RawApplicationTransfer[]
+  applicationPaymentStatus?: string | null
+  isApplicationFeePaid?: boolean
+  applicationPayment?: RawPaymentRecord | null
 }
 
 function normalizeImportantDates(
@@ -131,12 +139,21 @@ function normalizeTransfer(
 }
 
 function normalizeApplicationRecord(app: RawApplicationRecord): ApplicationRecord {
+  const applicationPayment = app.applicationPayment
+    ? normalizePaymentRecord(app.applicationPayment)
+    : null
   return {
     ...app,
     ownerAdminName: app.ownerAdminName ?? app.ownerAdmin?.name ?? 'Assigned Officer',
     processingStatus: APP_STATUS_FROM_API[app.processingStatus] ?? app.processingStatus,
     importantDates: normalizeImportantDates(app.importantDates),
     internalNotes: app.internalNotes ?? '',
+    applicationPayment,
+    applicationPaymentStatus:
+      app.applicationPaymentStatus ?? applicationPayment?.status ?? 'NOT_REQUESTED',
+    isApplicationFeePaid:
+      app.isApplicationFeePaid ??
+      (applicationPayment ? isPaymentPaid(applicationPayment.status) : false),
   }
 }
 
@@ -211,7 +228,10 @@ export function useApplicationsList(filters?: {
         >(handoverRes.data)
         const rawRecords = unwrapEnvelope<
           Array<
-            | { application: RawApplicationRecord; enquiry: RawApplicationEnquiry }
+            | ({
+                application: RawApplicationRecord
+                enquiry: RawApplicationEnquiry
+              } & Partial<RawApplicationRecord>)
             | (RawApplicationRecord & { enquiry?: RawApplicationEnquiry })
           >
         >(appsRes.data)
@@ -235,7 +255,17 @@ export function useApplicationsList(filters?: {
           .map((item) =>
             'application' in item && item.application
               ? {
-                  application: normalizeApplicationRecord(item.application),
+                  application: normalizeApplicationRecord({
+                    ...item.application,
+                    applicationPaymentStatus:
+                      item.applicationPaymentStatus ??
+                      item.application.applicationPaymentStatus,
+                    isApplicationFeePaid:
+                      item.isApplicationFeePaid ??
+                      item.application.isApplicationFeePaid,
+                    applicationPayment:
+                      item.applicationPayment ?? item.application.applicationPayment,
+                  }),
                   enquiry: normalizeApplicationEnquiry(item.enquiry),
                 }
               : item.enquiry
@@ -267,13 +297,13 @@ export function useApplicationDetail(applicationId: string) {
       try {
         const res = await apiClient.get(`/applications/${applicationId}`)
         const payload = unwrapEnvelope<
-          | {
+          | ({
               application?: RawApplicationRecord
               enquiry?: RawApplicationEnquiry
               transfer?: RawApplicationTransfer | null
               transfers?: RawApplicationTransfer[]
               activities?: RawApplicationActivity[]
-            }
+            } & Partial<RawApplicationRecord>)
           | RawApplicationRecord
         >(res.data)
 
@@ -312,7 +342,21 @@ export function useApplicationDetail(applicationId: string) {
           (Array.isArray(rawApp.activities) ? rawApp.activities : [])
 
         return {
-          application: normalizeApplicationRecord(rawApp),
+          application: normalizeApplicationRecord({
+            ...rawApp,
+            applicationPaymentStatus:
+              ('applicationPaymentStatus' in payload
+                ? payload.applicationPaymentStatus
+                : undefined) ?? rawApp.applicationPaymentStatus,
+            isApplicationFeePaid:
+              ('isApplicationFeePaid' in payload
+                ? payload.isApplicationFeePaid
+                : undefined) ?? rawApp.isApplicationFeePaid,
+            applicationPayment:
+              ('applicationPayment' in payload
+                ? payload.applicationPayment
+                : undefined) ?? rawApp.applicationPayment,
+          }),
           enquiry: normalizeApplicationEnquiry(rawEnquiry),
           transfer: normalizeTransfer(rawTransfer),
           activities: rawActivities.map((act) => ({
@@ -371,7 +415,24 @@ export function useUpdateApplicationStatus(applicationId: string) {
           studentVisibleNote: payload.studentVisibleNote?.trim() || undefined,
           importantDates: payload.importantDates,
         })
-        return normalizeApplicationRecord(unwrapEnvelope<ApplicationRecord>(res.data))
+        const raw = unwrapEnvelope<
+          | (RawApplicationRecord & {
+              application?: RawApplicationRecord
+            })
+          | RawApplicationRecord
+        >(res.data)
+        const source =
+          raw && typeof raw === 'object' && 'application' in raw && raw.application
+            ? raw.application
+            : (raw as RawApplicationRecord)
+        return normalizeApplicationRecord({
+          ...source,
+          applicationPaymentStatus:
+            raw.applicationPaymentStatus ?? source.applicationPaymentStatus,
+          isApplicationFeePaid:
+            raw.isApplicationFeePaid ?? source.isApplicationFeePaid,
+          applicationPayment: raw.applicationPayment ?? source.applicationPayment,
+        })
       } catch (err) {
         throw new Error(extract_message(err, 'Failed to update status'))
       }

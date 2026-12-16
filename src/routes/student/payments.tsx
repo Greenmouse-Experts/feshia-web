@@ -23,6 +23,7 @@ import {
   useVerifyStudentPayment,
 } from '@/api/studentApi'
 import type { StudentPayment } from '@/api/types'
+import { Badge } from '@/components/ui/badge'
 import { StatCard } from '@/components/data-display/StatCard'
 import { StatusBadge } from '@/components/data-display/StatusBadge'
 import { EmptyState } from '@/components/layout/EmptyState'
@@ -54,6 +55,12 @@ const paymentSearchSchema = z.object({
   reference: z.string().optional(),
   trxref: z.string().optional(),
 })
+
+function paymentTypeLabel(payment: StudentPayment): string {
+  return payment.paymentType === 'APPLICATION_FEE'
+    ? 'University Application Fee'
+    : 'Processing Fee'
+}
 
 export const Route = createFileRoute('/student/payments')({
   validateSearch: (search) => paymentSearchSchema.parse(search),
@@ -110,7 +117,10 @@ function StudentPaymentsPage() {
   const handlePayWithPaystack = async (payment: StudentPayment) => {
     setActivePayId(payment.id)
     try {
-      const initData = await initializeMutation.mutateAsync(payment.id)
+      const initData = await initializeMutation.mutateAsync({
+        paymentId: payment.id,
+        callbackUrl: `${window.location.origin}/student/payments`,
+      })
       const ref = initData.reference || payment.reference
       const mode = await launchPaystackCheckout({
         accessCode: initData.accessCode,
@@ -213,6 +223,7 @@ function StudentPaymentsPage() {
             <TableHeader>
               <TableRow>
                 <TableHead>Description</TableHead>
+                <TableHead>Type</TableHead>
                 <TableHead>Enquiry</TableHead>
                 <TableHead>Amount</TableHead>
                 <TableHead>Reference</TableHead>
@@ -247,6 +258,18 @@ function StudentPaymentsPage() {
                           {payment.customMessage}
                         </p>
                       )}
+                    </TableCell>
+                    <TableCell>
+                      <Badge
+                        variant={
+                          payment.paymentType === 'APPLICATION_FEE'
+                            ? 'accent'
+                            : 'secondary'
+                        }
+                        className="whitespace-nowrap"
+                      >
+                        {paymentTypeLabel(payment)}
+                      </Badge>
                     </TableCell>
                     <TableCell className="text-xs">
                       {payment.enquiryId ? (
@@ -394,6 +417,12 @@ function StudentPaymentsPage() {
                     {selectedPayment.description ||
                       cfg?.description ||
                       'Application Processing Fee'}
+                  </dd>
+                </div>
+                <div className="flex justify-between gap-4 py-2">
+                  <dt className="text-muted-foreground">Payment Type</dt>
+                  <dd className="text-right font-medium text-foreground">
+                    {paymentTypeLabel(selectedPayment)}
                   </dd>
                 </div>
                 <div className="flex justify-between gap-4 py-2">

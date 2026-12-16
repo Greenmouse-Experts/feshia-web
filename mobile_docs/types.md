@@ -54,9 +54,13 @@ interface PaginatedResult<T> { items: T[]; meta: PaginationMeta }
   show it on staff surfaces that need it (CRM detail does).
 - `ProspectTransfer`: `{ id, enquiryId, fromRepId, fromRepName, toAppAdminId,
   toAppAdminName, handoverNotes, status: 'PENDING'|'ACCEPTED'|'REJECTED', acceptedAt, createdAt }`
-- `ApplicationProcessingStatus` (labels, 13; codes in [applicationsApi.md](./applicationsApi.md#status-mapping-13-stages))
+- `ApplicationProcessingStatus` (labels, 18 stages fetched from
+  `GET /applications/stages`; codes in [applicationsApi.md](./applicationsApi.md#status-mapping-13-stages))
   and `ApplicationRecord { id, enquiryId, ownerAdminId, ownerAdminName,
-  processingStatus, importantDates: {label,date}[], internalNotes, updatedAt }`.
+  processingStatus, importantDates: {label,date}[], internalNotes, updatedAt,
+  applicationPaymentStatus?, isApplicationFeePaid?, applicationPayment? }`.
+  Stage-2 fee state: `ApplicationPaymentStatus = 'NOT_REQUESTED' | 'PENDING' |
+  'PAID' | 'FAILED' | 'WAIVED'`.
 
 **Privacy boundary:** `LeadActivity.isInternal`, `ApplicationRecord.internalNotes`,
 and invitation `token` are staff-only fields. Student-facing types/calls must
@@ -106,7 +110,9 @@ never request or render them (students get `studentVisibleNote` instead — see
 - `PaymentConfig { enabled, amount, currency, description, publicKeyConfigured?, publicKey? }`
 - `StudentPayment`: flat payment record with optional nested `student {}` /
   `enquiry {}` snapshots, `reference`, `authorizationUrl`, `accessCode`,
-  `channel`, `gatewayResponse`, `customMessage` (advisor note), `paidAt`.
+  `channel`, `gatewayResponse`, `customMessage` (advisor note), `paidAt`,
+  plus Stage distinction fields `paymentType` (`'PROCESSING_FEE' |
+  'APPLICATION_FEE'`) and `applicationId` (set only for `APPLICATION_FEE`).
 - `PaymentStatsPeriod`: `'all_time' | 'today' | 'this_week' | 'last_7_days' |
   'last_30_days' | 'this_month' | 'last_month' | 'this_year' | 'last_year'`
 - `PaymentStats` + `PaymentStatsTimeseriesPoint { period, revenue, paidCount, transactions }`

@@ -194,6 +194,8 @@ export function useStudentDashboard(userId: string) {
             upcomingAppointments?: number
             submittedBlogs?: number
             unreadNotifications?: number
+            pendingPayments?: number
+            completedPayments?: number
           }
           enquiries?: RawStudentEnquiry[]
           recentEnquiries?: RawStudentEnquiry[]
@@ -203,6 +205,8 @@ export function useStudentDashboard(userId: string) {
           recentBlogs?: BlogPost[]
           notifications?: NotificationItem[]
           unreadNotifications?: NotificationItem[]
+          pendingPayments?: RawPaymentRecord[]
+          completedPayments?: RawPaymentRecord[]
         }>(res.data)
 
         const enquiries = (raw.enquiries ?? raw.recentEnquiries ?? []).map((item) =>
@@ -213,6 +217,8 @@ export function useStudentDashboard(userId: string) {
         )
         const blogs = raw.blogs ?? raw.recentBlogs ?? []
         const notifications = raw.notifications ?? raw.unreadNotifications ?? []
+        const pendingPayments = (raw.pendingPayments ?? []).map(normalizePaymentRecord)
+        const completedPayments = (raw.completedPayments ?? []).map(normalizePaymentRecord)
         const summary = {
           totalEnquiries: raw.summary?.totalEnquiries ?? enquiries.length,
           upcomingAppointments:
@@ -220,9 +226,19 @@ export function useStudentDashboard(userId: string) {
             appointments.filter((a) => a.status !== 'CANCELLED').length,
           submittedBlogs: raw.summary?.submittedBlogs ?? blogs.length,
           unreadNotifications: raw.summary?.unreadNotifications ?? notifications.length,
+          pendingPayments: raw.summary?.pendingPayments ?? pendingPayments.length,
+          completedPayments: raw.summary?.completedPayments ?? completedPayments.length,
         }
 
-        return { summary, enquiries, appointments, blogs, notifications }
+        return {
+          summary,
+          enquiries,
+          appointments,
+          blogs,
+          notifications,
+          pendingPayments,
+          completedPayments,
+        }
       } catch (err) {
         throw new Error(extract_message(err, 'Failed to load student dashboard'))
       }
@@ -354,6 +370,24 @@ export function useStudentEnquiryDetail(userId: string, enquiryId: string) {
           ? ((raw as { payment?: RawPaymentRecord | null }).payment ?? enquirySource.payment ?? null)
           : (enquirySource.payment ?? null)
 
+        const feeExtras = raw as {
+          applicationPayment?: RawPaymentRecord | null
+          applicationPaymentStatus?: string | null
+          isApplicationFeePaid?: boolean
+        }
+        const enquiryFeeExtras = enquirySource as {
+          applicationPayment?: RawPaymentRecord | null
+          applicationPaymentStatus?: string | null
+          isApplicationFeePaid?: boolean
+        }
+        const rawApplicationPayment =
+          feeExtras.applicationPayment ??
+          enquiryFeeExtras.applicationPayment ??
+          (rawPayment?.paymentType === 'APPLICATION_FEE' ? rawPayment : null)
+        const applicationPayment = rawApplicationPayment
+          ? normalizePaymentRecord(rawApplicationPayment)
+          : null
+
         return {
           enquiry,
           activities: sortActivitiesChronological(
@@ -361,6 +395,19 @@ export function useStudentEnquiryDetail(userId: string, enquiryId: string) {
           ),
           applicationProgress,
           payment: rawPayment ? normalizePaymentRecord(rawPayment) : null,
+          applicationPayment,
+          applicationPaymentStatus:
+            feeExtras.applicationPaymentStatus ??
+            enquiryFeeExtras.applicationPaymentStatus ??
+            applicationPayment?.status ??
+            null,
+          isApplicationFeePaid:
+            feeExtras.isApplicationFeePaid ??
+            enquiryFeeExtras.isApplicationFeePaid ??
+            (applicationPayment
+              ? String(applicationPayment.status).toUpperCase() === 'PAID' ||
+                String(applicationPayment.status).toUpperCase() === 'SUCCESS'
+              : false),
         }
       } catch (err) {
         throw new Error(extract_message(err, 'Failed to load enquiry details'))
@@ -666,6 +713,7 @@ export function useSubmitStudentBlog(userId: string) {
 export type RawPaymentRecord = Partial<StudentPayment> & {
   authorization_url?: string | null
   access_code?: string | null
+  metadata?: { description?: string | null } | null
 }
 
 export function normalizePaymentRecord(raw: RawPaymentRecord): StudentPayment {
@@ -680,7 +728,13 @@ export function normalizePaymentRecord(raw: RawPaymentRecord): StudentPayment {
     currency: raw.currency ?? 'NGN',
     status: raw.status ?? 'PENDING',
     reference: raw.reference ?? '',
-    description: raw.description ?? null,
+    paymentType:
+      raw.paymentType ??
+      (raw.applicationId ? 'APPLICATION_FEE' : 'PROCESSING_FEE'),
+    applicationId: raw.applicationId ?? null,
+    destinationCountry: raw.destinationCountry ?? raw.enquiry?.destinationCountry ?? null,
+    programmeInterest: raw.programmeInterest ?? raw.enquiry?.programmeInterest ?? null,
+    description: raw.description ?? raw.metadata?.description ?? null,
     customMessage: raw.customMessage ?? null,
     authorizationUrl: raw.authorizationUrl ?? raw.authorization_url ?? null,
     accessCode: raw.accessCode ?? raw.access_code ?? null,
@@ -745,9 +799,13 @@ export function useStudentPayments(userId: string) {
 export function useInitializeStudentPayment(userId: string) {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: async (paymentId: string) => {
+    mutationFn: async (payload: string | { paymentId: string; callbackUrl?: string }) => {
+      const paymentId = typeof payload === 'string' ? payload : payload.paymentId
+      const callbackUrl = typeof payload === 'string' ? undefined : payload.callbackUrl
       try {
-        const res = await apiClient.post(`/student/payments/${paymentId}/initialize`, {})
+        const res = await apiClient.post(`/student/payments/${paymentId}/initialize`, {
+          ...(callbackUrl ? { callbackUrl } : {}),
+        })
         const raw = unwrapEnvelope<{
           reference?: string
           authorizationUrl?: string

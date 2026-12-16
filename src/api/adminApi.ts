@@ -49,6 +49,7 @@ export const adminKeys = {
   settings: ['admin', 'settings'] as const,
   intakes: ['admin', 'intakes'] as const,
   paymentSettings: ['admin', 'payment-settings'] as const,
+  applicationPaymentSettings: ['admin', 'application-payment-settings'] as const,
   payments: (filters?: { page?: number; limit?: number; search?: string; status?: string }) =>
     ['admin', 'payments', filters] as const,
   paymentDetail: (paymentId: string) => ['admin', 'payment', paymentId] as const,
@@ -692,6 +693,20 @@ export function useDeleteTuitionFee() {
   })
 }
 
+function normalizeFeeConfig(
+  raw: Partial<PaymentConfig> | undefined,
+  fallbackDescription: string,
+): PaymentConfig {
+  return {
+    enabled: Boolean(raw?.enabled),
+    amount: typeof raw?.amount === 'number' ? raw.amount : Number(raw?.amount ?? 0),
+    currency: raw?.currency ?? 'NGN',
+    description: raw?.description ?? fallbackDescription,
+    publicKeyConfigured: Boolean(raw?.publicKeyConfigured ?? raw?.publicKey),
+    publicKey: raw?.publicKey ?? null,
+  }
+}
+
 export function usePaymentSettings() {
   return useQuery({
     queryKey: adminKeys.paymentSettings,
@@ -699,16 +714,26 @@ export function usePaymentSettings() {
       try {
         const res = await apiClient.get('/admin/payment-settings')
         const raw = unwrapEnvelope<Partial<PaymentConfig>>(res.data)
-        return {
-          enabled: Boolean(raw?.enabled),
-          amount: typeof raw?.amount === 'number' ? raw.amount : Number(raw?.amount ?? 0),
-          currency: raw?.currency ?? 'NGN',
-          description: raw?.description ?? 'FESHIA Application Processing Fee',
-          publicKeyConfigured: Boolean(raw?.publicKeyConfigured ?? raw?.publicKey),
-          publicKey: raw?.publicKey ?? null,
-        }
+        return normalizeFeeConfig(raw, 'FESHIA Application Processing Fee')
       } catch (err) {
         throw new Error(extract_message(err, 'Failed to load payment settings'))
+      }
+    },
+  })
+}
+
+export function useApplicationPaymentSettings() {
+  return useQuery({
+    queryKey: adminKeys.applicationPaymentSettings,
+    queryFn: async (): Promise<PaymentConfig> => {
+      try {
+        const res = await apiClient.get('/admin/application-payment-settings')
+        const raw = unwrapEnvelope<Partial<PaymentConfig>>(res.data)
+        return normalizeFeeConfig(raw, 'FESHIA University Application Fee')
+      } catch (err) {
+        throw new Error(
+          extract_message(err, 'Failed to load application payment settings'),
+        )
       }
     },
   })
@@ -738,6 +763,36 @@ export function useUpdatePaymentSettings() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: adminKeys.paymentSettings })
       queryClient.invalidateQueries({ queryKey: ['payments', 'config'] })
+      queryClient.invalidateQueries({ queryKey: ['admin', 'audit-logs'] })
+    },
+  })
+}
+
+export function useUpdateApplicationPaymentSettings() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (payload: {
+      enabled: boolean
+      amount: number
+      currency: string
+      description: string
+    }) => {
+      try {
+        const res = await apiClient.patch('/admin/application-payment-settings', {
+          enabled: payload.enabled,
+          amount: Number(payload.amount),
+          currency: payload.currency,
+          description: payload.description.trim(),
+        })
+        return unwrapEnvelope<PaymentConfig>(res.data)
+      } catch (err) {
+        throw new Error(
+          extract_message(err, 'Failed to save application payment settings'),
+        )
+      }
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: adminKeys.applicationPaymentSettings })
       queryClient.invalidateQueries({ queryKey: ['admin', 'audit-logs'] })
     },
   })

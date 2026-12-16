@@ -175,13 +175,30 @@ see [uploadsApi.md](./uploadsApi.md)). Response `data`: the created
 
 ## Payments
 
+Every payment item carries `paymentType: 'PROCESSING_FEE' | 'APPLICATION_FEE'`
+(Stage 1 vs Stage 2) and `applicationId` (set for `APPLICATION_FEE` payments,
+otherwise `null`). The description may arrive nested as
+`metadata.description` — normalize from there when the top-level field is absent.
+Always label the stage in payment lists/details so students can tell the two
+fees apart.
+
+- `GET /student/dashboard` also returns `pendingPayments` / `completedPayments`
+  payment arrays (normalized like payments below) and matching counts in
+  `summary.pendingPayments` / `summary.completedPayments` — surface pending
+  ones prominently (e.g. a "Pending Payments" section linking to payments).
+- `GET /student/enquiries/{id}` additionally exposes `applicationPayment`
+  (the Stage-2 record, when one exists), `applicationPaymentStatus`, and
+  `isApplicationFeePaid` alongside the Stage-1 `payment` — render both cards
+  when present instead of preferring one paid payment over the other.
 - `GET /payments/config` (no auth needed) → `PaymentConfig`:
   `{ enabled, amount (number), currency ('NGN' default), description
      (default 'FESHIA Application Processing Fee'), publicKeyConfigured (bool),
      publicKey: string | null }`.
 - `GET /student/payments` → `StudentPayment[]`; `data` may be an array,
   `{ items }`, or `{ payments }`.
-- `POST /student/payments/{id}/initialize` — body `{}`.
+- `POST /student/payments/{id}/initialize` — body `{}` or
+  `{ callbackUrl: string }` (optional; e.g. the payments page or the enquiry
+  detail URL to return to after redirect).
   Response (`data`) normalized to
   `{ reference: string, authorizationUrl: string | null,
      accessCode: string | null, publicKey: string | null }`

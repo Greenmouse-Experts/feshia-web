@@ -31,7 +31,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { FormField } from "@/components/forms/FormField";
-import { formatDateTime } from "@/lib/utils";
+import { formatCurrency, formatDateTime } from "@/lib/utils";
 
 export const Route = createFileRoute("/applications/$id")({
   component: ApplicationDetailPage,
@@ -89,7 +89,7 @@ function ApplicationDetailPage() {
   const handleSaveStatus = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
-      await updateMutation.mutateAsync({
+      const result = await updateMutation.mutateAsync({
         processingStatus: status,
         internalNotes,
         studentVisibleNote,
@@ -97,7 +97,13 @@ function ApplicationDetailPage() {
         adminName: user?.name ?? "Application Admin",
       });
       setStudentVisibleNote("");
-      toast.success("Internal processing status updated");
+      if (status === "Qualified" && result.applicationPaymentStatus === "PENDING") {
+        toast.success(
+          "Application marked Qualified — university application fee invoice sent to the student.",
+        );
+      } else {
+        toast.success("Internal processing status updated");
+      }
     } catch (err) {
       toast.error(extract_message(err, "Failed to update status"));
     }
@@ -206,6 +212,50 @@ function ApplicationDetailPage() {
                 {updateMutation.isPending ? "Saving..." : "Save Progress"}
               </Button>
             </form>
+
+            {(application.applicationPaymentStatus ||
+              application.applicationPayment) && (
+              <div className="mt-5 space-y-2 border-t border-border pt-4 text-xs text-muted-foreground">
+                <p className="font-semibold text-foreground">
+                  University Application Fee
+                </p>
+                <div className="flex items-center justify-between gap-2">
+                  <span>Status</span>
+                  <StatusBadge
+                    status={application.applicationPaymentStatus ?? "NOT_REQUESTED"}
+                  />
+                </div>
+                {application.applicationPayment && (
+                  <>
+                    <div className="flex items-center justify-between gap-2">
+                      <span>Amount</span>
+                      <span className="font-medium text-foreground">
+                        {formatCurrency(
+                          application.applicationPayment.amount,
+                          application.applicationPayment.currency,
+                        )}
+                      </span>
+                    </div>
+                    {application.applicationPayment.reference && (
+                      <div className="flex items-center justify-between gap-2">
+                        <span>Reference</span>
+                        <span className="font-mono text-foreground break-all text-right">
+                          {application.applicationPayment.reference}
+                        </span>
+                      </div>
+                    )}
+                  </>
+                )}
+                {application.applicationPaymentStatus === "PENDING" &&
+                  !application.isApplicationFeePaid && (
+                    <p className="text-amber-700">
+                      Waiting for the student to pay the university
+                      application fee. Progression to Application Preparation
+                      or Application Submitted is blocked until it is paid.
+                    </p>
+                  )}
+              </div>
+            )}
 
             {transfer && (
               <div className="mt-5 border-t border-border pt-4 text-xs text-muted-foreground space-y-1">

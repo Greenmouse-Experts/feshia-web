@@ -17,6 +17,8 @@ const STATUS_VARIANTS: Record<string, BadgeProps['variant']> = {
   Registered: 'success',
   'Invitation Expired': 'destructive',
   PENDING: 'warning',
+  NOT_REQUESTED: 'secondary',
+  WAIVED: 'info',
   CONFIRMED: 'success',
   PAID: 'success',
   ACCEPTED: 'success',
@@ -42,6 +44,7 @@ const STATUS_VARIANTS: Record<string, BadgeProps['variant']> = {
   'Application Preparation': 'accent',
   'Application Submitted': 'accent',
   'Awaiting University Decision': 'info',
+  'Awaiting Institution Decision': 'info',
   'Offer Received': 'success',
   'Tuition Deposit Paid': 'success',
   'Additional Requirements Pending': 'warning',
@@ -62,6 +65,8 @@ const STATUS_VARIANTS: Record<string, BadgeProps['variant']> = {
 
 const STATUS_LABELS: Record<string, string> = {
   'Transferred to Application Admin': 'Transferred',
+  NOT_REQUESTED: 'Not Requested',
+  WAIVED: 'Waived',
 }
 
 export function StatusBadge({ status, className }: { status: string; className?: string }) {

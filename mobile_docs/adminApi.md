@@ -22,8 +22,10 @@ universities endpoint. Envelope-wrapped responses.
 | GET | `/public/universities?...` | Admin university list (public endpoint) |
 | GET | `/public/countries` | Country names (admin variant) |
 | PATCH | `/admin/universities/{id}/featured` | Toggle featured flag |
-| GET | `/admin/payment-settings` | Application fee config (admin view) |
-| PATCH | `/admin/payment-settings` | Update fee config |
+| GET | `/admin/payment-settings` | Processing fee config (Stage 1, admin view) |
+| PATCH | `/admin/payment-settings` | Update processing fee config |
+| GET | `/admin/application-payment-settings` | University application fee config (Stage 2) |
+| PATCH | `/admin/application-payment-settings` | Update Stage-2 application fee config |
 | GET | `/payments/stats?period=` | Payment & revenue statistics |
 | GET | `/payments?page&limit&search&status` | All payments (paginated) |
 | GET | `/payments/{id}` | Payment detail |
@@ -150,6 +152,12 @@ refetch university detail + public/admin university lists.
 - `PATCH /admin/payment-settings` — body
   `{ enabled: boolean, amount: number, currency: string, description: string (trimmed) }`.
   Returns `PaymentConfig`; invalidate payment config everywhere.
+- **Stage 2 (`/admin/application-payment-settings`)** — same `PaymentConfig`
+  shape and body, but `description` defaults to
+  `'FESHIA University Application Fee'`. Super-admin only (403 for application
+  admins). This fee is charged when an application is marked `QUALIFIED`
+  (see [applicationsApi.md](./applicationsApi.md#application-fee-stage-2));
+  there is no public read twin — students only see the resulting payment record.
 
 ## Payments
 

@@ -1,5 +1,5 @@
 import { Link, createFileRoute } from "@tanstack/react-router";
-import { Bell, Calendar, FileText, MessageSquare } from "lucide-react";
+import { Bell, Calendar, CreditCard, FileText, MessageSquare } from "lucide-react";
 import { useAuth } from "@/store/authStore";
 import { useStudentDashboard } from "@/api/studentApi";
 import { PageHeader } from "@/components/layout/PageHeader";
@@ -9,7 +9,7 @@ import { StatCard } from "@/components/data-display/StatCard";
 import { StatusBadge } from "@/components/data-display/StatusBadge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { formatAppointmentDateTime } from "@/lib/utils";
+import { formatAppointmentDateTime, formatCurrency } from "@/lib/utils";
 
 export const Route = createFileRoute("/student/")({
   component: StudentDashboardPage,
@@ -67,6 +67,57 @@ function StudentDashboardPage() {
           icon={Bell}
         />
       </div>
+
+      {data.pendingPayments.length > 0 && (
+        <Card className="border-accent/40 bg-secondary/30">
+          <CardHeader className="flex flex-row items-center justify-between">
+            <CardTitle className="flex items-center gap-2">
+              <CreditCard className="h-4 w-4 text-accent" />
+              Pending Payments ({data.pendingPayments.length})
+            </CardTitle>
+            <Link
+              to="/student/payments"
+              className="text-xs font-medium text-accent hover:underline"
+            >
+              View All Payments
+            </Link>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            {data.pendingPayments.map((payment) => (
+              <div
+                key={payment.id}
+                className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-card p-3.5"
+              >
+                <div>
+                  <p className="font-semibold text-sm">
+                    {payment.description ||
+                      (payment.paymentType === "APPLICATION_FEE"
+                        ? "FESHIA University Application Fee"
+                        : "FESHIA Application Processing Fee")}
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    {payment.paymentType === "APPLICATION_FEE"
+                      ? "University Application Fee"
+                      : "Processing Fee"}
+                    {payment.enquiryReference
+                      ? ` • ${payment.enquiryReference}`
+                      : ""}
+                  </p>
+                </div>
+                <div className="flex items-center gap-3">
+                  <span className="font-bold text-sm">
+                    {formatCurrency(payment.amount, payment.currency)}
+                  </span>
+                  <StatusBadge status={payment.status} />
+                  <Button asChild size="sm" variant="accent">
+                    <Link to="/student/payments">Pay Now</Link>
+                  </Button>
+                </div>
+              </div>
+            ))}
+          </CardContent>
+        </Card>
+      )}
 
       <div className="grid gap-6 lg:grid-cols-2">
         <Card>

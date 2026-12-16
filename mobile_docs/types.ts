@@ -75,6 +75,37 @@ export interface Programme {
   intakes: string | null
   source?: string | null
   verifiedAt?: string | null
+  tuitionFees?: TuitionFeeRecord[]
+}
+
+export type TuitionStudentCategory = 'INTERNATIONAL' | 'DOMESTIC'
+
+export type TuitionFeePeriod = 'ANNUAL' | 'SEMESTER' | 'FULL_PROGRAMME'
+
+export interface TuitionFeeRecord {
+  id: string
+  programmeId: string
+  academicYear: string
+  studentCategory: TuitionStudentCategory | string
+  /** Number as a string, e.g. "57528.00" (major units, not subunits). */
+  amount: string
+  currency: string
+  feePeriod: TuitionFeePeriod | string
+  sourceUrl?: string | null
+  verifiedAt?: string | null
+  createdAt?: string
+  updatedAt?: string
+}
+
+export interface TuitionFeeInput {
+  academicYear: string
+  studentCategory: TuitionStudentCategory
+  /** Number as a string, e.g. "57528.00". */
+  amount: string
+  currency: string
+  feePeriod: TuitionFeePeriod
+  sourceUrl?: string
+  markVerified?: boolean
 }
 
 export interface AdmissionRequirement {
@@ -120,6 +151,36 @@ export interface University {
   admissionRequirements?: AdmissionRequirement[]
   scholarships?: Scholarship[]
   tuitionDisclaimer?: string | null
+}
+
+export interface TargetIntake {
+  id: string
+  label: string
+  startDate?: string | null
+  endDate: string
+  isActive: boolean
+  sortOrder?: number
+  isExpired?: boolean
+  isAvailableToStudents?: boolean
+  createdAt?: string
+  updatedAt?: string
+}
+
+export interface CreateTargetIntakePayload {
+  label: string
+  endDate: string
+  startDate?: string | null
+  isActive?: boolean
+  sortOrder?: number
+}
+
+export interface UpdateTargetIntakePayload {
+  id: string
+  label?: string
+  endDate?: string
+  startDate?: string | null
+  isActive?: boolean
+  sortOrder?: number
 }
 
 export type EnquirySource =
@@ -252,20 +313,39 @@ export interface ProspectTransfer {
   createdAt: string
 }
 
+export interface ApplicationStageItem {
+  value: string
+  label: string
+  order: number
+}
+
 export type ApplicationProcessingStatus =
   | 'Handover Accepted'
   | 'Initial Consultation'
   | 'Documents Requested'
   | 'Documents Received'
+  | 'Qualified'
   | 'Application Preparation'
   | 'Application Submitted'
   | 'Awaiting University Decision'
   | 'Offer Received'
+  | 'Tuition Deposit Paid'
   | 'Additional Requirements Pending'
-  | 'Visa Guidance'
+  | 'Visa Submitted'
+  | 'Visa Granted'
+  | 'Visa Rejection'
+  | 'Predeparture Briefing'
   | 'Admission Completed'
-  | 'Not Proceeding'
+  | 'Re-application'
   | 'Closed'
+  | (string & {})
+
+export type ApplicationPaymentStatus =
+  | 'NOT_REQUESTED'
+  | 'PENDING'
+  | 'PAID'
+  | 'FAILED'
+  | 'WAIVED'
 
 export interface ApplicationRecord {
   id: string
@@ -276,6 +356,10 @@ export interface ApplicationRecord {
   importantDates: { label: string; date: string }[]
   internalNotes: string
   updatedAt: string
+  /** Stage-2 university application fee state (created when stage is Qualified). */
+  applicationPaymentStatus?: ApplicationPaymentStatus | string
+  isApplicationFeePaid?: boolean
+  applicationPayment?: StudentPayment | null
 }
 
 export type AppointmentStatus = 'PENDING' | 'CONFIRMED' | 'RESCHEDULED' | 'CANCELLED'
@@ -461,6 +545,12 @@ export interface StudentPayment {
   currency: string
   status: PaymentStatus
   reference: string
+  /** Stage 1 processing fee vs Stage 2 university application fee. */
+  paymentType?: 'PROCESSING_FEE' | 'APPLICATION_FEE' | string | null
+  /** Set for APPLICATION_FEE payments (the linked application record). */
+  applicationId?: string | null
+  destinationCountry?: string | null
+  programmeInterest?: string | null
   description?: string | null
   customMessage?: string | null
   authorizationUrl?: string | null
