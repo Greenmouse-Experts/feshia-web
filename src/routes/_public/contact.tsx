@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { createFileRoute } from '@tanstack/react-router'
-import { Clock, ExternalLink, Mail, MapPin, Phone } from 'lucide-react'
+import { Clock, ExternalLink, Mail, Phone } from 'lucide-react'
 import { useCmsSection, usePublicCmsSections } from '@/api/publicApi'
 import { ErrorState } from '@/components/layout/ErrorState'
 import { PageLoader } from '@/components/layout/PageLoader'
@@ -18,7 +18,6 @@ interface OfficeLocation {
   id: string
   label: string
   title: string
-  address: string
   phone: string
   email: string
   hours: string
@@ -76,10 +75,7 @@ function buildOfficeFromCms(
   const phone = getField('phone', 'regionalPhone') || 'Unavailable'
   const hours = getField('officeHours', 'regionalOfficeHours') || 'Unavailable'
   const title = getField('officeTitle', 'regionalOfficeTitle') || fallbackTitle
-  const label =
-    getField('officeLabel', 'regionalOfficeLabel') ||
-    address.split('—')[0]?.trim() ||
-    fallbackTitle
+  const label = getField('officeLabel', 'regionalOfficeLabel') || fallbackTitle
 
   const explicitEmbed = getField('mapEmbedUrl', 'regionalMapEmbedUrl')
   const coords = resolveCoordinates(
@@ -92,12 +88,11 @@ function buildOfficeFromCms(
     id,
     label,
     title,
-    address: address || 'Unavailable',
     phone,
     email,
     hours,
     mapEmbedUrl: explicitEmbed || buildOsmEmbedUrl(coords.lat, coords.lon),
-    mapExternalUrl: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address || label)}`,
+    mapExternalUrl: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(label)}`,
   }
 }
 
@@ -189,15 +184,6 @@ function ContactPage() {
                     </div>
                   </div>
                   <div className="flex items-start gap-3">
-                    <MapPin className="mt-0.5 h-4 w-4 text-accent" />
-                    <div>
-                      <p className="font-medium">Office Address</p>
-                      <p className="text-muted-foreground">
-                        {info?.officeAddress || 'Unavailable'}
-                      </p>
-                    </div>
-                  </div>
-                  <div className="flex items-start gap-3">
                     <Clock className="mt-0.5 h-4 w-4 text-accent" />
                     <div>
                       <p className="font-medium">Office Hours</p>
@@ -275,10 +261,6 @@ function ContactPage() {
                         </div>
 
                         <div className="space-y-3 text-sm">
-                          <div className="flex items-start gap-2.5">
-                            <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-accent" />
-                            <span className="text-muted-foreground">{activeOffice.address}</span>
-                          </div>
                           <div className="flex items-center gap-2.5">
                             <Phone className="h-4 w-4 shrink-0 text-accent" />
                             <span className="text-muted-foreground">{activeOffice.phone}</span>

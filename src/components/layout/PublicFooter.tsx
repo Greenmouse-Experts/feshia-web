@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { Instagram, Mail, MapPin, Phone } from "lucide-react";
+import { Instagram, Mail, Phone } from "lucide-react";
 
 const FESHIA_LOGO = "/logo.png";
 
@@ -24,13 +24,6 @@ export function PublicFooter() {
               research, and dedicated admission advisory by FESHIA.
             </p>
             <ul className="space-y-2.5 text-xs text-zinc-300 pt-1">
-              <li className="flex items-start gap-2">
-                <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#ED268F]" />
-                <span>
-                  7 Ikorodu Road, Maryland, Lagos — Nigeria • Box 221, Flinders
-                  Lane, VIC 8009 Australia
-                </span>
-              </li>
               <li className="flex items-center gap-2">
                 <Phone className="h-4 w-4 shrink-0 text-[#ED268F]" />
                 <span>+234 901 994 7067 • +61 412 581 295</span>
