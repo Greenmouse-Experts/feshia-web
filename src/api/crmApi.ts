@@ -251,12 +251,25 @@ export function useCrmLeadDetail(id: string) {
             }
           : null
 
+        const transfers: ProspectTransfer[] = Array.isArray(payload.transfers)
+          ? payload.transfers.map((t) => ({
+              ...t,
+              fromRepName:
+                t.fromRepName ?? t.fromRep?.name ?? 'Customer Rep',
+              toAppAdminName:
+                t.toAppAdminName ??
+                t.toAppAdmin?.name ??
+                'Application Admin',
+            }))
+          : []
+
         return {
           lead: normalizeLead(rawLead),
           activities,
           emails,
           invitation,
           transfer,
+          transfers,
         }
       } catch (err) {
         throw new Error(extract_message(err, 'Failed to load lead details'))

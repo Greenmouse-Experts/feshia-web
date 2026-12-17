@@ -101,7 +101,7 @@ function CrmLeadDetailPage() {
     );
   }
 
-  const { lead, emails, invitation, transfer } = leadQuery.data;
+  const { lead, emails, invitation, transfer, transfers } = leadQuery.data;
   const isTransferred = lead.leadStatus === "Transferred";
   const isClaimed = Boolean(lead.isClaimed || lead.assignedRepId);
   const isOwnedByMe = Boolean(user?.id && lead.assignedRepId === user.id);
@@ -224,7 +224,11 @@ function CrmLeadDetailPage() {
             )}
           <Button
             variant="accent"
-            disabled={lead.leadStatus !== "Qualified" || isTransferred}
+            disabled={
+              lead.leadStatus !== "Qualified" ||
+              isTransferred ||
+              Boolean(transfers?.length > 0)
+            }
             onClick={() => setHandoverOpen(true)}
             title={
               lead.leadStatus !== "Qualified"
