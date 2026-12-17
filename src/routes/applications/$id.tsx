@@ -296,8 +296,8 @@ function ApplicationDetailPage() {
                       No university application fee has been requested yet.
                       Marking the application Qualified creates the fee invoice
                       using the amount configured by the Super Admin. If it
-                      stays Not Requested, the Stage 2 fee is likely disabled
-                      — a Super Admin can enable it in Settings.
+                      stays Not Requested, the Stage 2 fee is likely disabled —
+                      a Super Admin can enable it in Settings.
                     </p>
                     <Button
                       type="button"
@@ -310,7 +310,7 @@ function ApplicationDetailPage() {
                       {updateMutation.isPending
                         ? "Requesting..."
                         : application.processingStatus === "Qualified"
-                          ? "Re-request Application Fee"
+                          ? "Request Application Fee"
                           : "Mark Qualified & Request Application Fee"}
                     </Button>
                   </>

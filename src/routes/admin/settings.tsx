@@ -372,7 +372,7 @@ function AdminSettingsPage() {
             <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2">
               <CardTitle className="flex items-center gap-2 text-base">
                 <GraduationCap className="h-4 w-4 shrink-0 text-accent" />
-                Institution Processing Fee (Stage 2)
+                Application Processing Fee (Stage 2)
               </CardTitle>
               {applicationPaymentSettingsQuery.data && (
                 <Badge
