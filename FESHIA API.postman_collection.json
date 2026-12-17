@@ -1835,7 +1835,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"customMessage\": \"Please complete your application processing fee so we can hand your file over to our Application Admin team.\"\n}",
+              "raw": "{\n  \"customMessage\": \"Please complete your processing fee so we can hand your file over to our Application Admin team.\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -2259,6 +2259,40 @@
               ]
             },
             "description": "Update off-platform university application processing status"
+          },
+          "response": []
+        },
+        {
+          "name": "Request university application fee payment from student after marking application QUALIFIED",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"customMessage\": \"Your documents have been verified and you are qualified! Please complete your university application fee so we can submit your application.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/applications/{{applicationId}}/request-payment",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "applications",
+                "{{applicationId}}",
+                "request-payment"
+              ]
+            },
+            "description": "Request university application fee payment from student after marking application QUALIFIED"
           },
           "response": []
         },
@@ -3118,7 +3152,7 @@
           "response": []
         },
         {
-          "name": "Get Paystack pre-transfer application fee configuration (amount, currency, enabled)",
+          "name": "Get Paystack processing fee configuration (amount, currency, enabled) required before transferring leads to Application Admin",
           "request": {
             "method": "GET",
             "header": [],
@@ -3132,12 +3166,12 @@
                 "payment-settings"
               ]
             },
-            "description": "Get Paystack pre-transfer application fee configuration (amount, currency, enabled)"
+            "description": "Get Paystack processing fee configuration (amount, currency, enabled) required before transferring leads to Application Admin"
           },
           "response": []
         },
         {
-          "name": "Set the application fee amount, currency, and toggle required before transferring leads to Application Admin",
+          "name": "Set the processing fee amount, currency, and toggle required before transferring leads to Application Admin",
           "request": {
             "method": "PATCH",
             "header": [
@@ -3148,7 +3182,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"enabled\": true,\n  \"amount\": 50000,\n  \"currency\": \"NGN\",\n  \"description\": \"FESHIA Application Processing Fee\"\n}",
+              "raw": "{\n  \"enabled\": true,\n  \"amount\": 50000,\n  \"currency\": \"NGN\",\n  \"description\": \"FESHIA Processing Fee\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -3165,7 +3199,59 @@
                 "payment-settings"
               ]
             },
-            "description": "Set the application fee amount, currency, and toggle required before transferring leads to Application Admin"
+            "description": "Set the processing fee amount, currency, and toggle required before transferring leads to Application Admin"
+          },
+          "response": []
+        },
+        {
+          "name": "Get Paystack university application fee configuration (amount, currency, enabled) required after Application Admin marks an application QUALIFIED",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/application-payment-settings",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "application-payment-settings"
+              ]
+            },
+            "description": "Get Paystack university application fee configuration (amount, currency, enabled) required after Application Admin marks an application QUALIFIED"
+          },
+          "response": []
+        },
+        {
+          "name": "Configure the university application fee amount, currency, description, and toggle required after Application Admin marks an application QUALIFIED",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"enabled\": true,\n  \"amount\": 150000,\n  \"currency\": \"NGN\",\n  \"description\": \"FESHIA University Application Fee\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/admin/application-payment-settings",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "application-payment-settings"
+              ]
+            },
+            "description": "Configure the university application fee amount, currency, description, and toggle required after Application Admin marks an application QUALIFIED"
           },
           "response": []
         },
@@ -3871,7 +3957,7 @@
       "name": "Payments",
       "item": [
         {
-          "name": "Get current application transfer fee configuration and Paystack public key",
+          "name": "Get current processing fee and application fee configuration and Paystack public key",
           "request": {
             "method": "GET",
             "header": [],
@@ -3885,12 +3971,12 @@
                 "config"
               ]
             },
-            "description": "Get current application transfer fee configuration and Paystack public key"
+            "description": "Get current processing fee and application fee configuration and Paystack public key"
           },
           "response": []
         },
         {
-          "name": "List all student payments for staff and admins (filterable by status, enquiryId, or search)",
+          "name": "List all student payments for staff and admins (filterable by status, paymentType, enquiryId, or search)",
           "request": {
             "method": "GET",
             "header": [],
@@ -3928,10 +4014,16 @@
                   "value": "",
                   "description": "Filter by lead/enquiry UUID",
                   "disabled": true
+                },
+                {
+                  "key": "paymentType",
+                  "value": "",
+                  "description": "Filter by payment stage (PROCESSING_FEE or APPLICATION_FEE)",
+                  "disabled": true
                 }
               ]
             },
-            "description": "List all student payments for staff and admins (filterable by status, enquiryId, or search)"
+            "description": "List all student payments for staff and admins (filterable by status, paymentType, enquiryId, or search)"
           },
           "response": []
         },

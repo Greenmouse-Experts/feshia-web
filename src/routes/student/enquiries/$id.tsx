@@ -154,7 +154,7 @@ function StudentEnquiryDetailPage() {
     matchedPayment && isPaymentPaid(matchedPayment.status),
   );
   const isApplicationFeePaid =
-    enquiryQuery.data?.isApplicationFeePaid ??
+    Boolean(enquiryQuery.data?.isApplicationFeePaid) ||
     Boolean(applicationPayment && isPaymentPaid(applicationPayment.status));
   const showPaymentSection =
     Boolean(matchedPayment) ||
