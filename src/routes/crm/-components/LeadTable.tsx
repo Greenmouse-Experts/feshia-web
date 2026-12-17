@@ -108,7 +108,7 @@ export function LeadTable({ leads }: { leads: Enquiry[] }) {
                 </TableCell>
                 <TableCell className="text-right">
                   <div className="inline-flex items-center justify-end gap-1.5">
-                    {!isClaimed && (
+                    {!isClaimed ? (
                       <Button
                         size="sm"
                         variant="outline"
@@ -118,12 +118,13 @@ export function LeadTable({ leads }: { leads: Enquiry[] }) {
                         <UserCheck className="h-3.5 w-3.5" />
                         {isClaimingThis ? 'Accepting...' : 'Accept Ownership'}
                       </Button>
+                    ) : (
+                      <Button asChild size="sm" variant="accent">
+                        <Link to="/crm/leads/$id" params={{ id: lead.id }}>
+                          Manage
+                        </Link>
+                      </Button>
                     )}
-                    <Button asChild size="sm" variant="accent">
-                      <Link to="/crm/leads/$id" params={{ id: lead.id }}>
-                        Manage
-                      </Link>
-                    </Button>
                   </div>
                 </TableCell>
               </TableRow>
