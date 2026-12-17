@@ -7,6 +7,7 @@ import {
   useAddApplicationActivity,
   useApplicationDetail,
   useApplicationStages,
+  useRequestApplicationPayment,
   useUpdateApplicationStatus,
 } from "@/api/applicationsApi";
 import { extract_message } from "@/api/client";
@@ -43,6 +44,7 @@ function ApplicationDetailPage() {
   const { data, isLoading, isError, error, refetch } = useApplicationDetail(id);
   const { data: stages = DEFAULT_APPLICATION_STAGES } = useApplicationStages();
   const updateMutation = useUpdateApplicationStatus(id);
+  const requestPaymentMutation = useRequestApplicationPayment(id);
 
   const [status, setStatus] =
     useState<ApplicationProcessingStatus>("Handover Accepted");
@@ -119,19 +121,22 @@ function ApplicationDetailPage() {
 
   const handleRequestApplicationFee = async () => {
     try {
-      const result = await updateMutation.mutateAsync({
-        processingStatus: "Qualified",
-        internalNotes,
-        adminId: user?.id ?? "usr-app-1",
-        adminName: user?.name ?? "Application Admin",
-      });
-      setStatus(result.processingStatus);
+      if (application.processingStatus !== "Qualified") {
+        const qualified = await updateMutation.mutateAsync({
+          processingStatus: "Qualified",
+          internalNotes,
+          adminId: user?.id ?? "usr-app-1",
+          adminName: user?.name ?? "Application Admin",
+        });
+        setStatus(qualified.processingStatus);
+      }
+      const result = await requestPaymentMutation.mutateAsync(
+        "Your documents have been verified and you are qualified! Please complete your university application fee so we can submit your application.",
+      );
       if (result.applicationPaymentStatus === "PENDING") {
-        toast.success(
-          "Application marked Qualified — university application fee invoice sent to the student.",
-        );
+        toast.success("University application fee invoice sent to the student.");
       } else if (result.applicationPaymentStatus === "PAID") {
-        toast.success("Application marked Qualified.");
+        toast.success("University application fee is already paid.");
       } else {
         toast.warning(
           "No fee invoice was created. Ask a Super Admin to enable the University Application Fee (Stage 2) in Settings, then try again.",
@@ -304,10 +309,14 @@ function ApplicationDetailPage() {
                       size="sm"
                       variant="accent"
                       className="w-full"
-                      disabled={updateMutation.isPending}
+                      disabled={
+                        updateMutation.isPending ||
+                        requestPaymentMutation.isPending
+                      }
                       onClick={() => void handleRequestApplicationFee()}
                     >
-                      {updateMutation.isPending
+                      {updateMutation.isPending ||
+                      requestPaymentMutation.isPending
                         ? "Requesting..."
                         : application.processingStatus === "Qualified"
                           ? "Request Application Fee"

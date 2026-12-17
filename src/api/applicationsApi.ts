@@ -444,6 +444,46 @@ export function useUpdateApplicationStatus(applicationId: string) {
   })
 }
 
+export function useRequestApplicationPayment(applicationId: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (customMessage?: string) => {
+      try {
+        const res = await apiClient.post(
+          `/applications/${applicationId}/request-payment`,
+          {
+            ...(customMessage?.trim() ? { customMessage: customMessage.trim() } : {}),
+          },
+        )
+        const raw = unwrapEnvelope<
+          | (RawApplicationRecord & {
+              application?: RawApplicationRecord
+            })
+          | RawApplicationRecord
+        >(res.data)
+        const source =
+          raw && typeof raw === 'object' && 'application' in raw && raw.application
+            ? raw.application
+            : (raw as RawApplicationRecord)
+        return normalizeApplicationRecord({
+          ...source,
+          applicationPaymentStatus:
+            raw.applicationPaymentStatus ?? source.applicationPaymentStatus,
+          isApplicationFeePaid:
+            raw.isApplicationFeePaid ?? source.isApplicationFeePaid,
+          applicationPayment: raw.applicationPayment ?? source.applicationPayment,
+        })
+      } catch (err) {
+        throw new Error(extract_message(err, 'Failed to request application fee'))
+      }
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: applicationsKeys.all })
+      queryClient.invalidateQueries({ queryKey: ['student'] })
+    },
+  })
+}
+
 export function useAddApplicationActivity(applicationId: string, _enquiryId?: string) {
   const queryClient = useQueryClient()
   return useMutation({
