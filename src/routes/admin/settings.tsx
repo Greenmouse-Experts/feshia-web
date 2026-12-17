@@ -201,7 +201,7 @@ function AdminSettingsPage() {
     <div className="space-y-6">
       <PageHeader
         title="System Settings & API Sync Health"
-        description="Configure registration invitation expiry, Paystack processing fee settings, institution directory sync, and AI search embeddings."
+        description="Configure registration invitation expiry,  processing fee settings, institution directory sync, and AI search embeddings."
       />
 
       <div className="grid items-start gap-6 lg:grid-cols-2">
@@ -252,7 +252,7 @@ function AdminSettingsPage() {
             <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2">
               <CardTitle className="flex items-center gap-2 text-base">
                 <CreditCard className="h-4 w-4 shrink-0 text-accent" />
-                Paystack Processing Fee
+                Enquiry Processing Fee
               </CardTitle>
               {paymentSettingsQuery.data && (
                 <Badge
