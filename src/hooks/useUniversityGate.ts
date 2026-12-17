@@ -1,4 +1,5 @@
 import type { MouseEvent } from 'react'
+import { useAuth } from '@/store/authStore'
 import { useUiStore } from '@/store/uiStore'
 
 export interface UniversityGateTarget {
@@ -10,8 +11,10 @@ export interface UniversityGateTarget {
 /**
  * Provides click handlers that gate institution detail pages and official
  * university website links behind the enquiry popup form until submitted.
+ * Logged-in users are never gated — the form is for guests only.
  */
 export function useUniversityGate() {
+  const { user } = useAuth()
   const hasSubmittedEnquiry = useUiStore((s) => s.hasSubmittedEnquiry)
   const openEnquiryModal = useUiStore((s) => s.openEnquiryModal)
 
@@ -19,7 +22,7 @@ export function useUniversityGate() {
     e: MouseEvent,
     uni: UniversityGateTarget,
   ) => {
-    if (hasSubmittedEnquiry) return
+    if (user || hasSubmittedEnquiry) return
     e.preventDefault()
     openEnquiryModal({
       source: 'UNIVERSITY_KNOW_MORE',
@@ -36,7 +39,7 @@ export function useUniversityGate() {
     uni: UniversityGateTarget,
     websiteUrl: string,
   ) => {
-    if (hasSubmittedEnquiry) return
+    if (user || hasSubmittedEnquiry) return
     e.preventDefault()
     openEnquiryModal({
       source: 'UNIVERSITY_KNOW_MORE',

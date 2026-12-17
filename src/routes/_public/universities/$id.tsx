@@ -24,6 +24,7 @@ import {
   toExternalUrl,
 } from "@/lib/utils";
 import { useUiStore } from "@/store/uiStore";
+import { useAuth } from "@/store/authStore";
 import { useUniversityGate } from "@/hooks/useUniversityGate";
 
 export const Route = createFileRoute("/_public/universities/$id")({
@@ -36,11 +37,12 @@ function UniversityDetailPage() {
   const { id } = Route.useParams();
   const { data: uni, isLoading, isError, error, refetch } = useUniversity(id);
   const openEnquiryModal = useUiStore((s) => s.openEnquiryModal);
+  const { user } = useAuth();
   const { hasSubmittedEnquiry, handleWebsiteClick } = useUniversityGate();
   const promptedUniIdRef = useRef<string | null>(null);
 
   useEffect(() => {
-    if (!uni || hasSubmittedEnquiry || promptedUniIdRef.current === uni.id)
+    if (!uni || user || hasSubmittedEnquiry || promptedUniIdRef.current === uni.id)
       return;
     promptedUniIdRef.current = uni.id;
 
@@ -60,7 +62,7 @@ function UniversityDetailPage() {
     // Keyed by institution id so refetches returning a new object identity
     // do not cancel the pending prompt.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [uni?.id, hasSubmittedEnquiry, openEnquiryModal]);
+  }, [uni?.id, user, hasSubmittedEnquiry, openEnquiryModal]);
 
   if (isLoading) return <PageLoader label="Loading institution details..." />;
   if (isError || !uni) {
@@ -143,7 +145,7 @@ function UniversityDetailPage() {
               </div>
               <div className="flex flex-wrap gap-2">
                 {websiteHref &&
-                  (hasSubmittedEnquiry ? (
+                  (user || hasSubmittedEnquiry ? (
                     <Button asChild variant="outline">
                       <a href={websiteHref} target="_blank" rel="noreferrer">
                         <Globe className="h-4 w-4" />

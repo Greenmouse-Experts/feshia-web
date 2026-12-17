@@ -4,6 +4,8 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { formatUniversityLocation, toExternalUrl } from '@/lib/utils'
+import { useAuth } from '@/store/authStore'
+import { useUniversityGate } from '@/hooks/useUniversityGate'
 import type { University } from '@/api/types'
 
 interface UniversityCardProps {
@@ -11,6 +13,8 @@ interface UniversityCardProps {
 }
 
 export function UniversityCard({ uni }: UniversityCardProps) {
+  const { user } = useAuth()
+  const { handleWebsiteClick } = useUniversityGate()
   const isVerified =
     uni.verificationStatus === 'VERIFIED' || uni.verificationStatus === 'PUBLISHED'
   const locationLabel = formatUniversityLocation(uni)
@@ -71,6 +75,9 @@ export function UniversityCard({ uni }: UniversityCardProps) {
               href={websiteHref}
               target="_blank"
               rel="noreferrer"
+              onClick={
+                user ? undefined : (e) => handleWebsiteClick(e, uni, websiteHref)
+              }
               className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground hover:text-foreground"
             >
               Official Site
