@@ -297,13 +297,6 @@ function ApplicationDetailPage() {
                 {(!application.applicationPaymentStatus ||
                   application.applicationPaymentStatus === "NOT_REQUESTED") && (
                   <>
-                    <p>
-                      No university application fee has been requested yet.
-                      Marking the application Qualified creates the fee invoice
-                      using the amount configured by the Super Admin. If it
-                      stays Not Requested, the Stage 2 fee is likely disabled —
-                      a Super Admin can enable it in Settings.
-                    </p>
                     <Button
                       type="button"
                       size="sm"
