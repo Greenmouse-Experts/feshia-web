@@ -5,6 +5,7 @@ import { ErrorState } from '@/components/layout/ErrorState'
 import { PageLoader } from '@/components/layout/PageLoader'
 import { Badge } from '@/components/ui/badge'
 import { RichTextContent } from '@/components/data-display/RichTextContent'
+import { BlogShareLinks } from '@/components/data-display/BlogShareLinks'
 import { formatDate } from '@/lib/utils'
 
 export const Route = createFileRoute('/_public/blogs/$slug')({
@@ -37,6 +38,11 @@ function BlogDetailPage() {
     new Set((post.images ?? []).map((url) => url.trim()).filter(Boolean)),
   ).filter((url) => url !== post.coverImage)
 
+  const shareUrl =
+    typeof window !== 'undefined'
+      ? `${window.location.origin}/blogs/${slug}`
+      : `/blogs/${slug}`
+
   return (
     <>
       <div className="h-20 bg-[#141419]" />
@@ -63,8 +69,10 @@ function BlogDetailPage() {
       </div>
 
       <div className="aspect-[16/9] overflow-hidden rounded-2xl bg-slate-200">
-        <img src={post.coverImage} alt={post.title} className="h-full w-full object-cover" />
+        <img src={post.coverImage} alt={post.title} className="h-full w-full object-contain" />
       </div>
+
+      <BlogShareLinks title={post.title} url={shareUrl} />
 
       <div className="space-y-4 text-base leading-relaxed text-foreground">
         <p className="font-medium text-muted-foreground">{post.excerpt}</p>
@@ -99,7 +107,7 @@ function BlogDetailPage() {
                   src={imgUrl}
                   alt={`${post.title} gallery image ${idx + 1}`}
                   loading="lazy"
-                  className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
+                  className="h-full w-full object-contain transition-transform duration-300 group-hover:scale-[1.02]"
                 />
               </a>
             ))}
