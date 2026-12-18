@@ -141,7 +141,7 @@ function ApplicationDetailPage() {
         setStatus(qualified.processingStatus);
       }
       const result = await requestPaymentMutation.mutateAsync(
-        "Your documents have been verified and you are qualified! Please complete your university application fee so we can submit your application.",
+        "Your documents have been verified and you are qualified! Please complete your institution application fee so we can submit your application.",
       );
       if (result.applicationPaymentStatus === "PENDING") {
         toast.success(
