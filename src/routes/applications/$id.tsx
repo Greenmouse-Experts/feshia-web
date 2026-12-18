@@ -91,29 +91,40 @@ function ApplicationDetailPage() {
   const handleSaveStatus = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
-      const result = await updateMutation.mutateAsync({
-        processingStatus: status,
-        internalNotes,
-        studentVisibleNote,
-        adminId: user?.id ?? "usr-app-1",
-        adminName: user?.name ?? "Application Admin",
-      });
+      toast.promise(
+        async () =>
+          await updateMutation.mutateAsync({
+            processingStatus: status,
+            internalNotes,
+            studentVisibleNote,
+            adminId: user?.id ?? "usr-app-1",
+            adminName: user?.name ?? "Application Admin",
+          }),
+        {
+          success: "internal processig updated",
+          error: (err) => {
+            return extract_message(err);
+          },
+          loading: "pending",
+        },
+      );
       setStudentVisibleNote("");
-      if (status === "Qualified") {
-        if (result.applicationPaymentStatus === "PENDING") {
-          toast.success(
-            "Application marked Qualified — university processing fee invoice sent to the student.",
-          );
-        } else if (result.applicationPaymentStatus !== "PAID") {
-          // toast.warning(
-          //   "Application is Qualified, but no fee invoice was created. Ask a Super Admin to enable the University Application Fee (Stage 2) in Settings.",
-          // );
-        } else {
-          toast.success("Internal processing status updated");
-        }
-      } else {
-        toast.success("Internal processing status updated");
-      }
+      return;
+      // if (status === "Qualified") {
+      //   if (result.applicationPaymentStatus === "PENDING") {
+      //     toast.success(
+      //       "Application marked Qualified — university processing fee invoice sent to the student.",
+      //     );
+      //   } else if (result.applicationPaymentStatus !== "PAID") {
+      //     // toast.warning(
+      //     //   "Application is Qualified, but no fee invoice was created. Ask a Super Admin to enable the University Application Fee (Stage 2) in Settings.",
+      //     // );
+      //   } else {
+      //     toast.success("Internal processing status updated");
+      //   }
+      // } else {
+      //   toast.success("Internal processing status updated");
+      // }
     } catch (err) {
       toast.error(extract_message(err, "Failed to update status"));
     }
