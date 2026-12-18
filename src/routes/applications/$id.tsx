@@ -105,9 +105,9 @@ function ApplicationDetailPage() {
             "Application marked Qualified — university processing fee invoice sent to the student.",
           );
         } else if (result.applicationPaymentStatus !== "PAID") {
-          toast.warning(
-            "Application is Qualified, but no fee invoice was created. Ask a Super Admin to enable the University Application Fee (Stage 2) in Settings.",
-          );
+          // toast.warning(
+          //   "Application is Qualified, but no fee invoice was created. Ask a Super Admin to enable the University Application Fee (Stage 2) in Settings.",
+          // );
         } else {
           toast.success("Internal processing status updated");
         }
@@ -134,13 +134,15 @@ function ApplicationDetailPage() {
         "Your documents have been verified and you are qualified! Please complete your university application fee so we can submit your application.",
       );
       if (result.applicationPaymentStatus === "PENDING") {
-        toast.success("University application fee invoice sent to the student.");
+        toast.success(
+          "University application fee invoice sent to the student.",
+        );
       } else if (result.applicationPaymentStatus === "PAID") {
         toast.success("University application fee is already paid.");
       } else {
-        toast.warning(
-          "No fee invoice was created. Ask a Super Admin to enable the University Application Fee (Stage 2) in Settings, then try again.",
-        );
+        // toast.warning(
+        //   "No fee invoice was created. Ask a Super Admin to enable the University Application Fee (Stage 2) in Settings, then try again.",
+        // );
       }
     } catch (err) {
       toast.error(extract_message(err, "Failed to request application fee"));
