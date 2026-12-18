@@ -18,7 +18,7 @@ import {
   useRequestLeadPayment,
   useUpdateLeadStatus,
 } from "@/api/crmApi";
-import type { ActivityType, LeadStatus } from "@/api/types";
+import type { LeadStatus } from "@/api/types";
 import { useAuth } from "@/store/authStore";
 import { PageLoader } from "@/components/layout/PageLoader";
 import { ErrorState } from "@/components/layout/ErrorState";
@@ -73,7 +73,6 @@ function CrmLeadDetailPage() {
 
   const [emailOpen, setEmailOpen] = useState(false);
   const [handoverOpen, setHandoverOpen] = useState(false);
-  const [activityType, setActivityType] = useState<ActivityType>("CALL");
   const [isInternal, setIsInternal] = useState(true);
   const [downloadingReceipt, setDownloadingReceipt] = useState(false);
 
@@ -136,7 +135,7 @@ function CrmLeadDetailPage() {
   }: ChatMessageInput) => {
     try {
       await addActivityMutation.mutateAsync({
-        type: activityType,
+        type: "NOTE",
         notes: message || "Shared document attachment(s).",
         isInternal,
         attachments: attachments.length > 0 ? attachments : undefined,
@@ -328,19 +327,6 @@ function CrmLeadDetailPage() {
             }
             composerControls={
               <div className="mb-2 flex flex-wrap items-center gap-3">
-                <Select
-                  value={activityType}
-                  onValueChange={(v) => setActivityType(v as ActivityType)}
-                >
-                  <SelectTrigger className="w-40" aria-label="Activity type">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="CALL">Call</SelectItem>
-                    <SelectItem value="MEETING">Meeting</SelectItem>
-                    <SelectItem value="NOTE">Internal Note</SelectItem>
-                  </SelectContent>
-                </Select>
                 <label className="flex items-center gap-2 text-xs text-muted-foreground">
                   <Checkbox
                     checked={isInternal}

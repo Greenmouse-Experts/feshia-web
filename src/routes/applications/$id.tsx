@@ -11,7 +11,7 @@ import {
   useUpdateApplicationStatus,
 } from "@/api/applicationsApi";
 import { extract_message } from "@/api/client";
-import type { ActivityType, ApplicationProcessingStatus } from "@/api/types";
+import type { ApplicationProcessingStatus } from "@/api/types";
 import { useAuth } from "@/store/authStore";
 import { PageLoader } from "@/components/layout/PageLoader";
 import { ErrorState } from "@/components/layout/ErrorState";
@@ -50,7 +50,6 @@ function ApplicationDetailPage() {
     useState<ApplicationProcessingStatus>("Handover Accepted");
   const [internalNotes, setInternalNotes] = useState("");
   const [studentVisibleNote, setStudentVisibleNote] = useState("");
-  const [commType, setCommType] = useState<ActivityType>("EMAIL");
 
   useEffect(() => {
     if (data?.application) {
@@ -166,7 +165,7 @@ function ApplicationDetailPage() {
   }: ChatMessageInput) => {
     try {
       await addActivityMutation.mutateAsync({
-        type: commType,
+        type: "NOTE",
         notes: message || "Shared document attachment(s).",
         isInternal: false,
         attachments: attachments.length > 0 ? attachments : undefined,
@@ -365,24 +364,6 @@ function ApplicationDetailPage() {
           emptyDescription="Log a call, email, meeting or note for this application below."
           ariaLabel="Application communication history"
           className="flex h-[620px] flex-col overflow-hidden lg:col-span-2"
-          composerControls={
-            <div className="mb-2">
-              <Select
-                value={commType}
-                onValueChange={(v) => setCommType(v as ActivityType)}
-              >
-                <SelectTrigger className="w-40" aria-label="Communication type">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="EMAIL">Email</SelectItem>
-                  <SelectItem value="CALL">Call</SelectItem>
-                  <SelectItem value="MEETING">Meeting</SelectItem>
-                  <SelectItem value="NOTE">Note</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-          }
         />
       </div>
     </div>
