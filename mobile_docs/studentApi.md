@@ -44,11 +44,13 @@ Raw fields may include nested `university {name}`, `applicationProgress` /
    `TRANSFERRED → 'In Application Review'`, `UNQUALIFIED → 'Not Proceeding'`,
    `CLOSED → 'Closed'`, else the raw code.
 
-Application status codes → labels (13): `HANDOVER_ACCEPTED, INITIAL_CONSULTATION,
-DOCUMENTS_REQUESTED, DOCUMENTS_RECEIVED, APPLICATION_PREPARATION,
-APPLICATION_SUBMITTED, AWAITING_UNIVERSITY_DECISION, OFFER_RECEIVED,
-ADDITIONAL_REQUIREMENTS_PENDING, VISA_GUIDANCE, ADMISSION_COMPLETED,
-NOT_PROCEEDING, CLOSED` → the corresponding title-case labels
+Application status codes → labels (18 + 2 legacy aliases, see [applicationsApi.md](./applicationsApi.md#status-mapping-18-stages)):
+`HANDOVER_ACCEPTED, INITIAL_CONSULTATION, DOCUMENTS_REQUESTED,
+DOCUMENTS_RECEIVED, QUALIFIED, APPLICATION_PREPARATION, APPLICATION_SUBMITTED,
+AWAITING_INSTITUTION_DECISION, OFFER_RECEIVED, TUITION_DEPOSIT_PAID,
+ADDITIONAL_REQUIREMENTS_PENDING, VISA_SUBMITTED, VISA_GRANTED, VISA_REJECTION,
+PREDEPARTURE_BRIEFING, ADMISSION_COMPLETED, RE_APPLICATION, CLOSED` (plus legacy
+`VISA_GUIDANCE`, `NOT_PROCEEDING`) → the corresponding title-case labels
 (`Handover Accepted`, …, `Closed`). Unknown codes pass through as-is.
 
 Defaults: `leadStatus` defaults `'NEW'`, `source` defaults `'TALK_TO_CONSULTANT'`,
@@ -189,10 +191,15 @@ fees apart.
 - `GET /student/enquiries/{id}` additionally exposes `applicationPayment`
   (the Stage-2 record, when one exists), `applicationPaymentStatus`, and
   `isApplicationFeePaid` alongside the Stage-1 `payment` — render both cards
-  when present instead of preferring one paid payment over the other. When an
-  application is underway but no Stage-2 invoice exists yet, still show the
-  University Application Fee card in its `NOT_REQUESTED` state (no pay
-  button) so students can see the second fee is coming.
+  when present instead of preferring one paid payment over the other. Derive
+  paid state with `Boolean(isApplicationFeePaid) || Boolean(applicationPayment &&
+  isPaymentPaid(applicationPayment.status))` so a paid `applicationPayment`
+  record is never missed. Stage-1 card title: `"Enquiry Fee Paid"` when paid /
+  `"Proceed to Application"` when unpaid; Stage-2 card title: `"Application
+  Processing Fee Paid"` when paid / `"Application Processing Fee"` when unpaid.
+  When an application is underway but no Stage-2 invoice exists yet, still show
+  the fee card in its `NOT_REQUESTED` state (no pay button) so students can see
+  the second fee is coming.
 - `GET /payments/config` (no auth needed) → `PaymentConfig`:
   `{ enabled, amount (number), currency ('NGN' default), description
      (default 'FESHIA Application Processing Fee'), publicKeyConfigured (bool),

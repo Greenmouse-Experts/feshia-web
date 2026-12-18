@@ -30,6 +30,10 @@ universities endpoint. Envelope-wrapped responses.
 | GET | `/payments?page&limit&search&status` | All payments (paginated) |
 | GET | `/payments/{id}` | Payment detail |
 | GET | `/payments/{id}/receipt` | Receipt download (blob) |
+| GET | `/admin/intakes` | All target study intakes |
+| POST | `/admin/intakes` | Create target intake |
+| PATCH | `/admin/intakes/{id}` | Update target intake |
+| DELETE | `/admin/intakes/{id}` | Delete target intake |
 
 Mutations typically invalidate `['admin','users']`, `['admin','audit-logs']`
 and related caches on web — refetch affected lists/details on mobile.
@@ -209,3 +213,15 @@ Query: `page` (1), `limit` (20), `search`, `status` (omit `'ALL'`).
 
 Authenticated blob download (PDF; HTML fallback by content-type). Filename on
 web: `feshia-receipt-{reference or id}.{pdf|html}` — mirror on mobile when saving.
+
+## Target Intakes
+
+- `GET /admin/intakes` → `TargetIntake[]` (same `extractTargetIntakes` normalizer
+  as `/public/intakes`, without filtering out inactive/expired intakes).
+- `POST /admin/intakes` — body `CreateTargetIntakePayload` (`{ label, endDate,
+  startDate?, isActive?, sortOrder? }`). Returns `TargetIntake`.
+- `PATCH /admin/intakes/{id}` — body `UpdateTargetIntakePayload` (partial fields
+  above). Returns `TargetIntake`.
+- `DELETE /admin/intakes/{id}` — deletes an intake.
+
+After any intake mutation, invalidate/refetch both admin intakes and `/public/intakes`.

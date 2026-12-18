@@ -77,7 +77,7 @@ Query: `search` (trimmed), `status`/`source` (mapped, omitted when `'ALL'`),
   transfer?, transfers?: ProspectTransfer[] }
 ```
 
-Normalized return: `{ lead, activities, emails, invitation, transfer }` where
+Normalized return: `{ lead, activities, emails, invitation, transfer, transfers }` where
 
 - `activities`: `adminName ← adminName ?? admin.name` (includes **internal**
   activities with `isInternal` — staff-only data; never forward to student UI).
@@ -86,6 +86,8 @@ Normalized return: `{ lead, activities, emails, invitation, transfer }` where
 - `transfer`: `transfer ?? latest transfers[]`, with
   `fromRepName`/`toAppAdminName` filled from nested `fromRep`/`toAppAdmin`
   (defaults `'Customer Rep'` / `'Application Admin'`).
+- `transfers`: normalized `ProspectTransfer[]` (all transfers on the lead,
+  with `fromRepName`/`toAppAdminName` filled as above; `[]` if absent).
 
 ## Lead mutations
 
@@ -101,7 +103,8 @@ Normalized return: `{ lead, activities, emails, invitation, transfer }` where
   ```
   `attachments` omitted when empty; upload files first (see [uploadsApi.md](./uploadsApi.md)).
   Returns the created `LeadActivity`. `adminId`/`adminName` are accepted by the
-  web signature but **not sent** (server derives them from the token).
+  web signature but **not sent** (server derives them from the token). The web
+  chat composer defaults `type` to `'NOTE'` (no type selector).
   Refetch lead detail after logging.
 - `POST /crm/leads/{id}/send-email` — body
   `{ subject: string, body: string, includeRegistrationLink: true }`
@@ -116,7 +119,9 @@ Normalized return: `{ lead, activities, emails, invitation, transfer }` where
   the student's payment invoice. Refetch lead + student caches.
 - `POST /crm/leads/{id}/transfer` — body
   `{ toAppAdminId: string, handoverNotes: string }` (`fromRepId/Name` not sent).
-  Only `QUALIFIED` leads may be transferred (UI gate; server enforces too).
+  Only `QUALIFIED` leads without an existing transfer may be transferred
+  (web disables the button when `leadStatus !== 'Qualified' || isTransferred ||
+  Boolean(transfers?.length > 0)`; server enforces too).
   Returns `ProspectTransfer`. Ownership moves only when the Application Admin
   accepts — the rep keeps read access until then; after acceptance the lead
   becomes `Transferred` and rep editing locks.
@@ -156,5 +161,7 @@ Response `data`: partial users → normalized `User[]`
 - After claim/status/activity/payment/transfer mutations the web invalidates
   the whole `['crm']` cache (and `['applications']`/`['student']` on transfer
   and payment request). Mobile: refetch lead list + detail and related views.
+- In the CRM lead queue, the "Manage" action is hidden for unclaimed leads
+  (show "Accept Ownership" until claimed, then "Manage").
 - `isInternal: true` activities and `internalNotes` are staff-only. They may
   appear in CRM responses; they must never be sent to student-facing surfaces.

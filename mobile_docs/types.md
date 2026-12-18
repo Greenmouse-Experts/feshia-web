@@ -35,6 +35,8 @@ interface PaginatedResult<T> { items: T[]; meta: PaginationMeta }
 
 - `EnquirySource`: `'UNIVERSITY_KNOW_MORE' | 'TALK_TO_CONSULTANT' | 'AI_SEARCH' |
   'AI_CHATBOT' | 'CONTACT_US' | 'DESTINATION_PAGE'` (web values; API mapping in [publicApi.md](./publicApi.md#post-publicenquiries))
+- `TargetIntake` (+ `CreateTargetIntakePayload`, `UpdateTargetIntakePayload`):
+  `{ id, label, startDate?, endDate, isActive, sortOrder?, isExpired?, isAvailableToStudents?, createdAt?, updatedAt? }`.
 - `LeadStatus` (labels): `'New Lead' | 'Contact Attempted' | 'Contacted' |
   'Awaiting Response' | 'Follow-up Required' | 'Interested' | 'Qualified' |
   'Transferred' | 'Not Interested' | 'Closed'` (API codes in [crmApi.md](./crmApi.md#lead-status--source-mappings))
@@ -55,7 +57,7 @@ interface PaginatedResult<T> { items: T[]; meta: PaginationMeta }
 - `ProspectTransfer`: `{ id, enquiryId, fromRepId, fromRepName, toAppAdminId,
   toAppAdminName, handoverNotes, status: 'PENDING'|'ACCEPTED'|'REJECTED', acceptedAt, createdAt }`
 - `ApplicationProcessingStatus` (labels, 18 stages fetched from
-  `GET /applications/stages`; codes in [applicationsApi.md](./applicationsApi.md#status-mapping-13-stages))
+  `GET /applications/stages`; codes in [applicationsApi.md](./applicationsApi.md#status-mapping-18-stages))
   and `ApplicationRecord { id, enquiryId, ownerAdminId, ownerAdminName,
   processingStatus, importantDates: {label,date}[], internalNotes, updatedAt,
   applicationPaymentStatus?, isApplicationFeePaid?, applicationPayment? }`.

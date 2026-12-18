@@ -6,6 +6,7 @@ Envelope-wrapped responses.
 
 | Method | Path | Description |
 | --- | --- | --- |
+| GET | `/applications/stages` | Ordered application stage definitions |
 | GET | `/applications/stats` | Pipeline counts |
 | GET | `/applications?pendingHandovers=true` | Pending handovers awaiting accept/reject |
 | GET | `/applications?status&search&page&limit` | Owned applications (paginated) |
@@ -14,8 +15,10 @@ Envelope-wrapped responses.
 | PATCH | `/applications/{id}/status` | Update processing status/notes/dates |
 | POST | `/applications/{id}/activities` | Log application communication |
 
-## Status mapping (13 stages)
+## Status mapping (18 stages)
 
+`GET /applications/stages` returns `ApplicationStageItem[]` (`{ value, label, order }`,
+sorted by `order`, falling back to the 18 defaults below if empty or on error).
 API code ↔ label (send codes, display labels):
 
 | API code | Label |
@@ -24,18 +27,24 @@ API code ↔ label (send codes, display labels):
 | `INITIAL_CONSULTATION` | Initial Consultation |
 | `DOCUMENTS_REQUESTED` | Documents Requested |
 | `DOCUMENTS_RECEIVED` | Documents Received |
+| `QUALIFIED` | Qualified |
 | `APPLICATION_PREPARATION` | Application Preparation |
 | `APPLICATION_SUBMITTED` | Application Submitted |
-| `AWAITING_UNIVERSITY_DECISION` | Awaiting University Decision |
+| `AWAITING_INSTITUTION_DECISION` | Awaiting Institution Decision |
 | `OFFER_RECEIVED` | Offer Received |
+| `TUITION_DEPOSIT_PAID` | Tuition Deposit Paid |
 | `ADDITIONAL_REQUIREMENTS_PENDING` | Additional Requirements Pending |
-| `VISA_GUIDANCE` | Visa Guidance |
+| `VISA_SUBMITTED` | Visa Submitted |
+| `VISA_GRANTED` | Visa Granted |
+| `VISA_REJECTION` | Visa Rejection |
+| `PREDEPARTURE_BRIEFING` | Predeparture Briefing |
 | `ADMISSION_COMPLETED` | Admission Completed |
-| `NOT_PROCEEDING` | Not Proceeding |
+| `RE_APPLICATION` | Re-application |
 | `CLOSED` | Closed |
 
-Unknown codes pass through unchanged in both directions if already in the
-target vocabulary.
+Legacy aliases retained for existing records: `VISA_GUIDANCE` ↔ `Visa Guidance`,
+`NOT_PROCEEDING` ↔ `Not Proceeding`. Unknown codes pass through unchanged in
+both directions if already in the target vocabulary.
 
 ## GET /applications/stats
 
@@ -126,6 +135,8 @@ applicationPayment: StudentPayment | null   // paymentType: 'APPLICATION_FEE'
   a notification; the status response returns the three fee fields above.
 - `POST /applications/{id}/request-payment` — dedicated re-request endpoint
   (use after the application is `QUALIFIED`, e.g. when no invoice exists yet).
+  In the web UI, the Request Payment button is disabled unless
+  `application.processingStatus === 'Qualified'` (and no mutation is pending).
   Body: `{ customMessage?: string }` (optional; unknown fields are rejected).
   Returns the record with the three fee fields; refetch applications + student views.
   If the Stage-2 config is disabled (`enabled: false` / amount `0`), no
@@ -142,6 +153,7 @@ applicationPayment: StudentPayment | null   // paymentType: 'APPLICATION_FEE'
 
 Body: `{ type: ActivityType, notes: string, isInternal: boolean, attachments?: ActivityAttachment[] }`
 (`attachments` omitted when empty — upload files first, see [uploadsApi.md](./uploadsApi.md);
-`adminId`/`adminName`/`enquiryId` args are **not sent**).
+`adminId`/`adminName`/`enquiryId` args are **not sent**). The web communication
+composer defaults `type` to `'NOTE'` (no type selector).
 Returns the created `LeadActivity` (unwrapped). Refetch the application detail.
 Use `isInternal: false` for student-visible communications.

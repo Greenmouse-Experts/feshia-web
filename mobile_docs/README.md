@@ -87,8 +87,9 @@ same translations (full tables in each domain doc):
 - **Lead status** (CRM): API `NEW, CONTACTED, FOLLOW_UP, QUALIFIED, TRANSFERRED, UNQUALIFIED, CLOSED`
   ↔ labels `New Lead, Contacted, Follow-up Required, Qualified, Transferred, Not Interested, Closed`.
   Note the collapse: `Contact Attempted`/`Awaiting Response`/`Interested` all map onto API codes.
-- **Application status**: API `HANDOVER_ACCEPTED … ADMISSION_COMPLETED, NOT_PROCEEDING, CLOSED`
-  (13 values) ↔ title-case labels. See [applicationsApi.md](./applicationsApi.md).
+- **Application status**: API `HANDOVER_ACCEPTED … RE_APPLICATION, CLOSED`
+  (18 stages via `GET /applications/stages`, plus legacy `VISA_GUIDANCE` /
+  `NOT_PROCEEDING`) ↔ title-case labels. See [applicationsApi.md](./applicationsApi.md).
 - **Student-facing enquiry status**: derived client-side from lead/app status;
   never invent statuses — reuse the label maps in [studentApi.md](./studentApi.md).
 - **Enquiry source**: web values `UNIVERSITY_KNOW_MORE, TALK_TO_CONSULTANT, CONTACT_US`

@@ -14,6 +14,7 @@ carry top-level `meta`.
 | GET | `/public/universities?search&country&featured&page&limit` | Paginated university directory |
 | GET | `/public/universities/{id}` | University detail |
 | GET | `/public/countries` | Country list for filters |
+| GET | `/public/intakes` | Active, non-expired target study intakes |
 | GET | `/public/blogs?page&limit&search&category` | Paginated published articles |
 | GET | `/public/blogs/{slug}` | Article by slug |
 | GET | `/public/events?timeframe&page&limit&search` | Paginated events |
@@ -72,6 +73,13 @@ Web normalization produces:
   countries: string[] }                                          // featured ∪ directory names
 ```
 
+## Intakes
+
+`GET /public/intakes` — `data` may be `TargetIntake[]`, `{ intakes: TargetIntake[] }`,
+or `{ items: TargetIntake[] }`. Sorted by `sortOrder` ascending then `label`, and
+filtered client-side to `isActive !== false && isExpired !== true` for enquiry
+intake pickers.
+
 ## Blogs, events, FAQs
 
 - `GET /public/blogs` — `page` (1), `limit` (12; web list helper uses 20),
@@ -80,6 +88,9 @@ Web normalization produces:
   `FESHIA Editorial` by `authorType`; `coverImage` falls back to `images[0]`,
   then a stock image; `images` filtered to non-empty strings.
 - `GET /public/blogs/{slug}` → single `BlogPost` (same normalization).
+  On web, article cover and gallery images are rendered uncropped (`object-contain`),
+  and the detail screen provides share links (copy link, WhatsApp, X, LinkedIn,
+  Facebook) pointing to `/blogs/{slug}`.
 - `GET /public/events` — `timeframe` (`'upcoming'` default | `'past'` | `'all'`),
   `page`, `limit` (12), `search`. `EventItem[]` + meta.
   Normalization: `imageUrl ← imageUrl || images[0] || stock image`,
