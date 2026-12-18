@@ -304,8 +304,8 @@ function StudentEnquiryDetailPage() {
                   applicationPayment.amount,
                   applicationPayment.currency,
                 )}{" "}
-                — complete payment via Paystack so your advisor can prepare
-                and submit your application.
+                — complete payment via Paystack so your advisor can prepare and
+                submit your application.
               </p>
             </div>
           </div>
@@ -404,7 +404,7 @@ function StudentEnquiryDetailPage() {
                     ) : (
                       <CreditCard className="h-4 w-4 text-accent" />
                     )}
-                    {isPaid ? "Processing Fee Paid" : "Proceed to Application"}
+                    {isPaid ? "Enquiry Fee Paid" : "Proceed to Application"}
                   </span>
                   <StatusBadge status={matchedPayment?.status ?? "PENDING"} />
                 </CardTitle>
@@ -413,7 +413,7 @@ function StudentEnquiryDetailPage() {
                 <p className="text-xs leading-relaxed text-muted-foreground">
                   {matchedPayment?.customMessage ||
                     (isPaid
-                      ? "Your application processing fee has been verified. Your advisor can now proceed with your Institution application."
+                      ? "Your enquiry  fee has been verified. Your advisor can now proceed with your Institution application."
                       : "Your enquiry is qualified. Complete your application processing payment via Paystack to proceed to the application stage.")}
                 </p>
 
@@ -529,8 +529,8 @@ function StudentEnquiryDetailPage() {
                       <GraduationCap className="h-4 w-4 text-accent" />
                     )}
                     {isApplicationFeePaid
-                      ? "Institution Processing Fee Paid"
-                      : "Institution Processing Fee"}
+                      ? "Application Processing Fee Paid"
+                      : "Application Processing Fee"}
                   </span>
                   <StatusBadge status={applicationPayment.status} />
                 </CardTitle>
@@ -539,7 +539,7 @@ function StudentEnquiryDetailPage() {
                 <p className="text-xs leading-relaxed text-muted-foreground">
                   {applicationPayment.customMessage ||
                     (isApplicationFeePaid
-                      ? "Your university processing fee has been verified. Your advisor can now prepare and submit your application."
+                      ? "Your university application fee has been verified. Your advisor can now prepare and submit your application."
                       : "Your application has been marked Qualified. Complete the university processing fee via Paystack so preparation and submission can proceed.")}
                 </p>
 
