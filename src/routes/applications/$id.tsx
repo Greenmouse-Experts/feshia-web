@@ -306,7 +306,8 @@ function ApplicationDetailPage() {
                       className="w-full"
                       disabled={
                         updateMutation.isPending ||
-                        requestPaymentMutation.isPending
+                        requestPaymentMutation.isPending ||
+                        application.processingStatus != "Qualified"
                       }
                       onClick={() => void handleRequestApplicationFee()}
                     >
