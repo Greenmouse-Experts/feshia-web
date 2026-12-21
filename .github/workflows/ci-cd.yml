@@ -8,8 +8,8 @@ name: CI/CD
 #    If the GHCR package is private, give Dokploy registry credentials for it,
 #    or make the package public (Package settings on github.com).
 # 2. Add repo secret DOKPLOY_WEBHOOK_URL (Dokploy app -> Deployments -> Webhook).
-# 3. Optional repo variable VITE_API_BASE_URL (Settings -> Secrets and variables
-#    -> Actions -> Variables); defaults to the Render API URL in the Dockerfile.
+# 3. VITE_API_BASE_URL as a repo variable (Actions -> Variables tab) or secret
+#    (Secrets tab) - both are honored; defaults to the Render API URL.
 
 # Only ever runs on main.
 on:
@@ -61,7 +61,7 @@ jobs:
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           build-args: |
-            VITE_API_BASE_URL=${{ vars.VITE_API_BASE_URL || 'https://feshia-api.onrender.com/api/v1' }}
+            VITE_API_BASE_URL=${{ vars.VITE_API_BASE_URL || secrets.VITE_API_BASE_URL || 'https://feshia-api.onrender.com/api/v1' }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
