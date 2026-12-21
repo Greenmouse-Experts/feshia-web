@@ -1,0 +1,89 @@
+name: CI/CD
+
+# Build -> push image to GHCR -> trigger Dokploy deploy.
+#
+# Setup:
+# 1. Dokploy: point the app at the image ghcr.io/greenmouse-experts/feshia-web
+#    (or keep the Dockerfile build type - the deploy job below still works).
+#    If the GHCR package is private, give Dokploy registry credentials for it,
+#    or make the package public (Package settings on github.com).
+# 2. Add repo secret DOKPLOY_WEBHOOK_URL (Dokploy app -> Deployments -> Webhook).
+# 3. Optional repo variable VITE_API_BASE_URL (Settings -> Secrets and variables
+#    -> Actions -> Variables); defaults to the Render API URL in the Dockerfile.
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+# A newer push supersedes an in-flight build. The deploy job still runs only
+# after its own build-push job succeeds (needs:), so deploys can't race ahead.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build-push:
+    name: Build and push image
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write # push to GHCR using GITHUB_TOKEN (no PAT needed)
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Log in to GHCR
+        if: github.event_name != 'pull_request'
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Extract metadata (tags, labels)
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ghcr.io/${{ github.repository }} # lowercased by the action
+          tags: |
+            type=raw,value=latest,enable={{is_default_branch}}
+            type=branch
+            type=sha,prefix=sha-,format=short
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+
+      - name: Build and push
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ./Dockerfile
+          # PRs only verify the build; they never push.
+          push: ${{ github.event_name != 'pull_request' }}
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          build-args: |
+            VITE_API_BASE_URL=${{ vars.VITE_API_BASE_URL || 'https://feshia-api.onrender.com/api/v1' }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  deploy:
+    name: Deploy to Dokploy
+    needs: build-push
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - name: Call Dokploy webhook
+        env:
+          DOKPLOY_WEBHOOK_URL: ${{ secrets.DOKPLOY_WEBHOOK_URL }}
+        run: |
+          if [ -z "$DOKPLOY_WEBHOOK_URL" ]; then
+            echo "::error::DOKPLOY_WEBHOOK_URL secret is not set. In Dokploy, open the app -> Deployments -> Webhook, copy the URL, and add it as a repository secret."
+            exit 1
+          fi
+          echo "Triggering Dokploy deployment..."
+          curl -fsSL -X POST "$DOKPLOY_WEBHOOK_URL"
+          echo
+          echo "Dokploy accepted the deployment request."

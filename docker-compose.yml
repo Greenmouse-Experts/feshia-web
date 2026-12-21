@@ -1,0 +1,16 @@
+# Local / Dokploy Compose deployment.
+# Dokploy "Application (Dockerfile)" deployments use ./Dockerfile directly;
+# this file is for `docker compose up` locally or a Dokploy Compose app.
+services:
+  feshia-web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        # Build-time variable: baked into the JS bundle by Vite.
+        VITE_API_BASE_URL: ${VITE_API_BASE_URL:-https://feshia-api.onrender.com/api/v1}
+    image: feshia-web:latest
+    container_name: feshia-web
+    restart: unless-stopped
+    ports:
+      - "${APP_PORT:-8080}:80"
