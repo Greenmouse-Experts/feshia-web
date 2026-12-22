@@ -619,6 +619,8 @@ export function useStudentBlogs(userId: string) {
   })
 }
 
+export type StudentBlogStatus = 'DRAFT' | 'PENDING_REVIEW'
+
 export function useCreateStudentBlog(userId: string, _authorName?: string) {
   const queryClient = useQueryClient()
   return useMutation({
@@ -629,17 +631,21 @@ export function useCreateStudentBlog(userId: string, _authorName?: string) {
       content: string
       coverImage?: string
       images?: string[]
+      status?: StudentBlogStatus
       submitForReview?: boolean
     }) => {
       try {
         const coverImage = payload.coverImage?.trim()
         const images = (payload.images ?? []).map((u) => u.trim()).filter(Boolean)
+        const status: StudentBlogStatus =
+          payload.status ?? (payload.submitForReview === false ? 'DRAFT' : 'PENDING_REVIEW')
         const res = await apiClient.post('/student/blogs', {
           title: payload.title,
           content: payload.content,
           excerpt: payload.excerpt,
           category: payload.category,
           images,
+          status,
           ...(coverImage ? { coverImage } : {}),
         })
         return unwrapEnvelope<BlogPost>(res.data)
@@ -668,6 +674,7 @@ export function useUpdateStudentBlog(userId: string) {
       content?: string
       coverImage?: string
       images?: string[]
+      status?: StudentBlogStatus
     }) => {
       try {
         const coverImage = payload.coverImage?.trim()

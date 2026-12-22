@@ -3,11 +3,12 @@ import { createFileRoute } from '@tanstack/react-router'
 import { Controller, useForm } from 'react-hook-form'
 import { z } from 'zod'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { Eye, FilePlus2, Pencil } from 'lucide-react'
+import { Eye, FilePenLine, FilePlus2, Pencil, Send } from 'lucide-react'
 import { toast } from 'sonner'
 import { useAuth } from '@/store/authStore'
 import { extract_message } from '@/api/client'
 import {
+  type StudentBlogStatus,
   useCreateStudentBlog,
   useStudentBlogs,
   useSubmitStudentBlog,
@@ -65,6 +66,7 @@ function StudentBlogsPage() {
   const [editingBlog, setEditingBlog] = useState<BlogPost | null>(null)
   const [viewingBlog, setViewingBlog] = useState<BlogPost | null>(null)
   const [images, setImages] = useState<string[]>([])
+  const [statusActionBlogId, setStatusActionBlogId] = useState<string | null>(null)
   const isSaving =
     createMutation.isPending || updateMutation.isPending || submitMutation.isPending
 
@@ -96,7 +98,44 @@ function StudentBlogsPage() {
     setModalOpen(true)
   }
 
-  const submitBlog = async (values: BlogFormValues, submitForReview: boolean) => {
+  const handlePublishBlog = async (post: BlogPost) => {
+    setStatusActionBlogId(post.id)
+    try {
+      const updated = await submitMutation.mutateAsync(post.id)
+      if (viewingBlog?.id === post.id) {
+        setViewingBlog(updated)
+      }
+      toast.success('Blog published for Article Admin review!')
+    } catch (err) {
+      toast.error(extract_message(err, 'Failed to publish blog for review'))
+    } finally {
+      setStatusActionBlogId(null)
+    }
+  }
+
+  const handleUpdateBlogStatus = async (post: BlogPost, status: StudentBlogStatus) => {
+    setStatusActionBlogId(post.id)
+    try {
+      const updated = await updateMutation.mutateAsync({
+        blogId: post.id,
+        status,
+      })
+      if (viewingBlog?.id === post.id) {
+        setViewingBlog(updated)
+      }
+      toast.success(
+        status === 'DRAFT'
+          ? 'Blog moved back to draft'
+          : 'Blog submitted for Article Admin review!',
+      )
+    } catch (err) {
+      toast.error(extract_message(err, 'Failed to update blog status'))
+    } finally {
+      setStatusActionBlogId(null)
+    }
+  }
+
+  const submitBlog = async (values: BlogFormValues, status: StudentBlogStatus) => {
     const cleanValues = {
       ...values,
       content: sanitizeRichTextHtml(values.content),
@@ -104,26 +143,27 @@ function StudentBlogsPage() {
     const cleanImages = Array.from(
       new Set(images.map((url) => url.trim()).filter(Boolean)),
     )
+    const submitForReview = status === 'PENDING_REVIEW'
     try {
       if (editingBlog) {
         await updateMutation.mutateAsync({
           blogId: editingBlog.id,
           ...cleanValues,
           images: cleanImages,
+          status,
         })
-        if (submitForReview) {
-          await submitMutation.mutateAsync(editingBlog.id)
-        }
         toast.success(
           submitForReview
-            ? 'Blog submitted for Article Admin review!'
-            : 'Blog submission updated!',
+            ? editingBlog.status === 'PENDING_REVIEW'
+              ? 'Blog submission updated!'
+              : 'Blog submitted for Article Admin review!'
+            : 'Saved as draft',
         )
       } else {
         await createMutation.mutateAsync({
           ...cleanValues,
           images: cleanImages,
-          submitForReview,
+          status,
         })
         toast.success(
           submitForReview
@@ -207,9 +247,40 @@ function StudentBlogsPage() {
                     Read Full
                   </Button>
                   {isEditable && (
-                    <Button size="sm" variant="outline" onClick={() => openEdit(post)}>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      disabled={isSaving}
+                      onClick={() => openEdit(post)}
+                    >
                       <Pencil className="h-3.5 w-3.5" />
-                      Edit & Resubmit
+                      {post.status === 'REJECTED' ? 'Edit & Resubmit' : 'Edit'}
+                    </Button>
+                  )}
+                  {(post.status === 'DRAFT' || post.status === 'REJECTED') && (
+                    <Button
+                      size="sm"
+                      variant="accent"
+                      disabled={isSaving}
+                      onClick={() => handlePublishBlog(post)}
+                    >
+                      <Send className="h-3.5 w-3.5" />
+                      {statusActionBlogId === post.id && submitMutation.isPending
+                        ? 'Publishing...'
+                        : 'Publish'}
+                    </Button>
+                  )}
+                  {post.status === 'PENDING_REVIEW' && (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      disabled={isSaving}
+                      onClick={() => handleUpdateBlogStatus(post, 'DRAFT')}
+                    >
+                      <FilePenLine className="h-3.5 w-3.5" />
+                      {statusActionBlogId === post.id && updateMutation.isPending
+                        ? 'Updating...'
+                        : 'Move to Draft'}
                     </Button>
                   )}
                 </div>
@@ -276,23 +347,23 @@ function StudentBlogsPage() {
               />
             </FormField>
             <div className="flex justify-end gap-2">
-              {!editingBlog && (
-                <Button
-                  type="button"
-                  variant="outline"
-                  disabled={isSaving}
-                  onClick={form.handleSubmit((v) => submitBlog(v, false))}
-                >
-                  Save Draft
-                </Button>
-              )}
+              <Button
+                type="button"
+                variant="outline"
+                disabled={isSaving}
+                onClick={form.handleSubmit((v) => submitBlog(v, 'DRAFT'))}
+              >
+                Save Draft
+              </Button>
               <Button
                 type="button"
                 variant="accent"
                 disabled={isSaving}
-                onClick={form.handleSubmit((v) => submitBlog(v, true))}
+                onClick={form.handleSubmit((v) => submitBlog(v, 'PENDING_REVIEW'))}
               >
-                {editingBlog ? 'Save Changes' : 'Submit for Review'}
+                {editingBlog?.status === 'PENDING_REVIEW'
+                  ? 'Save Changes'
+                  : 'Submit for Review'}
               </Button>
             </div>
           </form>
@@ -365,7 +436,7 @@ function StudentBlogsPage() {
                   />
                 </div>
 
-                <div className="flex justify-end gap-2 pt-1">
+                <div className="flex flex-wrap justify-end gap-2 pt-1">
                   <Button type="button" variant="outline" onClick={() => setViewingBlog(null)}>
                     Close
                   </Button>
@@ -374,7 +445,8 @@ function StudentBlogsPage() {
                     viewingBlog.status === 'DRAFT') && (
                     <Button
                       type="button"
-                      variant="accent"
+                      variant="outline"
+                      disabled={isSaving}
                       onClick={() => {
                         const target = viewingBlog
                         setViewingBlog(null)
@@ -382,7 +454,33 @@ function StudentBlogsPage() {
                       }}
                     >
                       <Pencil className="h-3.5 w-3.5" />
-                      Edit & Resubmit
+                      {viewingBlog.status === 'REJECTED' ? 'Edit & Resubmit' : 'Edit'}
+                    </Button>
+                  )}
+                  {viewingBlog.status === 'PENDING_REVIEW' && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      disabled={isSaving}
+                      onClick={() => handleUpdateBlogStatus(viewingBlog, 'DRAFT')}
+                    >
+                      <FilePenLine className="h-3.5 w-3.5" />
+                      {statusActionBlogId === viewingBlog.id && updateMutation.isPending
+                        ? 'Updating...'
+                        : 'Move to Draft'}
+                    </Button>
+                  )}
+                  {(viewingBlog.status === 'DRAFT' || viewingBlog.status === 'REJECTED') && (
+                    <Button
+                      type="button"
+                      variant="accent"
+                      disabled={isSaving}
+                      onClick={() => handlePublishBlog(viewingBlog)}
+                    >
+                      <Send className="h-3.5 w-3.5" />
+                      {statusActionBlogId === viewingBlog.id && submitMutation.isPending
+                        ? 'Publishing...'
+                        : 'Publish'}
                     </Button>
                   )}
                 </div>
