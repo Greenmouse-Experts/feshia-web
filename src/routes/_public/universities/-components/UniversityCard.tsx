@@ -1,4 +1,4 @@
-import { Link } from '@tanstack/react-router'
+import { Link } from "@tanstack/react-router";
 import {
   BadgeCheck,
   Building2,
@@ -7,29 +7,30 @@ import {
   GraduationCap,
   MapPin,
   Wallet,
-} from 'lucide-react'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
-import { formatUniversityLocation, toExternalUrl } from '@/lib/utils'
-import { useAuth } from '@/store/authStore'
-import { useUniversityGate } from '@/hooks/useUniversityGate'
-import type { University } from '@/api/types'
+} from "lucide-react";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { formatUniversityLocation, toExternalUrl } from "@/lib/utils";
+import { useAuth } from "@/store/authStore";
+import { useUniversityGate } from "@/hooks/useUniversityGate";
+import type { University } from "@/api/types";
 
 interface UniversityCardProps {
-  uni: University
+  uni: University;
 }
 
 export function UniversityCard({ uni }: UniversityCardProps) {
-  const { user } = useAuth()
+  const { user } = useAuth();
   const { hasSubmittedEnquiry, handleDetailsClick, handleWebsiteClick } =
-    useUniversityGate()
+    useUniversityGate();
   const isVerified =
-    uni.verificationStatus === 'VERIFIED' || uni.verificationStatus === 'PUBLISHED'
-  const isUnlocked = Boolean(user || hasSubmittedEnquiry)
-  const locationLabel = formatUniversityLocation(uni)
-  const websiteHref = toExternalUrl(uni.website)
-  const matchedProgrammes = uni.matchedProgrammes?.slice(0, 5) ?? []
+    uni.verificationStatus === "VERIFIED" ||
+    uni.verificationStatus === "PUBLISHED";
+  const isUnlocked = Boolean(user || hasSubmittedEnquiry);
+  const locationLabel = formatUniversityLocation(uni);
+  const websiteHref = toExternalUrl(uni.website);
+  const matchedProgrammes = uni.matchedProgrammes?.slice(0, 5) ?? [];
 
   return (
     <Card className="flex flex-col justify-between transition-shadow hover:shadow-md">
@@ -70,7 +71,7 @@ export function UniversityCard({ uni }: UniversityCardProps) {
       <CardContent className="flex flex-1 flex-col justify-between space-y-4">
         <div className="space-y-3">
           <p className="line-clamp-3 text-sm text-muted-foreground">
-            {uni.overview ?? 'Institutional overview unavailable.'}
+            {uni.overview ?? "Institutional overview unavailable."}
           </p>
 
           {(uni.institutionType || uni.domain) && (
@@ -103,7 +104,9 @@ export function UniversityCard({ uni }: UniversityCardProps) {
                     key={prog.id ?? `${prog.courseName}-${idx}`}
                     className="rounded-lg bg-card/85 px-2.5 py-2 text-xs shadow-2xs"
                   >
-                    <p className="font-semibold text-foreground">{prog.courseName}</p>
+                    <p className="font-semibold text-foreground">
+                      {prog.courseName}
+                    </p>
                     {(prog.level || prog.duration || prog.tuition) && (
                       <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-muted-foreground">
                         {prog.level && (
@@ -156,7 +159,9 @@ export function UniversityCard({ uni }: UniversityCardProps) {
               </button>
             )
           ) : (
-            <span className="text-xs text-muted-foreground">Site unavailable</span>
+            <span className="text-xs text-muted-foreground">
+              Site unavailable
+            </span>
           )}
 
           <div className="flex gap-2">
@@ -173,7 +178,7 @@ export function UniversityCard({ uni }: UniversityCardProps) {
               <Link
                 to="/universities/$id"
                 params={{ id: uni.id }}
-                onClick={(e) => handleDetailsClick(e, uni)}
+                // onClick={(e) => handleDetailsClick(e, uni)}
               >
                 Details
               </Link>
@@ -182,5 +187,5 @@ export function UniversityCard({ uni }: UniversityCardProps) {
         </div>
       </CardContent>
     </Card>
-  )
+  );
 }
