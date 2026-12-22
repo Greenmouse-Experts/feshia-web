@@ -5,6 +5,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import type { User } from '@/api/types'
 import { authKeys, useCurrentUser, useLogout } from '@/api/authApi'
 import { getAccessToken } from '@/api/client'
+import { useUiStore } from '@/store/uiStore'
 
 export const currentUserAtom = atomWithStorage<User | null>('feshia_current_user', null)
 export const readNotificationIdsAtom = atom<string[]>([])
@@ -54,8 +55,15 @@ export function useAuth() {
   )
 
   const logout = useCallback(async () => {
-    await logoutMutation.mutateAsync()
-    setUser(null)
+    try {
+      await logoutMutation.mutateAsync()
+    } finally {
+      setUser(null)
+      // Prevent guest-only enquiry popups from firing immediately after logout.
+      const ui = useUiStore.getState()
+      ui.closeEnquiryModal()
+      ui.markTimedPopupTriggered()
+    }
   }, [logoutMutation, setUser])
 
   return {

@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import { Outlet, createFileRoute } from '@tanstack/react-router'
 import { PublicNavbar } from '@/components/layout/PublicNavbar'
 import { PublicFooter } from '@/components/layout/PublicFooter'
@@ -15,9 +15,14 @@ function PublicLayout() {
   const { user } = useAuth()
   const hasSubmittedEnquiry = useUiStore((s) => s.hasSubmittedEnquiry)
   const hasTriggeredTimedPopup = useUiStore((s) => s.hasTriggeredTimedPopup)
+  const prevUserRef = useRef(user)
 
   useEffect(() => {
-    if (user || hasSubmittedEnquiry || hasTriggeredTimedPopup) return
+    const justLoggedOut = Boolean(prevUserRef.current) && !user
+    prevUserRef.current = user
+
+    // Don't immediately re-prompt a user who just signed out.
+    if (justLoggedOut || user || hasSubmittedEnquiry || hasTriggeredTimedPopup) return
 
     const timer = window.setTimeout(() => {
       const state = useUiStore.getState()

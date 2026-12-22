@@ -663,6 +663,18 @@
                   "key": "featured",
                   "value": "",
                   "disabled": true
+                },
+                {
+                  "key": "subject",
+                  "value": "",
+                  "description": "Course/subject/career keyword (e.g. \"Data Science\", \"Software Engineer\") matched against programme course name and subject area; only universities offering a matching programme are returned",
+                  "disabled": true
+                },
+                {
+                  "key": "level",
+                  "value": "",
+                  "description": "Study level group; only universities with a programme at this level are returned (english matches English courses by name/subject)",
+                  "disabled": true
                 }
               ]
             },
@@ -671,7 +683,7 @@
           "response": []
         },
         {
-          "name": "Get university details with sources and programmes",
+          "name": "Get university details with sources and programmes (optional ?currency=NGN converts structured tuitionFees to that currency, preserving originalAmount/originalCurrency/exchangeRate)",
           "request": {
             "auth": {
               "type": "noauth"
@@ -679,7 +691,7 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/public/universities/{{universityId}}",
+              "raw": "{{baseUrl}}/public/universities/{{universityId}}?currency=",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -687,9 +699,15 @@
                 "public",
                 "universities",
                 "{{universityId}}"
+              ],
+              "query": [
+                {
+                  "key": "currency",
+                  "value": ""
+                }
               ]
             },
-            "description": "Get university details with sources and programmes"
+            "description": "Get university details with sources and programmes (optional ?currency=NGN converts structured tuitionFees to that currency, preserving originalAmount/originalCurrency/exchangeRate)"
           },
           "response": []
         },
@@ -2229,7 +2247,7 @@
           "response": []
         },
         {
-          "name": "Update off-platform university application processing status",
+          "name": "Update off-platform university application processing status (marking QUALIFIED automatically makes the application fee available to the student)",
           "request": {
             "method": "PATCH",
             "header": [
@@ -2258,41 +2276,7 @@
                 "status"
               ]
             },
-            "description": "Update off-platform university application processing status"
-          },
-          "response": []
-        },
-        {
-          "name": "Request university application fee payment from student after marking application QUALIFIED",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"customMessage\": \"Your documents have been verified and you are qualified! Please complete your university application fee so we can submit your application.\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            },
-            "url": {
-              "raw": "{{baseUrl}}/applications/{{applicationId}}/request-payment",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "applications",
-                "{{applicationId}}",
-                "request-payment"
-              ]
-            },
-            "description": "Request university application fee payment from student after marking application QUALIFIED"
+            "description": "Update off-platform university application processing status (marking QUALIFIED automatically makes the application fee available to the student)"
           },
           "response": []
         },
@@ -3535,7 +3519,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"\",\n  \"country\": \"\",\n  \"city\": \"\",\n  \"stateProvince\": \"\",\n  \"address\": \"\",\n  \"institutionType\": \"Public Research University\",\n  \"website\": \"\",\n  \"overview\": \"\",\n  \"logoUrl\": \"https://example.com/resource\",\n  \"isFeatured\": true,\n  \"verificationStatus\": \"UNVERIFIED\",\n  \"markVerified\": true\n}",
+              "raw": "{\n  \"name\": \"\",\n  \"country\": \"\",\n  \"city\": \"\",\n  \"stateProvince\": \"\",\n  \"address\": \"\",\n  \"institutionType\": \"Public Research University\",\n  \"website\": \"\",\n  \"overview\": \"\",\n  \"logoUrl\": \"https://example.com/resource\",\n  \"coverImageUrl\": \"https://example.com/resource\",\n  \"isFeatured\": true,\n  \"verificationStatus\": \"UNVERIFIED\",\n  \"markVerified\": true\n}",
               "options": {
                 "raw": {
                   "language": "json"
