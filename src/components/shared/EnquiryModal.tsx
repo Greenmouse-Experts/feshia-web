@@ -322,15 +322,17 @@ export function EnquiryModal() {
       open={enquiryModalOpen}
       onOpenChange={(open) => !open && closeEnquiryModal()}
     >
-      <DialogContent className="max-w-2xl">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <Sparkles className="h-5 w-5 text-accent" />
-            {selectedUniversityName
-              ? `Enquire About ${selectedUniversityName}`
-              : "Submit a Study Abroad Enquiry"}
+      <DialogContent className="max-h-[90dvh] w-[calc(100%-1.5rem)] max-w-2xl gap-3.5 overflow-x-hidden overflow-y-auto overscroll-contain p-4 sm:w-[calc(100%-2rem)] sm:gap-4 sm:p-6">
+        <DialogHeader className="pr-8">
+          <DialogTitle className="flex items-start gap-2 text-base leading-snug sm:text-lg">
+            <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-accent sm:h-5 sm:w-5" />
+            <span className="min-w-0 break-words">
+              {selectedUniversityName
+                ? `Enquire About ${selectedUniversityName}`
+                : "Submit a Study Abroad Enquiry"}
+            </span>
           </DialogTitle>
-          <DialogDescription>
+          <DialogDescription className="text-xs leading-relaxed sm:text-sm">
             {enquiryPrefill.gateReason === "UNIVERSITY_WEBSITE"
               ? `Please fill and submit this form before opening ${selectedUniversityName ? `${selectedUniversityName}'s` : "the institution"} official website.`
               : enquiryPrefill.gateReason === "INSTITUTION_DETAILS"
@@ -342,15 +344,15 @@ export function EnquiryModal() {
         </DialogHeader>
 
         {submittedRef ? (
-          <div className="space-y-4 rounded-xl border border-emerald-200 bg-emerald-50/70 p-6 text-center">
-            <CheckCircle2 className="mx-auto h-10 w-10 text-emerald-600" />
-            <h3 className="text-lg font-semibold text-foreground">
+          <div className="space-y-3.5 rounded-xl border border-emerald-200 bg-emerald-50/70 p-4 text-center sm:space-y-4 sm:p-6">
+            <CheckCircle2 className="mx-auto h-9 w-9 text-emerald-600 sm:h-10 sm:w-10" />
+            <h3 className="text-base font-semibold text-foreground sm:text-lg">
               Enquiry Received!
             </h3>
-            <p className="text-sm text-muted-foreground">
+            <p className="text-xs text-muted-foreground sm:text-sm">
               Your unique enquiry reference number is:
             </p>
-            <div className="inline-block rounded-lg border border-emerald-300 bg-white px-4 py-2 font-mono text-lg font-bold text-primary">
+            <div className="inline-block max-w-full rounded-lg border border-emerald-300 bg-white px-3 py-2 font-mono text-base font-bold break-all text-primary sm:px-4 sm:text-lg">
               {submittedRef}
             </div>
             {duplicateNote && (
@@ -386,18 +388,18 @@ export function EnquiryModal() {
             </Button>
           </div>
         ) : (
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+          <form onSubmit={form.handleSubmit(onSubmit)} className="min-w-0 space-y-3.5 sm:space-y-4">
             {submitError && (
               <div
                 role="alert"
                 className="flex items-start gap-2 rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-xs text-destructive"
               >
                 <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-                <span>{submitError}</span>
+                <span className="min-w-0 break-words">{submitError}</span>
               </div>
             )}
 
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid gap-3.5 sm:grid-cols-2 sm:gap-4">
               <FormField
                 label="Full Name"
                 required
@@ -422,21 +424,25 @@ export function EnquiryModal() {
               </FormField>
             </div>
 
-            <div className="grid gap-4 sm:grid-cols-3">
-              <FormField
-                label="Code"
-                required
-                error={form.formState.errors.countryCode?.message}
-              >
-                <Input placeholder="+234" {...form.register("countryCode")} />
-              </FormField>
-              <div className="sm:col-span-2">
+            <div className="grid grid-cols-[5.5rem_minmax(0,1fr)] gap-3 sm:grid-cols-3 sm:gap-4">
+              <div className="min-w-0">
+                <FormField
+                  label="Code"
+                  required
+                  error={form.formState.errors.countryCode?.message}
+                >
+                  <Input placeholder="+234" {...form.register("countryCode")} />
+                </FormField>
+              </div>
+              <div className="min-w-0 sm:col-span-2">
                 <FormField
                   label="Phone Number"
                   required
                   error={form.formState.errors.phone?.message}
                 >
                   <Input
+                    type="tel"
+                    inputMode="tel"
                     placeholder="803 412 8891"
                     {...form.register("phone")}
                   />
@@ -444,12 +450,13 @@ export function EnquiryModal() {
               </div>
             </div>
 
-            <div className="grid gap-4 sm:grid-cols-2">
-              <FormField
-                label="Study Destination "
-                required
-                error={form.formState.errors.destinationCountry?.message}
-              >
+            <div className="grid gap-3.5 sm:grid-cols-2 sm:gap-4">
+              <div className="min-w-0">
+                <FormField
+                  label="Study Destination "
+                  required
+                  error={form.formState.errors.destinationCountry?.message}
+                >
                 <Controller
                   control={form.control}
                   name="destinationCountry"
@@ -480,13 +487,15 @@ export function EnquiryModal() {
                     />
                   )}
                 />
-              </FormField>
+                </FormField>
+              </div>
 
-              <FormField
-                label="Study Level"
-                required
-                error={form.formState.errors.studyLevel?.message}
-              >
+              <div className="min-w-0">
+                <FormField
+                  label="Study Level"
+                  required
+                  error={form.formState.errors.studyLevel?.message}
+                >
                 <Controller
                   control={form.control}
                   name="studyLevel"
@@ -508,11 +517,13 @@ export function EnquiryModal() {
                     </Select>
                   )}
                 />
-              </FormField>
+                </FormField>
+              </div>
             </div>
 
-            <FormField
-              label="Preferred Institution"
+            <div className="min-w-0">
+              <FormField
+                label="Preferred Institution"
               hint={
                 selectedCountry
                   ? `Search verified institutions in ${selectedCountry} (optional)`
@@ -559,9 +570,10 @@ export function EnquiryModal() {
                   }
                 }}
               />
-            </FormField>
+              </FormField>
+            </div>
 
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid gap-3.5 sm:grid-cols-2 sm:gap-4">
               <FormField
                 label="Programme of Interest"
                 required
@@ -635,6 +647,7 @@ export function EnquiryModal() {
                   render={({ field }) => (
                     <Checkbox
                       id="consent"
+                      className="mt-0.5 shrink-0"
                       checked={field.value}
                       onCheckedChange={(checked) =>
                         field.onChange(checked === true)
@@ -658,10 +671,11 @@ export function EnquiryModal() {
               )}
             </div>
 
-            <div className="flex justify-end gap-2 pt-2">
+            <div className="flex flex-col-reverse gap-2 pt-2 sm:flex-row sm:justify-end">
               <Button
                 type="button"
                 variant="outline"
+                className="w-full sm:w-auto"
                 onClick={closeEnquiryModal}
               >
                 Cancel
@@ -669,6 +683,7 @@ export function EnquiryModal() {
               <Button
                 type="submit"
                 variant="accent"
+                className="w-full sm:w-auto"
                 disabled={submitMutation.isPending}
               >
                 {submitMutation.isPending ? "Submitting..." : "Submit Enquiry"}
