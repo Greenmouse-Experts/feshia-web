@@ -606,26 +606,39 @@ const INDUSTRY_PARTNERS = [
 ] as const;
 
 export function IndustryPartnershipsSection() {
+  const track = [...INDUSTRY_PARTNERS, ...INDUSTRY_PARTNERS];
+
   return (
-    <section className="w-full border-t border-border bg-white py-12 sm:py-16">
+    <section className="w-full overflow-hidden border-t border-border bg-white py-12 sm:py-16">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <h2 className="mb-8 text-center text-2xl font-bold tracking-tight text-foreground sm:mb-10 sm:text-3xl">
           Our Industry Partnerships
         </h2>
-        <div className="flex flex-wrap items-center justify-center gap-8 sm:gap-10 lg:gap-12">
-          {INDUSTRY_PARTNERS.map((partner) => (
-            <div
-              key={partner.name}
-              className="flex h-16 w-28 items-center justify-center transition-transform duration-200 hover:scale-105 sm:h-20 sm:w-36"
-            >
-              <img
-                src={partner.logo}
-                alt={partner.name}
-                loading="lazy"
-                className="max-h-14 w-auto max-w-full object-contain sm:max-h-16"
-              />
-            </div>
-          ))}
+        <div className="marquee-wrapper relative overflow-hidden">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-y-0 left-0 z-10 w-12 bg-gradient-to-r from-white to-transparent sm:w-20"
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-y-0 right-0 z-10 w-12 bg-gradient-to-l from-white to-transparent sm:w-20"
+          />
+          <div className="animate-marquee items-center">
+            {track.map((partner, idx) => (
+              <div
+                key={`${partner.name}-${idx}`}
+                aria-hidden={idx >= INDUSTRY_PARTNERS.length}
+                className="flex h-16 w-36 shrink-0 items-center justify-center px-4 transition-transform duration-200 hover:scale-105 sm:h-20 sm:w-44 sm:px-6"
+              >
+                <img
+                  src={partner.logo}
+                  alt={idx < INDUSTRY_PARTNERS.length ? partner.name : ""}
+                  loading="lazy"
+                  className="max-h-14 w-auto max-w-full object-contain sm:max-h-16"
+                />
+              </div>
+            ))}
+          </div>
         </div>
       </div>
     </section>
