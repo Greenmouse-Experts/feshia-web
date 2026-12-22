@@ -6,6 +6,7 @@ import {
   IndustryPartnershipsSection,
   LatestUpdatesSection,
   StudyDestinationsSection,
+  TrendingStudyAreasSection,
 } from './-components/HomeSections'
 
 export const Route = createFileRoute('/_public/')({
@@ -18,6 +19,7 @@ function HomePage() {
       <HomeHero />
       <HowItWorksSection />
       <FeaturedUniversitiesSection />
+      <TrendingStudyAreasSection />
       <StudyDestinationsSection />
       <LatestUpdatesSection />
       <IndustryPartnershipsSection />

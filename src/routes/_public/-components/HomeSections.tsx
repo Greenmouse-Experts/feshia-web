@@ -1,11 +1,17 @@
 import { Link } from "@tanstack/react-router";
 import {
+  ArrowDown,
   ArrowRight,
   BookOpenCheck,
   Calendar,
+  Clapperboard,
+  Code2,
   Compass,
+  Globe,
   ShieldCheck,
+  TrendingUp,
   UserCheck,
+  Wrench,
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -54,50 +60,71 @@ export function HowItWorksSection() {
   ];
 
   return (
-    <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
-      <div className="mb-10 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <Badge variant="secondary">How FESHIA Works</Badge>
-          <h2 className="mt-2.5 text-2xl font-bold tracking-tight sm:text-3xl">
-            From Discovery to Global Admission
-          </h2>
+    <section className="border-b border-border bg-gradient-to-b from-white via-[#fdf2f8]/60 to-[#f1f2f5]/60 py-16">
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div className="mb-10 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <Badge variant="secondary">How FESHIA Works</Badge>
+            <h2 className="mt-2.5 text-2xl font-bold tracking-tight sm:text-3xl">
+              From Discovery to Global Admission
+            </h2>
+          </div>
+          <Button
+            variant="outline"
+            className="w-fit rounded-full border-foreground/20 bg-white hover:border-[#ED268F] hover:bg-[#ED268F] hover:text-white"
+            onClick={() => openEnquiryModal({ source: "TALK_TO_CONSULTANT" })}
+          >
+            Book a Consultant
+          </Button>
         </div>
-        <Button
-          variant="outline"
-          className="w-fit rounded-full border-foreground/20 hover:border-[#ED268F] hover:bg-[#ED268F] hover:text-white"
-          onClick={() => openEnquiryModal({ source: "TALK_TO_CONSULTANT" })}
-        >
-          Book a Consultant
-        </Button>
-      </div>
 
-      <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-        {steps.map((s) => {
-          const Icon = s.icon;
-          return (
-            <Card
-              key={s.step}
-              className="group relative overflow-hidden transition-all hover:border-[#ED268F]/40 hover:shadow-md"
-            >
-              <CardHeader>
-                <div className="mb-2 flex items-center justify-between">
-                  <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-secondary text-accent transition-colors group-hover:bg-accent group-hover:text-white">
-                    <Icon className="h-5 w-5" />
-                  </div>
-                  <span className="text-2xl font-extrabold text-pink-100">
-                    {s.step}
-                  </span>
+        <div className="relative rounded-2xl border border-[#ED268F]/15 bg-white/75 p-4 shadow-sm backdrop-blur-xs sm:p-6">
+          <div className="grid gap-3 sm:grid-cols-2 sm:gap-6 lg:grid-cols-4 lg:gap-8">
+            {steps.map((s, idx) => {
+              const Icon = s.icon;
+              const isLast = idx === steps.length - 1;
+              return (
+                <div key={s.step} className="relative flex flex-col">
+                  <Card className="group relative flex h-full flex-col overflow-hidden border-border/80 bg-white shadow-xs transition-all hover:-translate-y-0.5 hover:border-[#ED268F]/40 hover:shadow-md">
+                    <CardHeader>
+                      <div className="mb-2 flex items-center justify-between">
+                        <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-secondary text-accent transition-colors group-hover:bg-accent group-hover:text-white">
+                          <Icon className="h-5 w-5" />
+                        </div>
+                        <span className="text-2xl font-extrabold text-pink-200 transition-colors group-hover:text-pink-300">
+                          {s.step}
+                        </span>
+                      </div>
+                      <CardTitle>{s.title}</CardTitle>
+                    </CardHeader>
+                    <CardContent className="flex-1">
+                      <p className="text-sm leading-relaxed text-muted-foreground">
+                        {s.desc}
+                      </p>
+                    </CardContent>
+                  </Card>
+
+                  {!isLast && (
+                    <>
+                      <span
+                        aria-hidden="true"
+                        className="pointer-events-none absolute top-1/2 -right-8 z-10 hidden h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full border border-[#ED268F]/25 bg-white text-[#ED268F] shadow-sm lg:flex"
+                      >
+                        <ArrowRight className="h-4 w-4" />
+                      </span>
+                      <span
+                        aria-hidden="true"
+                        className="pointer-events-none z-10 mx-auto mt-3 flex h-7 w-7 items-center justify-center rounded-full border border-[#ED268F]/25 bg-white text-[#ED268F] shadow-xs sm:hidden"
+                      >
+                        <ArrowDown className="h-3.5 w-3.5" />
+                      </span>
+                    </>
+                  )}
                 </div>
-                <CardTitle>{s.title}</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <p className="text-sm text-muted-foreground leading-relaxed">
-                  {s.desc}
-                </p>
-              </CardContent>
-            </Card>
-          );
-        })}
+              );
+            })}
+          </div>
+        </div>
       </div>
     </section>
   );
@@ -429,6 +456,87 @@ export function LatestUpdatesSection() {
               </Button>
             </div>
           </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+const TRENDING_STUDY_AREAS = [
+  {
+    title: "Business & Management",
+    subtitle: "3k+ students chose this",
+    query: "Business",
+    icon: TrendingUp,
+  },
+  {
+    title: "Engineering",
+    subtitle: "3k+ students chose this",
+    query: "Engineering",
+    icon: Wrench,
+  },
+  {
+    title: "IT & Computer Science",
+    subtitle: "3k+ students chose this",
+    query: "Computer Science",
+    icon: Code2,
+  },
+  {
+    title: "Media & Communication",
+    subtitle: "3k+ students chose this",
+    query: "Media",
+    icon: Clapperboard,
+  },
+  {
+    title: "Travel & Hospitality",
+    subtitle: "3k+ students chose this",
+    query: "Hospitality",
+    icon: Globe,
+  },
+] as const;
+
+export function TrendingStudyAreasSection() {
+  return (
+    <section className="w-full border-b border-border bg-white py-16">
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <h2 className="mb-8 text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+          Search across our{" "}
+          <span className="text-accent">trending study areas</span>
+        </h2>
+        <div className="grid gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5">
+          {TRENDING_STUDY_AREAS.map((area) => {
+            const Icon = area.icon;
+            return (
+              <Card
+                key={area.title}
+                className="group flex flex-col items-center justify-between gap-5 rounded-2xl border-border/80 bg-white p-6 text-center shadow-xs transition-all hover:-translate-y-0.5 hover:border-[#ED268F]/40 hover:shadow-md"
+              >
+                <div className="space-y-1">
+                  <h3 className="text-base font-bold leading-snug text-foreground">
+                    {area.title}
+                  </h3>
+                  <p className="text-xs text-muted-foreground">
+                    {area.subtitle}
+                  </p>
+                </div>
+                <div className="flex h-16 w-16 items-center justify-center rounded-full bg-secondary text-accent transition-colors group-hover:bg-accent group-hover:text-white">
+                  <Icon className="h-7 w-7" />
+                </div>
+                <Button
+                  asChild
+                  variant="outline"
+                  className="w-full rounded-full border-[#ED268F]/40 text-accent hover:border-[#ED268F] hover:bg-[#ED268F] hover:text-white"
+                >
+                  <Link
+                    to="/universities"
+                    search={{ search: area.query }}
+                  >
+                    Explore
+                  </Link>
+                </Button>
+              </Card>
+            );
+          })}
         </div>
       </div>
     </section>
