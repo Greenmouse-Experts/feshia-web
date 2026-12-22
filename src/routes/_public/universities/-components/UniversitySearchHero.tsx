@@ -104,7 +104,7 @@ export function UniversitySearchHero({
         className="pointer-events-none absolute right-0 bottom-0 h-48 w-80 rounded-full bg-accent/10 blur-3xl"
       />
 
-      <div className="relative mx-auto max-w-7xl px-4 pt-12 pb-10 sm:px-6 lg:px-8 lg:pt-16 lg:pb-12">
+      <div className="relative mx-auto max-w-7xl px-4 pt-28 pb-10 sm:px-6 sm:pt-32 lg:px-8 lg:pt-36 lg:pb-14">
         <div className="mx-auto max-w-3xl text-center">
           <p className="mb-3 inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-3 py-1 text-xs font-medium tracking-wide text-white/85">
             <Sparkles className="h-3.5 w-3.5 text-accent" />
