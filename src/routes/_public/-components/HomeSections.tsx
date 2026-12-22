@@ -434,3 +434,61 @@ export function LatestUpdatesSection() {
     </section>
   );
 }
+
+const INDUSTRY_PARTNERS = [
+  {
+    name: "THE PIE",
+    logo: "https://static.aeccglobal.com/PIE_main_logo_2_c485ee9975.png",
+  },
+  {
+    name: "THE World University Rankings",
+    logo: "https://static.aeccglobal.com/the_world_rankings_1024x683_1_removebg_preview_1_f5b45ae51f.png",
+  },
+  {
+    name: "MIA — Migration Institute of Australia",
+    logo: "https://static.aeccglobal.com/horizontal_logo_1_removebg_preview_1_1e200461bc.png",
+  },
+  {
+    name: "ECAN",
+    logo: "https://static.aeccglobal.com/1586149945_1_removebg_preview_1_82a1323d46.png",
+  },
+  {
+    name: "IEAA — International Education Association of Australia",
+    logo: "https://static.aeccglobal.com/IEAA_Inline_LOGO_RGB_1_removebg_preview_1_1_3fc42f59b3.png",
+  },
+  {
+    name: "ICEF",
+    logo: "https://static.aeccglobal.com/0012000000ewr_M9_AAI_badge_c805247418.png",
+  },
+  {
+    name: "AIRC — American International Recruitment Council",
+    logo: "https://static.aeccglobal.com/AIRC_certificate_71500e4358.png",
+  },
+] as const;
+
+export function IndustryPartnershipsSection() {
+  return (
+    <section className="w-full border-t border-border bg-white py-12 sm:py-16">
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <h2 className="mb-8 text-center text-2xl font-bold tracking-tight text-foreground sm:mb-10 sm:text-3xl">
+          Our Industry Partnerships
+        </h2>
+        <div className="flex flex-wrap items-center justify-center gap-8 sm:gap-10 lg:gap-12">
+          {INDUSTRY_PARTNERS.map((partner) => (
+            <div
+              key={partner.name}
+              className="flex h-16 w-28 items-center justify-center transition-transform duration-200 hover:scale-105 sm:h-20 sm:w-36"
+            >
+              <img
+                src={partner.logo}
+                alt={partner.name}
+                loading="lazy"
+                className="max-h-14 w-auto max-w-full object-contain sm:max-h-16"
+              />
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}

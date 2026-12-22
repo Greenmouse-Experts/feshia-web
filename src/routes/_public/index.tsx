@@ -3,6 +3,7 @@ import { HomeHero } from './-components/HomeHero'
 import {
   FeaturedUniversitiesSection,
   HowItWorksSection,
+  IndustryPartnershipsSection,
   LatestUpdatesSection,
   StudyDestinationsSection,
 } from './-components/HomeSections'
@@ -19,6 +20,7 @@ function HomePage() {
       <FeaturedUniversitiesSection />
       <StudyDestinationsSection />
       <LatestUpdatesSection />
+      <IndustryPartnershipsSection />
     </>
   )
 }
