@@ -29,6 +29,37 @@ import { formatDate } from "@/lib/utils";
 import { useUiStore } from "@/store/uiStore";
 import { UniversityCard } from "./UniversityCard";
 
+const PLATFORM_STATS = [
+  { value: "1,100+", label: "Institution Partners" },
+  { value: "1M+", label: "Students Assisted" },
+  { value: "200,000+", label: "Institution Courses Offered" },
+  { value: "12+", label: "Destinations Served" },
+] as const;
+
+export function PlatformStatsSection() {
+  return (
+    <section className="w-full border-b border-[#ED268F]/15 bg-gradient-to-r from-[#fdf2f8] via-[#fce7f3]/60 to-[#fdf2f8] py-10 sm:py-12">
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div className="grid grid-cols-2 gap-8 lg:grid-cols-4 lg:gap-0 lg:divide-x lg:divide-[#ED268F]/20">
+          {PLATFORM_STATS.map((stat) => (
+            <div
+              key={stat.label}
+              className="flex flex-col items-center justify-center px-4 text-center"
+            >
+              <span className="text-3xl font-extrabold tracking-tight text-accent sm:text-4xl lg:text-5xl">
+                {stat.value}
+              </span>
+              <span className="mt-1.5 text-xs font-medium text-foreground/80 sm:text-sm">
+                {stat.label}
+              </span>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
 export function HowItWorksSection() {
   const openEnquiryModal = useUiStore((s) => s.openEnquiryModal);
 

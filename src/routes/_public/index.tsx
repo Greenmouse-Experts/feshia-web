@@ -5,6 +5,7 @@ import {
   HowItWorksSection,
   IndustryPartnershipsSection,
   LatestUpdatesSection,
+  PlatformStatsSection,
   StudyDestinationsSection,
   TrendingStudyAreasSection,
 } from './-components/HomeSections'
@@ -17,6 +18,7 @@ function HomePage() {
   return (
     <>
       <HomeHero />
+      <PlatformStatsSection />
       <HowItWorksSection />
       <FeaturedUniversitiesSection />
       <TrendingStudyAreasSection />
