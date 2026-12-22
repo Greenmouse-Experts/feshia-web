@@ -131,6 +131,22 @@ export interface Scholarship {
   verifiedAt?: string | null
 }
 
+export type UniversitySearchLevel =
+  | 'undergraduate'
+  | 'postgraduate'
+  | 'research'
+  | 'vocational'
+  | 'english'
+
+export interface MatchedProgramme {
+  id?: string
+  courseName: string
+  subjectArea?: string | null
+  level?: string | null
+  duration?: string | null
+  tuition?: string | null
+}
+
 export interface University {
   id: string
   name: string
@@ -148,6 +164,7 @@ export interface University {
   lastVerifiedAt?: string | null
   sources: UniversitySource[]
   programmes: Programme[]
+  matchedProgrammes?: MatchedProgramme[]
   admissionRequirements?: AdmissionRequirement[]
   scholarships?: Scholarship[]
   tuitionDisclaimer?: string | null

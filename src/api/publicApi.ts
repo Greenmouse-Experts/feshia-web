@@ -6,11 +6,27 @@ import type {
   EnquirySource,
   EventItem,
   FaqItem,
+  MatchedProgramme,
   PaginatedResult,
   StudyDestination,
   TargetIntake,
   University,
+  UniversitySearchLevel,
 } from './types'
+
+const VALID_UNIVERSITY_SEARCH_LEVELS = new Set<UniversitySearchLevel>([
+  'undergraduate',
+  'postgraduate',
+  'research',
+  'vocational',
+  'english',
+])
+
+function normalizeSearchLevel(level?: string): UniversitySearchLevel | undefined {
+  if (!level) return undefined
+  const candidate = level.trim().toLowerCase() as UniversitySearchLevel
+  return VALID_UNIVERSITY_SEARCH_LEVELS.has(candidate) ? candidate : undefined
+}
 
 export const publicKeys = {
   destinations: ['public', 'destinations'] as const,
@@ -18,6 +34,8 @@ export const publicKeys = {
   universities: (filters?: {
     search?: string
     country?: string
+    subject?: string
+    level?: string
     featured?: boolean
     page?: number
     limit?: number
@@ -116,6 +134,36 @@ function normalizeDestination(dest: StudyDestination): StudyDestination {
 }
 
 function normalizeUniversity(uni: University): University {
+  const rawMatched =
+    uni.matchedProgrammes ??
+    (uni as University & { matched_programmes?: unknown }).matched_programmes
+  const matchedProgrammes: MatchedProgramme[] | undefined = Array.isArray(rawMatched)
+    ? rawMatched
+        .map((item) => {
+          const row = (item ?? {}) as Record<string, unknown>
+          const courseName =
+            typeof row.courseName === 'string'
+              ? row.courseName
+              : typeof row.course_name === 'string'
+                ? row.course_name
+                : ''
+          return {
+            id: typeof row.id === 'string' ? row.id : undefined,
+            courseName,
+            subjectArea:
+              typeof row.subjectArea === 'string'
+                ? row.subjectArea
+                : typeof row.subject_area === 'string'
+                  ? row.subject_area
+                  : null,
+            level: typeof row.level === 'string' ? row.level : null,
+            duration: typeof row.duration === 'string' ? row.duration : null,
+            tuition: typeof row.tuition === 'string' ? row.tuition : null,
+          }
+        })
+        .filter((p) => Boolean(p.courseName))
+    : undefined
+
   return {
     ...uni,
     city: uni.city ?? null,
@@ -131,6 +179,7 @@ function normalizeUniversity(uni: University): University {
     lastVerifiedAt: uni.lastVerifiedAt ?? null,
     sources: Array.isArray(uni.sources) ? uni.sources : [],
     programmes: Array.isArray(uni.programmes) ? uni.programmes : [],
+    ...(matchedProgrammes !== undefined ? { matchedProgrammes } : {}),
     admissionRequirements: Array.isArray(uni.admissionRequirements)
       ? uni.admissionRequirements
       : [],
@@ -214,17 +263,23 @@ export function useDestination(slug: string) {
 async function fetchUniversitiesPage(filters?: {
   search?: string
   country?: string
+  subject?: string
+  level?: UniversitySearchLevel | string
   featured?: boolean
   page?: number
   limit?: number
 }): Promise<PaginatedResult<University>> {
   const page = filters?.page && filters.page >= 1 ? filters.page : 1
   const limit = filters?.limit && filters.limit >= 1 ? filters.limit : 24
+  const subject = filters?.subject?.trim() || undefined
+  const level = normalizeSearchLevel(filters?.level)
   try {
     const res = await apiClient.get('/public/universities', {
       params: {
         search: filters?.search?.trim() || undefined,
         country: filters?.country && filters.country !== 'ALL' ? filters.country : undefined,
+        subject,
+        level,
         featured: filters?.featured ? true : undefined,
         page,
         limit,
@@ -244,6 +299,8 @@ async function fetchUniversitiesPage(filters?: {
 export function useUniversitiesPage(filters?: {
   search?: string
   country?: string
+  subject?: string
+  level?: UniversitySearchLevel | string
   featured?: boolean
   page?: number
   limit?: number
