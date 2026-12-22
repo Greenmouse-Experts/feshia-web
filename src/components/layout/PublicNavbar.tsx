@@ -247,7 +247,7 @@ export function PublicNavbar() {
               size="sm"
               className="rounded-full border border-white/15 bg-black/40 px-4 text-zinc-100 backdrop-blur-md hover:bg-white/15 hover:text-white"
             >
-              <Link to="/auth/login">Sign In</Link>
+              <Link to="/auth/login">Login</Link>
             </Button>
           )}
           <Button
@@ -340,7 +340,7 @@ export function PublicNavbar() {
                 className="border-white/25 bg-white/5 text-white hover:bg-white/15"
                 onClick={() => setMobileOpen(false)}
               >
-                <Link to="/auth/login">Sign In</Link>
+                <Link to="/auth/login">Login</Link>
               </Button>
             )}
           </div>

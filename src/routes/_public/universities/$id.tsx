@@ -40,10 +40,21 @@ function UniversityDetailPage() {
   const { user } = useAuth();
   const { hasSubmittedEnquiry, handleWebsiteClick } = useUniversityGate();
   const promptedUniIdRef = useRef<string | null>(null);
+  const prevUserRef = useRef(user);
 
   useEffect(() => {
-    if (!uni || user || hasSubmittedEnquiry || promptedUniIdRef.current === uni.id)
+    const justLoggedOut = Boolean(prevUserRef.current) && !user;
+    prevUserRef.current = user;
+
+    if (!uni) return;
+
+    // Avoid popping the guest gate immediately after a user signs out.
+    if (justLoggedOut) {
+      promptedUniIdRef.current = uni.id;
       return;
+    }
+
+    if (user || hasSubmittedEnquiry || promptedUniIdRef.current === uni.id) return;
     promptedUniIdRef.current = uni.id;
 
     const timer = window.setTimeout(() => {
@@ -284,15 +295,30 @@ function UniversityDetailPage() {
                     </p>
                     {entryUrl && (
                       <div>
-                        <a
-                          href={entryUrl}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="inline-flex items-center gap-1 text-xs font-medium text-accent hover:underline"
-                        >
-                          Official Entry Requirements
-                          <ExternalLink className="h-3 w-3" />
-                        </a>
+                        {user || hasSubmittedEnquiry ? (
+                          <a
+                            href={entryUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex items-center gap-1 text-xs font-medium text-accent hover:underline"
+                          >
+                            Official Entry Requirements
+                            <ExternalLink className="h-3 w-3" />
+                          </a>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={(e) =>
+                              handleWebsiteClick(e, uni, entryUrl, {
+                                programmeInterest: prog.courseName,
+                              })
+                            }
+                            className="inline-flex cursor-pointer items-center gap-1 text-xs font-medium text-accent hover:underline"
+                          >
+                            Official Entry Requirements
+                            <ExternalLink className="h-3 w-3" />
+                          </button>
+                        )}
                       </div>
                     )}
                   </div>
@@ -346,17 +372,29 @@ function UniversityDetailPage() {
                       ) : (
                         <span>Check official page for application dates</span>
                       )}
-                      {sourceHref && (
-                        <a
-                          href={sourceHref}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="inline-flex items-center gap-1 font-medium text-accent hover:underline"
-                        >
-                          Scholarship Details
-                          <ExternalLink className="h-3 w-3" />
-                        </a>
-                      )}
+                      {sourceHref &&
+                        (user || hasSubmittedEnquiry ? (
+                          <a
+                            href={sourceHref}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex items-center gap-1 font-medium text-accent hover:underline"
+                          >
+                            Scholarship Details
+                            <ExternalLink className="h-3 w-3" />
+                          </a>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={(e) =>
+                              handleWebsiteClick(e, uni, sourceHref)
+                            }
+                            className="inline-flex cursor-pointer items-center gap-1 font-medium text-accent hover:underline"
+                          >
+                            Scholarship Details
+                            <ExternalLink className="h-3 w-3" />
+                          </button>
+                        ))}
                     </div>
                   </div>
                 );
@@ -387,17 +425,29 @@ function UniversityDetailPage() {
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <Badge variant="outline">{typeLabel}</Badge>
-                      {sourceHref && (
-                        <a
-                          href={sourceHref}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="inline-flex items-center gap-1 text-xs font-medium text-accent hover:underline"
-                        >
-                          Official Requirement
-                          <ExternalLink className="h-3 w-3" />
-                        </a>
-                      )}
+                      {sourceHref &&
+                        (user || hasSubmittedEnquiry ? (
+                          <a
+                            href={sourceHref}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex items-center gap-1 text-xs font-medium text-accent hover:underline"
+                          >
+                            Official Requirement
+                            <ExternalLink className="h-3 w-3" />
+                          </a>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={(e) =>
+                              handleWebsiteClick(e, uni, sourceHref)
+                            }
+                            className="inline-flex cursor-pointer items-center gap-1 text-xs font-medium text-accent hover:underline"
+                          >
+                            Official Requirement
+                            <ExternalLink className="h-3 w-3" />
+                          </button>
+                        ))}
                     </div>
                     <p className="text-sm text-foreground">{req.description}</p>
                   </div>

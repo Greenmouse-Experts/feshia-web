@@ -38,6 +38,7 @@ export function useUniversityGate() {
     e: MouseEvent,
     uni: UniversityGateTarget,
     websiteUrl: string,
+    options?: { programmeInterest?: string },
   ) => {
     if (user || hasSubmittedEnquiry) return
     e.preventDefault()
@@ -46,6 +47,7 @@ export function useUniversityGate() {
       universityId: uni.id,
       universityName: uni.name,
       destinationCountry: uni.country,
+      programmeInterest: options?.programmeInterest,
       pendingExternalUrl: websiteUrl,
       gateReason: 'UNIVERSITY_WEBSITE',
     })
