@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { useNavigate } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 import { Controller, useForm } from "react-hook-form";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -56,7 +56,7 @@ const enquirySchema = z.object({
   intake: z.string().optional(),
   message: z.string().min(5, "Briefly describe how our consultants can help"),
   consentGiven: z.boolean().refine((v) => v === true, {
-    message: "You must consent to FESHIA data processing to submit an enquiry",
+    message: "You must agree to the Terms and Conditions to submit an enquiry",
   }),
 });
 
@@ -659,9 +659,16 @@ export function EnquiryModal() {
                   htmlFor="consent"
                   className="text-xs text-muted-foreground leading-relaxed"
                 >
-                  I consent to FESHIA processing my personal information to
-                  respond to my study abroad enquiry in accordance with NDPA
-                  privacy rules.
+                  I have read, understood, and agree to the{" "}
+                  <Link
+                    to="/terms-and-conditions"
+                    target="_blank"
+                    rel="noreferrer"
+                    className="font-medium text-accent underline underline-offset-2 hover:text-accent/80"
+                  >
+                    Terms and Conditions
+                  </Link>
+                  .
                 </label>
               </div>
               {form.formState.errors.consentGiven && (

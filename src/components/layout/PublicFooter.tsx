@@ -160,6 +160,14 @@ export function PublicFooter() {
                   About Us
                 </Link>
               </li>
+              <li>
+                <Link
+                  to="/terms-and-conditions"
+                  className="hover:text-[#ED268F] transition-colors"
+                >
+                  Terms &amp; Conditions
+                </Link>
+              </li>
             </ul>
           </div>
 

@@ -22,6 +22,7 @@ import { Route as PublicAiSearchRouteImport } from './routes/_public/ai-search'
 import { Route as PublicContactRouteImport } from './routes/_public/contact'
 import { Route as PublicFaqsRouteImport } from './routes/_public/faqs'
 import { Route as PublicTalkToConsultantRouteImport } from './routes/_public/talk-to-consultant'
+import { Route as PublicTermsAndConditionsRouteImport } from './routes/_public/terms-and-conditions'
 import { Route as AdminIndexRouteImport } from './routes/admin/index'
 import { Route as AdminAuditLogsRouteImport } from './routes/admin/audit-logs'
 import { Route as AdminNotificationsRouteImport } from './routes/admin/notifications'
@@ -132,6 +133,12 @@ const PublicTalkToConsultantRoute = PublicTalkToConsultantRouteImport.update({
   path: '/talk-to-consultant',
   getParentRoute: () => PublicRoute,
 } as any)
+const PublicTermsAndConditionsRoute =
+  PublicTermsAndConditionsRouteImport.update({
+    id: '/terms-and-conditions',
+    path: '/terms-and-conditions',
+    getParentRoute: () => PublicRoute,
+  } as any)
 const AdminIndexRoute = AdminIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -372,6 +379,7 @@ export interface FileRoutesByFullPath {
   '/contact': typeof PublicContactRoute
   '/faqs': typeof PublicFaqsRoute
   '/talk-to-consultant': typeof PublicTalkToConsultantRoute
+  '/terms-and-conditions': typeof PublicTermsAndConditionsRoute
   '/admin/audit-logs': typeof AdminAuditLogsRoute
   '/admin/notifications': typeof AdminNotificationsRoute
   '/admin/payments': typeof AdminPaymentsRoute
@@ -425,6 +433,7 @@ export interface FileRoutesByTo {
   '/contact': typeof PublicContactRoute
   '/faqs': typeof PublicFaqsRoute
   '/talk-to-consultant': typeof PublicTalkToConsultantRoute
+  '/terms-and-conditions': typeof PublicTermsAndConditionsRoute
   '/admin/audit-logs': typeof AdminAuditLogsRoute
   '/admin/notifications': typeof AdminNotificationsRoute
   '/admin/payments': typeof AdminPaymentsRoute
@@ -486,6 +495,7 @@ export interface FileRoutesById {
   '/_public/contact': typeof PublicContactRoute
   '/_public/faqs': typeof PublicFaqsRoute
   '/_public/talk-to-consultant': typeof PublicTalkToConsultantRoute
+  '/_public/terms-and-conditions': typeof PublicTermsAndConditionsRoute
   '/admin/audit-logs': typeof AdminAuditLogsRoute
   '/admin/notifications': typeof AdminNotificationsRoute
   '/admin/payments': typeof AdminPaymentsRoute
@@ -548,6 +558,7 @@ export interface FileRouteTypes {
     | '/contact'
     | '/faqs'
     | '/talk-to-consultant'
+    | '/terms-and-conditions'
     | '/admin/audit-logs'
     | '/admin/notifications'
     | '/admin/payments'
@@ -601,6 +612,7 @@ export interface FileRouteTypes {
     | '/contact'
     | '/faqs'
     | '/talk-to-consultant'
+    | '/terms-and-conditions'
     | '/admin/audit-logs'
     | '/admin/notifications'
     | '/admin/payments'
@@ -661,6 +673,7 @@ export interface FileRouteTypes {
     | '/_public/contact'
     | '/_public/faqs'
     | '/_public/talk-to-consultant'
+    | '/_public/terms-and-conditions'
     | '/admin/audit-logs'
     | '/admin/notifications'
     | '/admin/payments'
@@ -810,6 +823,13 @@ declare module '@tanstack/react-router' {
       path: '/talk-to-consultant'
       fullPath: '/talk-to-consultant'
       preLoaderRoute: typeof PublicTalkToConsultantRouteImport
+      parentRoute: typeof PublicRoute
+    }
+    '/_public/terms-and-conditions': {
+      id: '/_public/terms-and-conditions'
+      path: '/terms-and-conditions'
+      fullPath: '/terms-and-conditions'
+      preLoaderRoute: typeof PublicTermsAndConditionsRouteImport
       parentRoute: typeof PublicRoute
     }
     '/admin/': {
@@ -1269,6 +1289,7 @@ interface PublicRouteChildren {
   PublicContactRoute: typeof PublicContactRoute
   PublicFaqsRoute: typeof PublicFaqsRoute
   PublicTalkToConsultantRoute: typeof PublicTalkToConsultantRoute
+  PublicTermsAndConditionsRoute: typeof PublicTermsAndConditionsRoute
   PublicIndexRoute: typeof PublicIndexRoute
   PublicBlogsSlugRoute: typeof PublicBlogsSlugRoute
   PublicDestinationsSlugRoute: typeof PublicDestinationsSlugRoute
@@ -1286,6 +1307,7 @@ const PublicRouteChildren: PublicRouteChildren = {
   PublicContactRoute: PublicContactRoute,
   PublicFaqsRoute: PublicFaqsRoute,
   PublicTalkToConsultantRoute: PublicTalkToConsultantRoute,
+  PublicTermsAndConditionsRoute: PublicTermsAndConditionsRoute,
   PublicIndexRoute: PublicIndexRoute,
   PublicBlogsSlugRoute: PublicBlogsSlugRoute,
   PublicDestinationsSlugRoute: PublicDestinationsSlugRoute,
