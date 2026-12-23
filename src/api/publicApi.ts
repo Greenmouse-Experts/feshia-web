@@ -174,6 +174,7 @@ function normalizeUniversity(uni: University): University {
     domain: uni.domain ?? null,
     overview: uni.overview ?? null,
     logoUrl: uni.logoUrl ?? null,
+    coverImageUrl: uni.coverImageUrl ?? null,
     isFeatured: Boolean(uni.isFeatured),
     verificationStatus: uni.verificationStatus ?? null,
     lastVerifiedAt: uni.lastVerifiedAt ?? null,

@@ -159,6 +159,7 @@ export interface University {
   domain: string | null
   overview: string | null
   logoUrl: string | null
+  coverImageUrl?: string | null
   isFeatured: boolean
   verificationStatus?: 'UNVERIFIED' | 'VERIFIED' | 'PUBLISHED' | string | null
   lastVerifiedAt?: string | null

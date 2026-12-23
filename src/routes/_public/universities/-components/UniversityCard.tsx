@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import {
   Award,
@@ -28,6 +29,11 @@ export function UniversityCard({ uni }: UniversityCardProps) {
   const { user } = useAuth();
   const openEnquiryModal = useUiStore((s) => s.openEnquiryModal);
   const { hasSubmittedEnquiry, handleWebsiteClick } = useUniversityGate();
+  const [failedCoverUrl, setFailedCoverUrl] = useState<string | null>(null);
+  const coverImageUrl = uni.coverImageUrl?.trim() || null;
+  const showCoverImage = Boolean(
+    coverImageUrl && failedCoverUrl !== coverImageUrl,
+  );
 
   const isVerified =
     uni.verificationStatus === "VERIFIED" ||
@@ -73,18 +79,36 @@ export function UniversityCard({ uni }: UniversityCardProps) {
     <Card className="group flex h-full flex-col overflow-hidden rounded-2xl border-border/80 bg-card shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-accent/35 hover:shadow-lg">
       {/* Banner header matching reference layout */}
       <div className="relative h-36 w-full overflow-hidden bg-primary">
-        <div
-          aria-hidden="true"
-          className="absolute inset-0 bg-gradient-to-br from-[#1f1f2b] via-[#141419] to-[#2c1324]"
-        />
-        <div
-          aria-hidden="true"
-          className="absolute -top-10 -right-10 h-36 w-36 rounded-full bg-accent/25 blur-2xl"
-        />
-        <div
-          aria-hidden="true"
-          className="absolute -bottom-8 left-6 h-24 w-32 rounded-full bg-accent/15 blur-2xl"
-        />
+        {showCoverImage ? (
+          <>
+            <img
+              src={coverImageUrl!}
+              alt={`${uni.name} cover`}
+              loading="lazy"
+              onError={() => setFailedCoverUrl(coverImageUrl)}
+              className="absolute inset-0 h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+            />
+            <div
+              aria-hidden="true"
+              className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/30 to-black/20"
+            />
+          </>
+        ) : (
+          <>
+            <div
+              aria-hidden="true"
+              className="absolute inset-0 bg-gradient-to-br from-[#1f1f2b] via-[#141419] to-[#2c1324]"
+            />
+            <div
+              aria-hidden="true"
+              className="absolute -top-10 -right-10 h-36 w-36 rounded-full bg-accent/25 blur-2xl"
+            />
+            <div
+              aria-hidden="true"
+              className="absolute -bottom-8 left-6 h-24 w-32 rounded-full bg-accent/15 blur-2xl"
+            />
+          </>
+        )}
 
         {/* Top-left floating logo tile */}
         <div className="absolute top-3.5 left-3.5 flex h-16 w-16 items-center justify-center rounded-xl border border-white/20 bg-white p-2 shadow-md">
