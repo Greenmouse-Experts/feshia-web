@@ -131,8 +131,9 @@ function TalkToConsultantPage() {
               );
             })}
           </div>
+          <HowItWorksSection />
 
-          <div className="overflow-hidden rounded-2xl border border-border/80 bg-gradient-to-br from-white via-white to-[#fff5f9]/60 shadow-sm">
+          {/*<div className="overflow-hidden rounded-2xl border border-border/80 bg-gradient-to-br from-white via-white to-[#fff5f9]/60 shadow-sm">
             <div className="border-b border-border/70 bg-gradient-to-r from-slate-50/80 via-white to-[#fff5f9]/50 px-6 py-6 sm:px-8">
               <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div className="flex items-start gap-3.5">
@@ -144,7 +145,8 @@ function TalkToConsultantPage() {
                       Global Office Contacts
                     </h2>
                     <p className="text-sm text-muted-foreground">
-                      Connect directly with our regional advisory offices by email.
+                      Connect directly with our regional advisory offices by
+                      email.
                     </p>
                   </div>
                 </div>
@@ -180,12 +182,11 @@ function TalkToConsultantPage() {
                 ))}
               </div>
             </div>
-          </div>
+          </div>*/}
         </div>
       </section>
 
-      <HowItWorksSection />
-      <IndustryPartnershipsSection />
+      {/*<IndustryPartnershipsSection />*/}
     </>
   );
 }
