@@ -38,18 +38,26 @@ const PLATFORM_STATS = [
 
 export function PlatformStatsSection() {
   return (
-    <section className="w-full border-b border-[#ED268F]/15 bg-gradient-to-r from-[#fdf2f8] via-[#fce7f3]/60 to-[#fdf2f8] py-10 sm:py-12">
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-2 gap-8 lg:grid-cols-4 lg:gap-0 lg:divide-x lg:divide-[#ED268F]/20">
+    <section className="relative w-full overflow-hidden bg-gradient-to-r from-[#9d174d] via-[#ED268F] to-[#831843] py-10 text-white sm:py-12">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -top-20 -left-16 h-64 w-64 rounded-full bg-white/15 blur-3xl"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -right-16 -bottom-24 h-72 w-72 rounded-full bg-[#141419]/30 blur-3xl"
+      />
+      <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div className="grid grid-cols-2 gap-4 lg:grid-cols-4 lg:gap-6">
           {PLATFORM_STATS.map((stat) => (
             <div
               key={stat.label}
-              className="flex flex-col items-center justify-center px-4 text-center"
+              className="flex flex-col items-center justify-center rounded-2xl border border-white/20 bg-white/10 px-4 py-5 text-center shadow-sm backdrop-blur-xs transition-colors hover:bg-white/15 sm:py-6"
             >
-              <span className="text-3xl font-extrabold tracking-tight text-accent sm:text-4xl lg:text-5xl">
+              <span className="text-3xl font-extrabold tracking-tight text-white sm:text-4xl lg:text-5xl">
                 {stat.value}
               </span>
-              <span className="mt-1.5 text-xs font-medium text-foreground/80 sm:text-sm">
+              <span className="mt-1.5 text-xs font-medium text-white/90 sm:text-sm">
                 {stat.label}
               </span>
             </div>
