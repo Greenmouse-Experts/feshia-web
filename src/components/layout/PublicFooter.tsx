@@ -68,6 +68,18 @@ export function PublicFooter() {
                 <Mail className="h-4 w-4 shrink-0 text-[#ED268F]" />
                 <span>Usaoffice@feshia.com</span>
               </li>
+              <li className="flex items-center gap-2">
+                <Mail className="h-4 w-4 shrink-0 text-[#ED268F]" />
+                <span>asiaoffice@feshia.com</span>
+              </li>
+              <li className="flex items-center gap-2">
+                <Mail className="h-4 w-4 shrink-0 text-[#ED268F]" />
+                <span>africaoffice@feshia.com</span>
+              </li>
+              <li className="flex items-center gap-2">
+                <Mail className="h-4 w-4 shrink-0 text-[#ED268F]" />
+                <span>australiaoffice@feshia.com</span>
+              </li>
             </ul>
             <a
               href={INSTAGRAM_URL}
@@ -81,6 +93,49 @@ export function PublicFooter() {
               </span>
               Instagram
             </a>
+            <div>
+              <label className="relative inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-3 py-1.5 text-xs font-medium text-zinc-200 transition-colors hover:border-white/25 hover:bg-white/10 hover:text-white">
+                <span aria-hidden="true">{getCountryFlag(countryCode)}</span>
+                <span>
+                  {countryName} · {currency}
+                </span>
+                <ChevronDown className="h-3 w-3 opacity-70" />
+                <select
+                  aria-label="Select display currency"
+                  value={selectValue}
+                  onChange={(e) => handleCountryChange(e.target.value)}
+                  className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+                >
+                  <option
+                    value="__auto__"
+                    className="bg-[#111115] text-zinc-200"
+                  >
+                    Auto (IP)
+                    {source !== "manual"
+                      ? ` — ${countryName} (${currency})`
+                      : ""}
+                  </option>
+                  {!isListedCountry && source === "manual" && (
+                    <option
+                      value={countryCode}
+                      className="bg-[#111115] text-zinc-200"
+                    >
+                      {getCountryFlag(countryCode)} {countryName} · {currency}
+                    </option>
+                  )}
+                  {DISPLAY_COUNTRY_OPTIONS.map((opt) => (
+                    <option
+                      key={opt.countryCode}
+                      value={opt.countryCode}
+                      className="bg-[#111115] text-zinc-200"
+                    >
+                      {getCountryFlag(opt.countryCode)} {opt.countryName} ·{" "}
+                      {opt.currency}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
           </div>
 
           <div>
@@ -198,47 +253,9 @@ export function PublicFooter() {
 
         <div className="mt-12 flex flex-col gap-3 border-t border-white/10 pt-6 text-xs text-zinc-500 sm:flex-row sm:items-center sm:justify-between">
           <p>© Copyright 2026 Feshia. All rights reserved.</p>
-          <div className="flex flex-wrap items-center gap-3">
-            <label className="relative inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-white/10 bg-white/5 px-3 py-1 text-xs font-medium text-zinc-300 transition-colors hover:border-white/20 hover:bg-white/10 hover:text-white">
-              <span aria-hidden="true">{getCountryFlag(countryCode)}</span>
-              <span>
-                {countryName} · {currency}
-              </span>
-              <ChevronDown className="h-3 w-3 opacity-70" />
-              <select
-                aria-label="Select display currency"
-                value={selectValue}
-                onChange={(e) => handleCountryChange(e.target.value)}
-                className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
-              >
-                <option value="__auto__" className="bg-[#111115] text-zinc-200">
-                  Auto (IP)
-                  {source !== "manual"
-                    ? ` — ${countryName} (${currency})`
-                    : ""}
-                </option>
-                {!isListedCountry && source === "manual" && (
-                  <option
-                    value={countryCode}
-                    className="bg-[#111115] text-zinc-200"
-                  >
-                    {getCountryFlag(countryCode)} {countryName} · {currency}
-                  </option>
-                )}
-                {DISPLAY_COUNTRY_OPTIONS.map((opt) => (
-                  <option
-                    key={opt.countryCode}
-                    value={opt.countryCode}
-                    className="bg-[#111115] text-zinc-200"
-                  >
-                    {getCountryFlag(opt.countryCode)} {opt.countryName} ·{" "}
-                    {opt.currency}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <p>Powered by EDUFACT CONSULTANTS</p>
-          </div>
+          <p className="font-medium text-white">
+            Powered by EDUFACT CONSULTANTS
+          </p>
         </div>
       </div>
     </footer>
