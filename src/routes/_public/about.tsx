@@ -4,6 +4,8 @@ import { useCmsSection, usePublicCmsSections } from "@/api/publicApi";
 import { PublicPageBanner } from "@/components/layout/PublicPageBanner";
 import { ErrorState } from "@/components/layout/ErrorState";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { HowItWorksSection } from "./-components/HowItWorksSection";
+import { IndustryPartnershipsSection } from "./-components/IndustryPartnershipsSection";
 
 export const Route = createFileRoute("/_public/about")({
   component: AboutPage,
@@ -177,6 +179,9 @@ function AboutPage() {
           </CardContent>
         </Card>
       </div>
+
+      <HowItWorksSection />
+      <IndustryPartnershipsSection />
     </>
   );
 }

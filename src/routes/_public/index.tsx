@@ -2,10 +2,10 @@ import { useState } from 'react'
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { HomeHero, type SearchHeroMode } from './-components/HomeHero'
 import type { CourseSearchQuery } from './-components/CourseSearchBar'
+import { HowItWorksSection } from './-components/HowItWorksSection'
+import { IndustryPartnershipsSection } from './-components/IndustryPartnershipsSection'
 import {
   FeaturedUniversitiesSection,
-  HowItWorksSection,
-  IndustryPartnershipsSection,
   LatestUpdatesSection,
   PlatformStatsSection,
   StudyDestinationsSection,
