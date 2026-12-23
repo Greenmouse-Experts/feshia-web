@@ -42,9 +42,9 @@ export function PublicFooter() {
   return (
     <footer className="border-t border-white/10 bg-[#111115] text-white">
       <div className="mx-auto max-w-7xl px-4 pt-12 pb-16 sm:px-6 lg:px-8 lg:pb-12">
-        <div className="grid gap-10 md:grid-cols-2 lg:grid-cols-5 lg:gap-8">
+        <div className="grid gap-10 md:grid-cols-2 lg:grid-cols-4 lg:gap-10">
           {/* Brand & Offices */}
-          <div className="space-y-5 lg:col-span-2">
+          <div className="space-y-5">
             <Link to="/" aria-label="FESHIA Home" className="inline-block">
               <img
                 src={FESHIA_LOGO}
@@ -57,7 +57,7 @@ export function PublicFooter() {
               <p className="text-[11px] font-bold tracking-wider text-zinc-400 uppercase">
                 Global Offices
               </p>
-              <ul className="grid grid-cols-1 gap-x-6 gap-y-2.5 text-xs text-zinc-300 sm:grid-cols-2">
+              <ul className="space-y-2.5 text-xs text-zinc-300">
                 {[
                   "ukoffice@feshia.com",
                   "canadaoffice@feshia.com",
@@ -79,7 +79,7 @@ export function PublicFooter() {
                 ))}
               </ul>
             </div>
-            <div className="flex flex-wrap items-center gap-3 pt-1">
+            <div className="flex flex-col items-start gap-3 pt-1">
               <a
                 href={INSTAGRAM_URL}
                 target="_blank"
