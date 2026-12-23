@@ -725,6 +725,10 @@ const INDUSTRY_PARTNERS: ReadonlyArray<{
     logo: "/partners/border-pass.jpg",
     rounded: true,
   },
+  {
+    name: "Partner",
+    logo: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSUQuL6xm4ZDyaDUXT9LR3SBmiyMAH1gmMe6aonOUOZJQ&s=10",
+  },
 ];
 
 export function IndustryPartnershipsSection() {
