@@ -126,7 +126,7 @@ function StudentAppointmentsPage() {
     <div className="space-y-6">
       <PageHeader
         title="Consultation Appointments"
-        description="Schedule 1-on-1 advisory sessions with FESHIA consultants using available calendar slots."
+        description="Schedule 1-to-1 advisory sessions with FESHIA consultants using available calendar slots."
       />
 
       <div className="grid gap-6 lg:grid-cols-2">

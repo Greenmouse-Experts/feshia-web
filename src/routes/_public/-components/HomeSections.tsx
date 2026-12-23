@@ -161,7 +161,8 @@ export function HowItWorksSection() {
       icon: Compass,
       cardClass:
         "bg-gradient-to-br from-[#fff0f6] via-[#fce7f3] to-[#fbcfe8]/70 border-[#ED268F]/25",
-      iconClass: "text-[#ED268F] group-hover:bg-[#ED268F] group-hover:text-white",
+      iconClass:
+        "text-[#ED268F] group-hover:bg-[#ED268F] group-hover:text-white",
       numberClass: "text-[#ED268F]/35 group-hover:text-[#ED268F]/55",
     },
     {
@@ -189,7 +190,7 @@ export function HowItWorksSection() {
     {
       step: "04",
       title: "Track Progress & Admissions",
-      desc: "Follow up in your Student Portal, book 1-on-1 consultations, and work with Application Officers.",
+      desc: "Follow up in your Student Portal, book 1-to-1 consultations, and work with Application Officers.",
       icon: ShieldCheck,
       cardClass:
         "bg-gradient-to-br from-[#ecfdf5] via-[#f0fdfa] to-[#a7f3d0]/60 border-emerald-300/50",
@@ -671,10 +672,7 @@ export function TrendingStudyAreasSection() {
                   variant="outline"
                   className="w-full rounded-full border-[#ED268F]/40 text-accent hover:border-[#ED268F] hover:bg-[#ED268F] hover:text-white"
                 >
-                  <Link
-                    to="/universities"
-                    search={{ search: area.query }}
-                  >
+                  <Link to="/universities" search={{ search: area.query }}>
                     Explore
                   </Link>
                 </Button>

@@ -59,7 +59,7 @@ function UniversitiesPage() {
   const [destinationFilter, setDestinationFilter] = useState('')
 
   const mode: SearchHeroMode =
-    rawMode ?? (subject ? 'courses' : 'universities')
+    rawMode ?? (search && !subject ? 'universities' : 'courses')
   const normalizedCountry = country && country !== 'ALL' ? country : undefined
   const activeKeyword =
     mode === 'destinations'
@@ -212,7 +212,7 @@ function UniversitiesPage() {
     mode === 'universities' ? search.trim() : subject.trim(),
   ].filter(Boolean).length
 
-  const hasActiveFilters = activeFilterCount > 0 || mode !== 'universities'
+  const hasActiveFilters = activeFilterCount > 0 || mode !== 'courses'
   const totalCount =
     universitiesQuery.data?.meta?.total ?? universitiesQuery.data?.items.length ?? 0
 
