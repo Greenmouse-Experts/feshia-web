@@ -54,11 +54,11 @@ export function PublicFooter() {
             <ul className="space-y-2.5 text-xs text-zinc-300 pt-1">
               <li className="flex items-center gap-2">
                 <Mail className="h-4 w-4 shrink-0 text-[#ED268F]" />
-                <span>Ukoffice@feshia.com</span>
+                <span>ukoffice@feshia.com</span>
               </li>
               <li className="flex items-center gap-2">
                 <Mail className="h-4 w-4 shrink-0 text-[#ED268F]" />
-                <span>Canadaoffice@feshia.com</span>
+                <span>canadaoffice@feshia.com</span>
               </li>
               <li className="flex items-center gap-2">
                 <Mail className="h-4 w-4 shrink-0 text-[#ED268F]" />
@@ -66,7 +66,7 @@ export function PublicFooter() {
               </li>
               <li className="flex items-center gap-2">
                 <Mail className="h-4 w-4 shrink-0 text-[#ED268F]" />
-                <span>Usaoffice@feshia.com</span>
+                <span>usaoffice@feshia.com</span>
               </li>
               <li className="flex items-center gap-2">
                 <Mail className="h-4 w-4 shrink-0 text-[#ED268F]" />
@@ -94,7 +94,7 @@ export function PublicFooter() {
               Instagram
             </a>
             <div>
-              <label className="relative inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-3 py-1.5 text-xs font-medium text-zinc-200 transition-colors hover:border-white/25 hover:bg-white/10 hover:text-white">
+              <label className="relative inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-white bg-white px-3.5 py-1.5 text-xs font-semibold text-[#111115] shadow-sm transition-colors hover:bg-zinc-100">
                 <span aria-hidden="true">{getCountryFlag(countryCode)}</span>
                 <span>
                   {countryName} · {currency}
@@ -251,8 +251,10 @@ export function PublicFooter() {
           </div>
         </div>
 
-        <div className="mt-12 flex flex-col gap-3 border-t border-white/10 pt-6 text-xs text-zinc-500 sm:flex-row sm:items-center sm:justify-between">
-          <p>© Copyright 2026 Feshia. All rights reserved.</p>
+        <div className="mt-12 flex flex-col gap-3 border-t border-white/10 pt-6 text-xs text-white sm:flex-row sm:items-center sm:justify-between">
+          <p className="font-medium text-white">
+            © Copyright 2026 Feshia. All rights reserved.
+          </p>
           <p className="font-medium text-white">
             Powered by EDUFACT CONSULTANTS
           </p>

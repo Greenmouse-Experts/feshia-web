@@ -12,6 +12,16 @@ export const Route = createFileRoute('/_public/contact')({
   component: ContactPage,
 })
 
+const REGIONAL_OFFICE_EMAILS = [
+  { region: 'United Kingdom', email: 'ukoffice@feshia.com' },
+  { region: 'Canada', email: 'canadaoffice@feshia.com' },
+  { region: 'Europe', email: 'europeoffice@feshia.com' },
+  { region: 'United States', email: 'usaoffice@feshia.com' },
+  { region: 'Asia', email: 'asiaoffice@feshia.com' },
+  { region: 'Africa', email: 'africaoffice@feshia.com' },
+  { region: 'Australia', email: 'australiaoffice@feshia.com' },
+] as const
+
 function ContactPage() {
   const { data: contactSection, isLoading, isError, error, refetch } =
     useCmsSection('contact_info')
@@ -90,6 +100,32 @@ function ContactPage() {
             </Card>
           </div>
         )}
+
+        <Card className="transition-all hover:border-[#ED268F]/40">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Mail className="h-5 w-5 text-accent" />
+              Global Office Contacts
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {REGIONAL_OFFICE_EMAILS.map((office) => (
+                <a
+                  key={office.email}
+                  href={`mailto:${office.email}`}
+                  className="flex items-start gap-2.5 rounded-xl border border-border bg-secondary/30 p-3 transition-colors hover:border-[#ED268F]/40 hover:bg-secondary/60"
+                >
+                  <Mail className="mt-0.5 h-4 w-4 shrink-0 text-accent" />
+                  <div className="min-w-0">
+                    <p className="text-xs font-semibold text-foreground">{office.region}</p>
+                    <p className="truncate text-xs text-muted-foreground">{office.email}</p>
+                  </div>
+                </a>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
       </div>
     </>
   )

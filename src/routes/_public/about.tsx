@@ -39,10 +39,10 @@ const SECTION_CONFIG = [
 ] as const;
 
 const REGIONAL_OFFICE_EMAILS = [
-  { region: "United Kingdom", email: "Ukoffice@feshia.com" },
-  { region: "Canada", email: "Canadaoffice@feshia.com" },
+  { region: "United Kingdom", email: "ukoffice@feshia.com" },
+  { region: "Canada", email: "canadaoffice@feshia.com" },
   { region: "Europe", email: "europeoffice@feshia.com" },
-  { region: "United States", email: "Usaoffice@feshia.com" },
+  { region: "United States", email: "usaoffice@feshia.com" },
   { region: "Asia", email: "asiaoffice@feshia.com" },
   { region: "Africa", email: "africaoffice@feshia.com" },
   { region: "Australia", email: "australiaoffice@feshia.com" },
