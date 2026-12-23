@@ -511,6 +511,7 @@ const TRENDING_STUDY_AREAS = [
 ] as const;
 
 export function TrendingStudyAreasSection() {
+  return null;
   return (
     <section className="w-full border-b border-border bg-white py-16">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
@@ -554,5 +555,3 @@ export function TrendingStudyAreasSection() {
     </section>
   );
 }
-
-
