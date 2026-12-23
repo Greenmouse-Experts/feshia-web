@@ -687,7 +687,11 @@ export function TrendingStudyAreasSection() {
   );
 }
 
-const INDUSTRY_PARTNERS = [
+const INDUSTRY_PARTNERS: ReadonlyArray<{
+  name: string;
+  logo: string;
+  rounded?: boolean;
+}> = [
   {
     name: "THE PIE",
     logo: "https://static.aeccglobal.com/PIE_main_logo_2_c485ee9975.png",
@@ -716,7 +720,12 @@ const INDUSTRY_PARTNERS = [
     name: "AIRC — American International Recruitment Council",
     logo: "https://static.aeccglobal.com/AIRC_certificate_71500e4358.png",
   },
-] as const;
+  {
+    name: "Border Pass",
+    logo: "/partners/border-pass.jpg",
+    rounded: true,
+  },
+];
 
 export function IndustryPartnershipsSection() {
   const track = [...INDUSTRY_PARTNERS, ...INDUSTRY_PARTNERS];
@@ -747,7 +756,9 @@ export function IndustryPartnershipsSection() {
                   src={partner.logo}
                   alt={idx < INDUSTRY_PARTNERS.length ? partner.name : ""}
                   loading="lazy"
-                  className="max-h-14 w-auto max-w-full object-contain sm:max-h-16"
+                  className={`max-h-14 w-auto max-w-full object-contain sm:max-h-16${
+                    partner.rounded ? " rounded-lg shadow-xs" : ""
+                  }`}
                 />
               </div>
             ))}
