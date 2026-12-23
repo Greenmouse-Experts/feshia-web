@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useCurrencyStore } from '@/store/currencyStore'
 import { apiClient, extractPaginationMeta, extract_message, unwrapEnvelope } from './client'
 import type {
   BlogPost,
@@ -28,6 +29,11 @@ function normalizeSearchLevel(level?: string): UniversitySearchLevel | undefined
   return VALID_UNIVERSITY_SEARCH_LEVELS.has(candidate) ? candidate : undefined
 }
 
+function resolveUniversityCurrency(currency?: string | null): string {
+  const normalized = typeof currency === 'string' ? currency.trim().toUpperCase() : ''
+  return /^[A-Z]{3}$/.test(normalized) ? normalized : 'USD'
+}
+
 export const publicKeys = {
   destinations: ['public', 'destinations'] as const,
   destination: (slug: string) => ['public', 'destination', slug] as const,
@@ -40,7 +46,7 @@ export const publicKeys = {
     page?: number
     limit?: number
   }) => ['public', 'universities', filters] as const,
-  university: (id: string) => ['public', 'university', id] as const,
+  university: (id: string, currency = 'USD') => ['public', 'university', id, currency] as const,
   countries: ['public', 'countries'] as const,
   intakes: ['public', 'intakes'] as const,
   blogs: (filters?: { page?: number; limit?: number; search?: string; category?: string }) =>
@@ -464,11 +470,16 @@ export function usePublicIntakes() {
 }
 
 export function useUniversity(id: string) {
+  const storeCurrency = useCurrencyStore((s) => s.currency)
+  const currency = resolveUniversityCurrency(storeCurrency)
+
   return useQuery({
-    queryKey: publicKeys.university(id),
+    queryKey: publicKeys.university(id, currency),
     queryFn: async (): Promise<University> => {
       try {
-        const res = await apiClient.get(`/public/universities/${encodeURIComponent(id)}`)
+        const res = await apiClient.get(`/public/universities/${encodeURIComponent(id)}`, {
+          params: { currency },
+        })
         return normalizeUniversity(unwrapEnvelope<University>(res.data))
       } catch (err) {
         throw new Error(extract_message(err, 'University not found'))
