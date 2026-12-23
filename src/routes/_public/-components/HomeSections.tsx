@@ -291,7 +291,7 @@ export function FeaturedUniversitiesSection() {
           <div>
             <Badge variant="secondary">Featured Institutions</Badge>
             <h2 className="mt-2 text-2xl font-bold tracking-tight sm:text-3xl">
-              Explore Top Global Universities
+              Explore International Higher Institutions
             </h2>
           </div>
           <Button asChild variant="outline" className="rounded-full">
