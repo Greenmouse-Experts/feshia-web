@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { Compass, Eye, HeartHandshake, Target } from "lucide-react";
+import { Compass, Eye, HeartHandshake, Mail, Target } from "lucide-react";
 import { useCmsSection, usePublicCmsSections } from "@/api/publicApi";
 import { PublicPageBanner } from "@/components/layout/PublicPageBanner";
 import { ErrorState } from "@/components/layout/ErrorState";
@@ -34,6 +34,16 @@ const SECTION_CONFIG = [
     defaultTitle: "Our Vision",
     icon: Eye,
   },
+] as const;
+
+const REGIONAL_OFFICE_EMAILS = [
+  { region: "United Kingdom", email: "Ukoffice@feshia.com" },
+  { region: "Canada", email: "Canadaoffice@feshia.com" },
+  { region: "Europe", email: "europeoffice@feshia.com" },
+  { region: "United States", email: "Usaoffice@feshia.com" },
+  { region: "Asia", email: "asiaoffice@feshia.com" },
+  { region: "Africa", email: "africaoffice@feshia.com" },
+  { region: "Australia", email: "australiaoffice@feshia.com" },
 ] as const;
 
 function AboutPage() {
@@ -136,6 +146,36 @@ function AboutPage() {
             })}
           </div>
         )}
+
+        <Card className="transition-all hover:border-[#ED268F]/40">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Mail className="h-5 w-5 text-accent" />
+              Global Office Contacts
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {REGIONAL_OFFICE_EMAILS.map((office) => (
+                <a
+                  key={office.email}
+                  href={`mailto:${office.email}`}
+                  className="flex items-start gap-2.5 rounded-xl border border-border bg-secondary/30 p-3 transition-colors hover:border-[#ED268F]/40 hover:bg-secondary/60"
+                >
+                  <Mail className="mt-0.5 h-4 w-4 shrink-0 text-accent" />
+                  <div className="min-w-0">
+                    <p className="text-xs font-semibold text-foreground">
+                      {office.region}
+                    </p>
+                    <p className="truncate text-xs text-muted-foreground">
+                      {office.email}
+                    </p>
+                  </div>
+                </a>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
       </div>
     </>
   );
