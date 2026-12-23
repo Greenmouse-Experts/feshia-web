@@ -1,84 +1,84 @@
-import { useEffect } from 'react'
-import { Link, createFileRoute, useNavigate } from '@tanstack/react-router'
-import { useForm } from 'react-hook-form'
-import { z } from 'zod'
-import { zodResolver } from '@hookform/resolvers/zod'
-import { CheckCircle2 } from 'lucide-react'
-import { toast } from 'sonner'
-import { useRegisterInvited, useValidateInvitation } from '@/api/authApi'
-import { extract_message } from '@/api/client'
-import { useAuth } from '@/store/authStore'
-import { ErrorState } from '@/components/layout/ErrorState'
-import { PageLoader } from '@/components/layout/PageLoader'
-import { Input } from '@/components/ui/input'
-import { Button } from '@/components/ui/button'
-import { FormField } from '@/components/forms/FormField'
-import { AuthCard } from './-components/AuthCard'
-import { PasswordInput } from './-components/PasswordInput'
+import { useEffect } from "react";
+import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
+import { useForm } from "react-hook-form";
+import { z } from "zod";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { CheckCircle2 } from "lucide-react";
+import { toast } from "sonner";
+import { useRegisterInvited, useValidateInvitation } from "@/api/authApi";
+import { extract_message } from "@/api/client";
+import { useAuth } from "@/store/authStore";
+import { ErrorState } from "@/components/layout/ErrorState";
+import { PageLoader } from "@/components/layout/PageLoader";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+import { FormField } from "@/components/forms/FormField";
+import { AuthCard } from "./-components/AuthCard";
+import { PasswordInput } from "./-components/PasswordInput";
 
 const searchSchema = z.object({
-  token: z.string().optional().default(''),
-})
+  token: z.string().optional().default(""),
+});
 
 const registerSchema = z.object({
-  fullName: z.string().min(2, 'Full name is required'),
-  email: z.string().email('Valid email is required'),
-  phone: z.string().min(6, 'Phone number is required'),
-  password: z.string().min(6, 'Minimum 6 characters'),
-})
+  fullName: z.string().min(2, "Full name is required"),
+  email: z.string().email("Valid email is required"),
+  phone: z.string().min(6, "Phone number is required"),
+  password: z.string().min(6, "Minimum 6 characters"),
+});
 
-type RegisterValues = z.infer<typeof registerSchema>
+type RegisterValues = z.infer<typeof registerSchema>;
 
-export const Route = createFileRoute('/auth/register')({
+export const Route = createFileRoute("/auth/register")({
   validateSearch: (search) => searchSchema.parse(search),
   component: RegisterInvitedPage,
-})
+});
 
 function RegisterInvitedPage() {
-  const { token } = Route.useSearch()
-  const navigate = useNavigate()
-  const { login } = useAuth()
-  const validationQuery = useValidateInvitation(token)
-  const registerMutation = useRegisterInvited()
+  const { token } = Route.useSearch();
+  const navigate = useNavigate();
+  const { login } = useAuth();
+  const validationQuery = useValidateInvitation(token);
+  const registerMutation = useRegisterInvited();
 
   const form = useForm<RegisterValues>({
     resolver: zodResolver(registerSchema),
-    defaultValues: { fullName: '', email: '', phone: '', password: '' },
-  })
+    defaultValues: { fullName: "", email: "", phone: "", password: "" },
+  });
 
   useEffect(() => {
     if (validationQuery.data?.valid) {
       form.reset({
         fullName: validationQuery.data.enquiry.fullName,
         email: validationQuery.data.enquiry.email,
-        phone: '',
-        password: '',
-      })
+        phone: "",
+        password: "",
+      });
     }
-  }, [validationQuery.data, form])
+  }, [validationQuery.data, form]);
 
   const onSubmit = async (values: RegisterValues) => {
     try {
-      const user = await registerMutation.mutateAsync({ token, ...values })
-      login(user)
-      toast.success('Account created')
-      navigate({ to: '/student' })
+      const user = await registerMutation.mutateAsync({ token, ...values });
+      login(user);
+      toast.success("Account created");
+      navigate({ to: "/student" });
     } catch (err) {
-      toast.error(extract_message(err, 'Registration failed'))
+      toast.error(extract_message(err, "Registration failed"));
     }
-  }
+  };
 
   const signInFooter = (
     <>
-      Already have an account?{' '}
+      Already have an account?{" "}
       <Link
         to="/auth/login"
         className="font-medium text-white underline underline-offset-4 decoration-white/30 transition-colors hover:text-[#f472b6] hover:decoration-[#f472b6]"
       >
-        Sign in
+        Login
       </Link>
     </>
-  )
+  );
 
   if (!token) {
     return (
@@ -87,10 +87,10 @@ function RegisterInvitedPage() {
         description="Use the link from your FESHIA advisor to create a student account."
       >
         <Button asChild variant="outline" className="w-full">
-          <Link to="/auth/login">Back to sign in</Link>
+          <Link to="/auth/login">Back to Login</Link>
         </Button>
       </AuthCard>
-    )
+    );
   }
 
   if (validationQuery.isLoading) {
@@ -98,7 +98,7 @@ function RegisterInvitedPage() {
       <AuthCard title="Checking invitation">
         <PageLoader label="Verifying link…" />
       </AuthCard>
-    )
+    );
   }
 
   if (validationQuery.isError) {
@@ -109,10 +109,10 @@ function RegisterInvitedPage() {
           error={validationQuery.error}
           onRetry={() => validationQuery.refetch()}
           backTo="/auth/login"
-          backLabel="Back to sign in"
+          backLabel="Back to Login"
         />
       </AuthCard>
-    )
+    );
   }
 
   if (!validationQuery.data?.valid) {
@@ -121,17 +121,17 @@ function RegisterInvitedPage() {
         title="Invitation unavailable"
         description={
           validationQuery.data?.reason ??
-          'This invitation link is invalid or has expired.'
+          "This invitation link is invalid or has expired."
         }
       >
         <Button asChild variant="outline" className="w-full">
-          <Link to="/auth/login">Back to sign in</Link>
+          <Link to="/auth/login">Back to Login</Link>
         </Button>
       </AuthCard>
-    )
+    );
   }
 
-  const enquiry = validationQuery.data.enquiry
+  const enquiry = validationQuery.data.enquiry;
 
   return (
     <AuthCard
@@ -158,7 +158,7 @@ function RegisterInvitedPage() {
           <Input
             id="register-name"
             autoComplete="name"
-            {...form.register('fullName')}
+            {...form.register("fullName")}
           />
         </FormField>
 
@@ -174,7 +174,7 @@ function RegisterInvitedPage() {
             readOnly
             autoComplete="email"
             className="bg-muted/60 text-muted-foreground cursor-default"
-            {...form.register('email')}
+            {...form.register("email")}
           />
         </FormField>
 
@@ -189,7 +189,7 @@ function RegisterInvitedPage() {
             type="tel"
             autoComplete="tel"
             placeholder="+233 244 551 902"
-            {...form.register('phone')}
+            {...form.register("phone")}
           />
         </FormField>
 
@@ -203,7 +203,7 @@ function RegisterInvitedPage() {
             id="register-password"
             autoComplete="new-password"
             placeholder="At least 6 characters"
-            {...form.register('password')}
+            {...form.register("password")}
           />
         </FormField>
 
@@ -213,9 +213,9 @@ function RegisterInvitedPage() {
           className="mt-2 w-full"
           disabled={registerMutation.isPending}
         >
-          {registerMutation.isPending ? 'Creating account…' : 'Create account'}
+          {registerMutation.isPending ? "Creating account…" : "Create account"}
         </Button>
       </form>
     </AuthCard>
-  )
+  );
 }

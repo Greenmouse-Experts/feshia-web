@@ -41,59 +41,55 @@ export function PublicFooter() {
 
   return (
     <footer className="border-t border-white/10 bg-[#111115] text-white">
-      <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
-        <div className="grid gap-10 md:grid-cols-2 lg:grid-cols-5">
+      <div className="mx-auto max-w-7xl px-4 pt-12 pb-16 sm:px-6 lg:px-8 lg:pb-12">
+        <div className="grid gap-10 md:grid-cols-2 lg:grid-cols-5 lg:gap-8">
           {/* Brand & Offices */}
-          <div className="space-y-4 lg:col-span-2">
-            <img
-              src={FESHIA_LOGO}
-              alt="FESHIA"
-              className="h-10 w-auto "
-              draggable={false}
-            />
-            <ul className="space-y-2.5 text-xs text-zinc-300 pt-1">
-              <li className="flex items-center gap-2">
-                <Mail className="h-4 w-4 shrink-0 text-[#ED268F]" />
-                <span>ukoffice@feshia.com</span>
-              </li>
-              <li className="flex items-center gap-2">
-                <Mail className="h-4 w-4 shrink-0 text-[#ED268F]" />
-                <span>canadaoffice@feshia.com</span>
-              </li>
-              <li className="flex items-center gap-2">
-                <Mail className="h-4 w-4 shrink-0 text-[#ED268F]" />
-                <span>europeoffice@feshia.com</span>
-              </li>
-              <li className="flex items-center gap-2">
-                <Mail className="h-4 w-4 shrink-0 text-[#ED268F]" />
-                <span>usaoffice@feshia.com</span>
-              </li>
-              <li className="flex items-center gap-2">
-                <Mail className="h-4 w-4 shrink-0 text-[#ED268F]" />
-                <span>asiaoffice@feshia.com</span>
-              </li>
-              <li className="flex items-center gap-2">
-                <Mail className="h-4 w-4 shrink-0 text-[#ED268F]" />
-                <span>africaoffice@feshia.com</span>
-              </li>
-              <li className="flex items-center gap-2">
-                <Mail className="h-4 w-4 shrink-0 text-[#ED268F]" />
-                <span>australiaoffice@feshia.com</span>
-              </li>
-            </ul>
-            <a
-              href={INSTAGRAM_URL}
-              target="_blank"
-              rel="noreferrer"
-              aria-label="FESHIA on Instagram"
-              className="inline-flex items-center gap-2.5 text-sm text-zinc-300 transition-colors hover:text-[#ED268F]"
-            >
-              <span className="flex h-8 w-8 items-center justify-center rounded-full border border-white/15 bg-white/5">
-                <Instagram className="h-4 w-4" />
-              </span>
-              Instagram
-            </a>
-            <div>
+          <div className="space-y-5 lg:col-span-2">
+            <Link to="/" aria-label="FESHIA Home" className="inline-block">
+              <img
+                src={FESHIA_LOGO}
+                alt="FESHIA"
+                className="h-10 w-auto"
+                draggable={false}
+              />
+            </Link>
+            <div className="space-y-2.5">
+              <p className="text-[11px] font-bold tracking-wider text-zinc-400 uppercase">
+                Global Offices
+              </p>
+              <ul className="grid grid-cols-1 gap-x-6 gap-y-2.5 text-xs text-zinc-300 sm:grid-cols-2">
+                {[
+                  "ukoffice@feshia.com",
+                  "canadaoffice@feshia.com",
+                  "europeoffice@feshia.com",
+                  "usaoffice@feshia.com",
+                  "asiaoffice@feshia.com",
+                  "africaoffice@feshia.com",
+                  "australiaoffice@feshia.com",
+                ].map((email) => (
+                  <li key={email}>
+                    <a
+                      href={`mailto:${email}`}
+                      className="inline-flex items-center gap-2 transition-colors hover:text-[#ED268F]"
+                    >
+                      <Mail className="h-3.5 w-3.5 shrink-0 text-[#ED268F]" />
+                      <span>{email}</span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <div className="flex flex-wrap items-center gap-3 pt-1">
+              <a
+                href={INSTAGRAM_URL}
+                target="_blank"
+                rel="noreferrer"
+                aria-label="FESHIA on Instagram"
+                className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3.5 py-1.5 text-xs font-medium text-zinc-200 transition-colors hover:border-[#ED268F]/50 hover:text-[#ED268F]"
+              >
+                <Instagram className="h-3.5 w-3.5" />
+                Instagram
+              </a>
               <label className="relative inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-white bg-white px-3.5 py-1.5 text-xs font-semibold text-[#111115] shadow-sm transition-colors hover:bg-zinc-100">
                 <span aria-hidden="true">{getCountryFlag(countryCode)}</span>
                 <span>
@@ -236,7 +232,7 @@ export function PublicFooter() {
                   to="/auth/login"
                   className="hover:text-[#ED268F] transition-colors"
                 >
-                  Student & Admin Sign In
+                  Student & Admin Login
                 </Link>
               </li>
               <li>
@@ -251,7 +247,7 @@ export function PublicFooter() {
           </div>
         </div>
 
-        <div className="mt-12 flex flex-col gap-3 border-t border-white/10 pt-6 text-xs text-white sm:flex-row sm:items-center sm:justify-between">
+        <div className="mt-10 flex flex-col gap-3 border-t border-white/10 pt-6 text-xs text-white sm:flex-row sm:items-center sm:justify-between sm:pr-44">
           <p className="font-medium text-white">
             © Copyright 2026 Feshia. All rights reserved.
           </p>

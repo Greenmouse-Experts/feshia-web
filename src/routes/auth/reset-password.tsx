@@ -87,7 +87,7 @@ function ForgotPasswordPage() {
       to="/auth/login"
       className="font-medium text-white underline underline-offset-4 decoration-white/30 transition-colors hover:text-[#f472b6] hover:decoration-[#f472b6]"
     >
-      Back to sign in
+      Back to Login
     </Link>
   );
 
@@ -95,7 +95,7 @@ function ForgotPasswordPage() {
     return (
       <AuthCard
         title="Password updated"
-        description="Sign in with your new password."
+        description="Login with your new password."
       >
         <div className="space-y-5">
           <div className="flex items-center gap-2 text-sm font-medium text-emerald-700">
@@ -103,7 +103,7 @@ function ForgotPasswordPage() {
             <span>Your password has been changed.</span>
           </div>
           <Button asChild variant="accent" className="w-full">
-            <Link to="/auth/login">Sign in</Link>
+            <Link to="/auth/login">Login</Link>
           </Button>
         </div>
       </AuthCard>

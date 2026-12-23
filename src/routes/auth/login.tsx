@@ -1,72 +1,74 @@
-import { Link, createFileRoute, useNavigate } from '@tanstack/react-router'
-import { useForm } from 'react-hook-form'
-import { z } from 'zod'
-import { zodResolver } from '@hookform/resolvers/zod'
-import { ArrowRight } from 'lucide-react'
-import { toast } from 'sonner'
-import { getDashboardRouteForRole, useLogin } from '@/api/authApi'
-import { extract_message } from '@/api/client'
-import { useAuth } from '@/store/authStore'
-import { Input } from '@/components/ui/input'
-import { Button } from '@/components/ui/button'
-import { Label } from '@/components/ui/label'
-import { FormField } from '@/components/forms/FormField'
-import { AuthCard } from './-components/AuthCard'
-import { PasswordInput } from './-components/PasswordInput'
-import { admin, editor, rep, super_auth } from '../../../test_auths_'
+import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
+import { useForm } from "react-hook-form";
+import { z } from "zod";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { ArrowRight } from "lucide-react";
+import { toast } from "sonner";
+import { getDashboardRouteForRole, useLogin } from "@/api/authApi";
+import { extract_message } from "@/api/client";
+import { useAuth } from "@/store/authStore";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
+import { FormField } from "@/components/forms/FormField";
+import { AuthCard } from "./-components/AuthCard";
+import { PasswordInput } from "./-components/PasswordInput";
+import { admin, editor, rep, super_auth } from "../../../test_auths_";
 
 const loginSchema = z.object({
-  email: z.string().email('Enter a valid email'),
-  password: z.string().min(4, 'Password is required'),
-})
+  email: z.string().email("Enter a valid email"),
+  password: z.string().min(4, "Password is required"),
+});
 
-type LoginValues = z.infer<typeof loginSchema>
+type LoginValues = z.infer<typeof loginSchema>;
 
 const TEST_ACCOUNTS = import.meta.env.DEV
   ? ([
-      { label: 'Super Admin', ...super_auth },
-      { label: 'Customer Rep', ...rep },
-      { label: 'Admissions', ...admin },
-      { label: 'Editorial', ...editor },
+      { label: "Super Admin", ...super_auth },
+      { label: "Customer Rep", ...rep },
+      { label: "Admissions", ...admin },
+      { label: "Editorial", ...editor },
     ] as const)
-  : ([] as const)
+  : ([] as const);
 
-export const Route = createFileRoute('/auth/login')({
+export const Route = createFileRoute("/auth/login")({
   component: LoginPage,
-})
+});
 
 function LoginPage() {
-  const navigate = useNavigate()
-  const { user: currentUser, isAuthenticated, login, logout } = useAuth()
-  const loginMutation = useLogin()
+  const navigate = useNavigate();
+  const { user: currentUser, isAuthenticated, login, logout } = useAuth();
+  const loginMutation = useLogin();
 
   const form = useForm<LoginValues>({
     resolver: zodResolver(loginSchema),
-    defaultValues: { email: '', password: '' },
-  })
+    defaultValues: { email: "", password: "" },
+  });
 
   const handleLogin = async (values: LoginValues) => {
     try {
-      const user = await loginMutation.mutateAsync(values)
-      login(user)
+      const user = await loginMutation.mutateAsync(values);
+      login(user);
       if (user.mustChangePassword) {
-        toast.warning('Signed in with a temporary password. Please update your password in Profile Settings.')
+        toast.warning(
+          "Signed in with a temporary password. Please update your password in Profile Settings.",
+        );
       } else {
-        toast.success(`Welcome back, ${user.name}`)
+        toast.success(`Welcome back, ${user.name}`);
       }
-      navigate({ to: getDashboardRouteForRole(user.role) })
+      navigate({ to: getDashboardRouteForRole(user.role) });
     } catch (err) {
-      toast.error(extract_message(err, 'Login failed'))
+      toast.error(extract_message(err, "Login failed"));
     }
-  }
+  };
 
   const quickLogin = async (email: string, password: string) => {
-    form.setValue('email', email)
-    form.setValue('password', password)
-    await handleLogin({ email, password })
-  }
+    form.setValue("email", email);
+    form.setValue("password", password);
+    await handleLogin({ email, password });
+  };
 
-  const passwordError = form.formState.errors.password?.message
+  const passwordError = form.formState.errors.password?.message;
 
   return (
     <div className="flex w-full max-w-[400px] flex-col items-center">
@@ -95,25 +97,25 @@ function LoginPage() {
       )}
 
       <AuthCard
-        title="Sign in"
+        title="Login"
         description="Student and staff portal"
         footer={
           <div className="flex flex-col items-center gap-1.5">
             <div>
-              Have an invite?{' '}
+              Have an invite?{" "}
               <Link
                 to="/auth/register"
-                search={{ token: '' }}
+                search={{ token: "" }}
                 className="font-medium text-white underline underline-offset-4 decoration-white/30 transition-colors hover:text-[#f472b6] hover:decoration-[#f472b6]"
               >
                 Activate account
               </Link>
             </div>
             <div>
-              Have a staff verification token?{' '}
+              Have a staff verification token?{" "}
               <Link
                 to="/auth/verify-email"
-                search={{ token: '' }}
+                search={{ token: "" }}
                 className="font-medium text-white underline underline-offset-4 decoration-white/30 transition-colors hover:text-[#f472b6] hover:decoration-[#f472b6]"
               >
                 Verify email
@@ -157,7 +159,7 @@ function LoginPage() {
               type="email"
               autoComplete="email"
               placeholder="name@feshia.com"
-              {...form.register('email')}
+              {...form.register("email")}
             />
           </FormField>
 
@@ -181,7 +183,7 @@ function LoginPage() {
               id="login-password"
               autoComplete="current-password"
               placeholder="Enter password"
-              {...form.register('password')}
+              {...form.register("password")}
             />
             {passwordError && (
               <p className="text-xs font-medium text-destructive">
@@ -196,10 +198,10 @@ function LoginPage() {
             className="mt-2 w-full"
             disabled={loginMutation.isPending}
           >
-            {loginMutation.isPending ? 'Signing in…' : 'Sign in'}
+            {loginMutation.isPending ? "Signing in…" : "Login"}
           </Button>
         </form>
       </AuthCard>
     </div>
-  )
+  );
 }
