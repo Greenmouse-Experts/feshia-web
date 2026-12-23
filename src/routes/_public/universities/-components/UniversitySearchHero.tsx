@@ -10,9 +10,15 @@ import {
   Sparkles,
   X,
 } from 'lucide-react'
+import { useCmsSection } from '@/api/publicApi'
+import type { UniversitySearchLevel } from '@/api/types'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { useUiStore } from '@/store/uiStore'
+import {
+  CourseSearchBar,
+  type CourseSearchQuery,
+} from '../../-components/CourseSearchBar'
 
 export type UniversitySearchMode =
   | 'universities'
@@ -23,8 +29,11 @@ export type UniversitySearchMode =
 interface UniversitySearchHeroProps {
   mode: UniversitySearchMode
   keyword: string
+  country?: string
+  level?: UniversitySearchLevel
   onModeChange: (mode: UniversitySearchMode) => void
   onSubmitKeyword: (value: string) => void
+  onCourseSearch: (query: CourseSearchQuery) => void
   onClearKeyword: () => void
 }
 
@@ -68,13 +77,37 @@ const QUICK_SUGGESTIONS: Partial<Record<UniversitySearchMode, string[]>> = {
 export function UniversitySearchHero({
   mode,
   keyword,
+  country,
+  level,
   onModeChange,
   onSubmitKeyword,
+  onCourseSearch,
   onClearKeyword,
 }: UniversitySearchHeroProps) {
   const openEnquiryModal = useUiStore((s) => s.openEnquiryModal)
   const openChat = useUiStore((s) => s.openChat)
+  const heroQuery = useCmsSection('hero')
   const [draft, setDraft] = useState(keyword)
+
+  const heroContent = heroQuery.data?.content
+  const badge = heroContent?.badge?.trim() || heroContent?.eyebrow?.trim() || ''
+  const headline = heroContent?.headline?.trim() || ''
+  const subheadline = heroContent?.subheadline?.trim() || ''
+  const secondaryCta =
+    heroContent?.ctaSecondary?.trim() ||
+    heroContent?.secondaryCta?.trim() ||
+    'Talk to a Consultant'
+
+  const renderHeadline = (text: string) =>
+    text.split(/(FESHIA)/g).map((part, idx) =>
+      part === 'FESHIA' ? (
+        <span key={idx} className="text-accent">
+          {part}
+        </span>
+      ) : (
+        <span key={idx}>{part}</span>
+      ),
+    )
 
   useEffect(() => {
     setDraft(keyword)
@@ -106,56 +139,81 @@ export function UniversitySearchHero({
 
       <div className="relative mx-auto max-w-7xl px-4 pt-28 pb-10 sm:px-6 sm:pt-32 lg:px-8 lg:pt-36 lg:pb-14">
         <div className="mx-auto max-w-3xl text-center">
-          <p className="mb-3 inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-3 py-1 text-xs font-medium tracking-wide text-white/85">
-            <Sparkles className="h-3.5 w-3.5 text-accent" />
-            Global Institution Directory
-          </p>
-          <h1 className="text-3xl font-bold tracking-tight text-white sm:text-4xl lg:text-5xl">
-            Explore <span className="text-accent">Universities</span>
-          </h1>
-          <p className="mx-auto mt-3 max-w-2xl text-sm text-white/75 sm:text-base">
-            Discover verified institutions, matched programmes, and study destinations tailored to
-            your academic and career goals.
-          </p>
+          {badge && (
+            <p className="mb-3 inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-3 py-1 text-xs font-medium tracking-wide text-white/85">
+              <Sparkles className="h-3.5 w-3.5 text-accent" />
+              {badge}
+            </p>
+          )}
+          {heroQuery.isLoading ? (
+            <div className="space-y-3 py-2">
+              <div className="mx-auto h-10 w-4/5 animate-pulse rounded-xl bg-white/15 sm:h-11" />
+              <div className="mx-auto h-4 w-2/3 animate-pulse rounded-lg bg-white/10" />
+            </div>
+          ) : (
+            <>
+              {headline && (
+                <h1 className="text-3xl font-bold tracking-tight text-white sm:text-4xl lg:text-5xl">
+                  {renderHeadline(headline)}
+                </h1>
+              )}
+              {subheadline && (
+                <p className="mx-auto mt-3 max-w-2xl text-sm text-white/75 sm:text-base">
+                  {subheadline}
+                </p>
+              )}
+            </>
+          )}
         </div>
 
-        {/* Floating white search card */}
-        <form
-          onSubmit={handleSubmit}
-          className="mx-auto mt-8 max-w-3xl rounded-2xl border border-border bg-card p-2 text-card-foreground shadow-2xl shadow-black/25"
-        >
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-            <div className="relative flex-1">
-              <Search className="pointer-events-none absolute top-1/2 left-3.5 h-5 w-5 -translate-y-1/2 text-muted-foreground" />
-              <input
-                type="text"
-                value={draft}
-                onChange={(e) => setDraft(e.target.value)}
-                placeholder={activeConfig.placeholder}
-                aria-label={activeConfig.placeholder}
-                className="h-12 w-full rounded-xl bg-transparent pr-10 pl-11 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none sm:text-base"
-              />
-              {draft && (
-                <button
-                  type="button"
-                  onClick={handleClear}
-                  aria-label="Clear search"
-                  className="absolute top-1/2 right-2.5 inline-flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-                >
-                  <X className="h-4 w-4" />
-                </button>
-              )}
+        {/* AECC-style 3-field search bar for Courses, single keyword bar for other modes */}
+        {mode === 'courses' ? (
+          <CourseSearchBar
+            subject={keyword}
+            country={country}
+            level={level}
+            onSearch={onCourseSearch}
+            className="mx-auto mt-8 max-w-5xl"
+          />
+        ) : (
+          <form
+            onSubmit={handleSubmit}
+            className="mx-auto mt-8 max-w-3xl rounded-2xl border border-border bg-card p-2 text-card-foreground shadow-2xl shadow-black/25"
+          >
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+              <div className="relative flex-1">
+                <Search className="pointer-events-none absolute top-1/2 left-3.5 h-5 w-5 -translate-y-1/2 text-muted-foreground" />
+                <input
+                  type="text"
+                  value={draft}
+                  onChange={(e) => setDraft(e.target.value)}
+                  placeholder={activeConfig.placeholder}
+                  aria-label={activeConfig.placeholder}
+                  className="h-12 w-full rounded-xl bg-transparent pr-10 pl-11 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none sm:text-base"
+                />
+                {draft && (
+                  <button
+                    type="button"
+                    onClick={handleClear}
+                    aria-label="Clear search"
+                    className="absolute top-1/2 right-2.5 inline-flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                )}
+              </div>
+              <Button
+                type="submit"
+                variant="accent"
+                size="lg"
+                className="h-11 rounded-xl px-6 font-semibold sm:h-12"
+              >
+                Search
+                <ArrowRight className="h-4 w-4" />
+              </Button>
             </div>
-            <Button
-              type="submit"
-              variant="accent"
-              size="lg"
-              className="h-11 rounded-xl px-6 font-semibold sm:h-12"
-            >
-              Search
-            </Button>
-          </div>
-        </form>
+          </form>
+        )}
 
         {/* Quick suggestions for courses / careers */}
         {suggestions && suggestions.length > 0 && (
@@ -234,7 +292,7 @@ export function UniversitySearchHero({
             className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-4 py-1.5 text-xs font-semibold text-white transition-colors hover:border-accent hover:bg-accent hover:text-white"
           >
             <MessageSquare className="h-3.5 w-3.5" />
-            Talk to a Consultant
+            {secondaryCta}
           </button>
           <button
             type="button"

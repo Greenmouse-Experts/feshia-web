@@ -4,6 +4,7 @@ import {
   UniversitySearchHero,
   type UniversitySearchMode,
 } from './universities/-components/UniversitySearchHero'
+import type { CourseSearchQuery } from './-components/CourseSearchBar'
 import {
   FeaturedUniversitiesSection,
   HowItWorksSection,
@@ -20,12 +21,25 @@ export const Route = createFileRoute('/_public/')({
 
 function HomePage() {
   const navigate = useNavigate()
-  const [mode, setMode] = useState<UniversitySearchMode>('universities')
+  const [mode, setMode] = useState<UniversitySearchMode>('courses')
   const [keyword, setKeyword] = useState('')
 
   const handleModeChange = (nextMode: UniversitySearchMode) => {
     setMode(nextMode)
     setKeyword('')
+  }
+
+  const handleCourseSearch = (query: CourseSearchQuery) => {
+    void navigate({
+      to: '/universities',
+      search: {
+        mode: 'courses',
+        subject: query.subject || undefined,
+        country: query.country || undefined,
+        level: query.level || undefined,
+        page: 1,
+      },
+    })
   }
 
   const handleSubmitKeyword = (rawValue: string) => {
@@ -59,6 +73,7 @@ function HomePage() {
         keyword={keyword}
         onModeChange={handleModeChange}
         onSubmitKeyword={handleSubmitKeyword}
+        onCourseSearch={handleCourseSearch}
         onClearKeyword={() => setKeyword('')}
       />
       <PlatformStatsSection />

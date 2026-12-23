@@ -16,6 +16,7 @@ import {
   UniversitySearchHero,
   type UniversitySearchMode,
 } from './-components/UniversitySearchHero'
+import type { CourseSearchQuery } from '../-components/CourseSearchBar'
 
 const searchSchema = z.object({
   mode: z.enum(['universities', 'courses', 'careers', 'destinations']).optional(),
@@ -162,6 +163,17 @@ function UniversitiesPage() {
     })
   }
 
+  const handleCourseSearch = (query: CourseSearchQuery) => {
+    updateSearch({
+      mode: 'courses',
+      subject: query.subject || undefined,
+      country: query.country || undefined,
+      level: query.level || undefined,
+      search: undefined,
+      page: 1,
+    })
+  }
+
   const handleClearKeyword = () => {
     if (mode === 'destinations') {
       setDestinationFilter('')
@@ -212,8 +224,11 @@ function UniversitiesPage() {
       <UniversitySearchHero
         mode={mode}
         keyword={activeKeyword}
+        country={normalizedCountry}
+        level={level}
         onModeChange={handleModeChange}
         onSubmitKeyword={handleSubmitKeyword}
+        onCourseSearch={handleCourseSearch}
         onClearKeyword={handleClearKeyword}
       />
 
