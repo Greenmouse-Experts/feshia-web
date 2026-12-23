@@ -1,9 +1,6 @@
 import { useState } from 'react'
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
-import {
-  UniversitySearchHero,
-  type UniversitySearchMode,
-} from './universities/-components/UniversitySearchHero'
+import { HomeHero, type SearchHeroMode } from './-components/HomeHero'
 import type { CourseSearchQuery } from './-components/CourseSearchBar'
 import {
   FeaturedUniversitiesSection,
@@ -21,10 +18,10 @@ export const Route = createFileRoute('/_public/')({
 
 function HomePage() {
   const navigate = useNavigate()
-  const [mode, setMode] = useState<UniversitySearchMode>('courses')
+  const [mode, setMode] = useState<SearchHeroMode>('courses')
   const [keyword, setKeyword] = useState('')
 
-  const handleModeChange = (nextMode: UniversitySearchMode) => {
+  const handleModeChange = (nextMode: SearchHeroMode) => {
     setMode(nextMode)
     setKeyword('')
   }
@@ -68,13 +65,14 @@ function HomePage() {
 
   return (
     <>
-      <UniversitySearchHero
+      <HomeHero
         mode={mode}
         keyword={keyword}
         onModeChange={handleModeChange}
         onSubmitKeyword={handleSubmitKeyword}
         onCourseSearch={handleCourseSearch}
         onClearKeyword={() => setKeyword('')}
+        showPrimaryCta
       />
       <PlatformStatsSection />
       <HowItWorksSection />

@@ -12,10 +12,7 @@ import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { STUDY_LEVEL_OPTIONS, UniversityFilters } from './-components/UniversityFilters'
 import { UniversityGrid } from './-components/UniversityGrid'
-import {
-  UniversitySearchHero,
-  type UniversitySearchMode,
-} from './-components/UniversitySearchHero'
+import { HomeHero, type SearchHeroMode } from '../-components/HomeHero'
 import type { CourseSearchQuery } from '../-components/CourseSearchBar'
 
 const searchSchema = z.object({
@@ -36,7 +33,7 @@ export const Route = createFileRoute('/_public/universities/')({
   component: UniversitiesPage,
 })
 
-const MODE_LABELS: Record<UniversitySearchMode, string> = {
+const MODE_LABELS: Record<SearchHeroMode, string> = {
   universities: 'Universities',
   courses: 'Courses',
   careers: 'Careers',
@@ -61,7 +58,7 @@ function UniversitiesPage() {
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false)
   const [destinationFilter, setDestinationFilter] = useState('')
 
-  const mode: UniversitySearchMode =
+  const mode: SearchHeroMode =
     rawMode ?? (subject ? 'courses' : 'universities')
   const normalizedCountry = country && country !== 'ALL' ? country : undefined
   const activeKeyword =
@@ -119,7 +116,7 @@ function UniversitiesPage() {
     })
   }
 
-  const handleModeChange = (nextMode: UniversitySearchMode) => {
+  const handleModeChange = (nextMode: SearchHeroMode) => {
     if (nextMode === 'destinations') {
       updateSearch({ mode: 'destinations', page: 1 })
       return
@@ -221,7 +218,7 @@ function UniversitiesPage() {
 
   return (
     <div className="min-h-screen bg-background">
-      <UniversitySearchHero
+      <HomeHero
         mode={mode}
         keyword={activeKeyword}
         country={normalizedCountry}
