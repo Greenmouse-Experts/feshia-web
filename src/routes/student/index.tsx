@@ -7,6 +7,7 @@ import {
   MessageSquare,
 } from "lucide-react";
 import { useAuth } from "@/store/authStore";
+import { useDisplayCurrency } from "@/store/currencyStore";
 import { useStudentDashboard } from "@/api/studentApi";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { PageLoader } from "@/components/layout/PageLoader";
@@ -15,7 +16,7 @@ import { StatCard } from "@/components/data-display/StatCard";
 import { StatusBadge } from "@/components/data-display/StatusBadge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { formatAppointmentDateTime, formatCurrency } from "@/lib/utils";
+import { formatAppointmentDateTime } from "@/lib/utils";
 
 export const Route = createFileRoute("/student/")({
   component: StudentDashboardPage,
@@ -23,6 +24,7 @@ export const Route = createFileRoute("/student/")({
 
 function StudentDashboardPage() {
   const { user } = useAuth();
+  const { formatFeeWithNote } = useDisplayCurrency();
   const dashboardQuery = useStudentDashboard(user?.id ?? "");
 
   if (dashboardQuery.isLoading)
@@ -111,9 +113,22 @@ function StudentDashboardPage() {
                   </p>
                 </div>
                 <div className="flex items-center gap-3">
-                  <span className="font-bold text-sm">
-                    {formatCurrency(payment.amount, payment.currency)}
-                  </span>
+                  {(() => {
+                    const fee = formatFeeWithNote(
+                      payment.amount,
+                      payment.currency,
+                    );
+                    return (
+                      <div className="text-right">
+                        <span className="font-bold text-sm">{fee.primary}</span>
+                        {fee.original && (
+                          <p className="text-[11px] text-muted-foreground">
+                            (Est. • charged {fee.original})
+                          </p>
+                        )}
+                      </div>
+                    );
+                  })()}
                   <StatusBadge status={payment.status} />
                   <Button asChild size="sm" variant="accent">
                     <Link to="/student/payments">Pay Now</Link>

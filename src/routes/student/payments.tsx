@@ -48,8 +48,9 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { isPaymentPaid, launchPaystackCheckout } from "@/lib/paystack";
-import { formatCurrency, formatDateTime } from "@/lib/utils";
+import { formatDateTime } from "@/lib/utils";
 import { useAuth } from "@/store/authStore";
+import { useDisplayCurrency } from "@/store/currencyStore";
 
 const paymentSearchSchema = z.object({
   reference: z.string().optional(),
@@ -69,6 +70,7 @@ export const Route = createFileRoute("/student/payments")({
 
 function StudentPaymentsPage() {
   const { user } = useAuth();
+  const { formatFeeWithNote } = useDisplayCurrency();
   const { reference: searchReference, trxref: searchTrxref } =
     Route.useSearch();
   const navigate = useNavigate({ from: Route.fullPath });
@@ -186,8 +188,15 @@ function StudentPaymentsPage() {
     (p) => String(p.status).toUpperCase() === "PENDING",
   ).length;
   const cfg = paymentConfigQuery.data;
+  const cfgFee =
+    cfg && cfg.enabled && cfg.amount > 0
+      ? formatFeeWithNote(cfg.amount, cfg.currency)
+      : null;
   const selectedPayment =
     payments.find((p) => p.id === selectedPaymentId) ?? null;
+  const selectedFee = selectedPayment
+    ? formatFeeWithNote(selectedPayment.amount, selectedPayment.currency)
+    : null;
   const selectedPaid = selectedPayment
     ? isPaymentPaid(selectedPayment.status)
     : false;
@@ -217,12 +226,13 @@ function StudentPaymentsPage() {
           value={
             cfg
               ? cfg.enabled
-                ? cfg.amount > 0
-                  ? formatCurrency(cfg.amount, cfg.currency)
+                ? cfgFee
+                  ? cfgFee.primary
                   : "Pending Setup"
                 : "Disabled"
               : "—"
           }
+          hint={cfgFee?.original ? `Est. • charged ${cfgFee.original}` : undefined}
           icon={ShieldCheck}
         />
       </div>
@@ -318,7 +328,22 @@ function StudentPaymentsPage() {
                       )}
                     </TableCell>
                     <TableCell className="font-semibold text-sm whitespace-nowrap">
-                      {formatCurrency(payment.amount, payment.currency)}
+                      {(() => {
+                        const fee = formatFeeWithNote(
+                          payment.amount,
+                          payment.currency,
+                        );
+                        return (
+                          <div>
+                            <p>{fee.primary}</p>
+                            {fee.original && (
+                              <p className="text-[11px] font-normal text-muted-foreground">
+                                Est. • charged {fee.original}
+                              </p>
+                            )}
+                          </div>
+                        );
+                      })()}
                     </TableCell>
                     <TableCell className="font-mono text-xs text-muted-foreground">
                       {payment.reference || "—"}
@@ -446,11 +471,13 @@ function StudentPaymentsPage() {
                 <div>
                   <p className="text-xs text-muted-foreground">Amount</p>
                   <p className="text-lg font-bold text-foreground">
-                    {formatCurrency(
-                      selectedPayment.amount,
-                      selectedPayment.currency,
-                    )}
+                    {selectedFee?.primary}
                   </p>
+                  {selectedFee?.original && (
+                    <p className="text-[11px] text-muted-foreground">
+                      (Est. • charged {selectedFee.original})
+                    </p>
+                  )}
                 </div>
                 <StatusBadge status={selectedPayment.status} />
               </div>

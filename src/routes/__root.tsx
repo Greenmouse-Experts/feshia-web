@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import {
   HeadContent,
   Outlet,
@@ -11,6 +11,7 @@ import { Sparkles } from "lucide-react";
 import appCss from "@/styles.css?url";
 import { EnquiryModal } from "@/components/shared/EnquiryModal";
 import { AiChatbotDrawer } from "@/components/shared/AiChatbotDrawer";
+import { useCurrencyStore } from "@/store/currencyStore";
 import { useUiStore } from "@/store/uiStore";
 
 export const Route = createRootRoute({
@@ -52,6 +53,10 @@ function RootComponent() {
         },
       }),
   );
+
+  useEffect(() => {
+    void useCurrencyStore.getState().initialize();
+  }, []);
 
   return (
     <RootDocument>

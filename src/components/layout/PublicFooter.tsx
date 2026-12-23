@@ -1,5 +1,10 @@
 import { Link } from "@tanstack/react-router";
-import { Instagram, Mail } from "lucide-react";
+import { ChevronDown, Instagram, Mail } from "lucide-react";
+import {
+  DISPLAY_COUNTRY_OPTIONS,
+  getCountryFlag,
+  useDisplayCurrency,
+} from "@/store/currencyStore";
 
 const FESHIA_LOGO = "/logo.png";
 
@@ -7,6 +12,33 @@ const INSTAGRAM_URL =
   "https://www.instagram.com/reel/DgtMNprpqd-/?lqvp=dWQ5MGVrYzdiNHZz";
 
 export function PublicFooter() {
+  const {
+    countryName,
+    countryCode,
+    currency,
+    source,
+    setManualCountry,
+    resetToAuto,
+  } = useDisplayCurrency();
+
+  const isListedCountry = DISPLAY_COUNTRY_OPTIONS.some(
+    (opt) => opt.countryCode === countryCode,
+  );
+  const selectValue = source === "manual" ? countryCode : "__auto__";
+
+  const handleCountryChange = (value: string) => {
+    if (value === "__auto__") {
+      void resetToAuto();
+      return;
+    }
+    const chosen = DISPLAY_COUNTRY_OPTIONS.find(
+      (opt) => opt.countryCode === value,
+    );
+    if (chosen) {
+      setManualCountry(chosen);
+    }
+  };
+
   return (
     <footer className="border-t border-white/10 bg-[#111115] text-white">
       <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
@@ -156,9 +188,49 @@ export function PublicFooter() {
           </div>
         </div>
 
-        <div className="mt-12 flex flex-col gap-2 border-t border-white/10 pt-6 text-xs text-zinc-500 sm:flex-row sm:items-center sm:justify-between">
+        <div className="mt-12 flex flex-col gap-3 border-t border-white/10 pt-6 text-xs text-zinc-500 sm:flex-row sm:items-center sm:justify-between">
           <p>© Copyright 2026 Feshia. All rights reserved.</p>
-          <p>Powered by EDUFACT CONSULTANTS</p>
+          <div className="flex flex-wrap items-center gap-3">
+            <label className="relative inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-white/10 bg-white/5 px-3 py-1 text-xs font-medium text-zinc-300 transition-colors hover:border-white/20 hover:bg-white/10 hover:text-white">
+              <span aria-hidden="true">{getCountryFlag(countryCode)}</span>
+              <span>
+                {countryName} · {currency}
+              </span>
+              <ChevronDown className="h-3 w-3 opacity-70" />
+              <select
+                aria-label="Select display currency"
+                value={selectValue}
+                onChange={(e) => handleCountryChange(e.target.value)}
+                className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+              >
+                <option value="__auto__" className="bg-[#111115] text-zinc-200">
+                  Auto (IP)
+                  {source !== "manual"
+                    ? ` — ${countryName} (${currency})`
+                    : ""}
+                </option>
+                {!isListedCountry && source === "manual" && (
+                  <option
+                    value={countryCode}
+                    className="bg-[#111115] text-zinc-200"
+                  >
+                    {getCountryFlag(countryCode)} {countryName} · {currency}
+                  </option>
+                )}
+                {DISPLAY_COUNTRY_OPTIONS.map((opt) => (
+                  <option
+                    key={opt.countryCode}
+                    value={opt.countryCode}
+                    className="bg-[#111115] text-zinc-200"
+                  >
+                    {getCountryFlag(opt.countryCode)} {opt.countryName} ·{" "}
+                    {opt.currency}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <p>Powered by EDUFACT CONSULTANTS</p>
+          </div>
         </div>
       </div>
     </footer>

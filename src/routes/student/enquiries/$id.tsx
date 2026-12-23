@@ -14,6 +14,7 @@ import {
 import { toast } from "sonner";
 import { z } from "zod";
 import { useAuth } from "@/store/authStore";
+import { useDisplayCurrency } from "@/store/currencyStore";
 import { extract_message } from "@/api/client";
 import {
   downloadStudentPaymentReceipt,
@@ -36,7 +37,7 @@ import {
 } from "@/components/shared/EnquiryChatThread";
 import type { StudentPayment } from "@/api/types";
 import { isPaymentPaid, launchPaystackCheckout } from "@/lib/paystack";
-import { formatCurrency, formatDate, formatDateTime } from "@/lib/utils";
+import { formatDate, formatDateTime } from "@/lib/utils";
 
 const enquiryDetailSearchSchema = z.object({
   reference: z.string().optional(),
@@ -54,6 +55,7 @@ function StudentEnquiryDetailPage() {
     Route.useSearch();
   const navigate = useNavigate({ from: Route.fullPath });
   const { user } = useAuth();
+  const { formatFeeWithNote } = useDisplayCurrency();
   const enquiryQuery = useStudentEnquiryDetail(user?.id ?? "", id);
   const paymentConfigQuery = usePaymentConfig(Boolean(user?.id));
   const paymentsQuery = useStudentPayments(user?.id ?? "");
@@ -169,6 +171,13 @@ function StudentEnquiryDetailPage() {
   const displayAmount = matchedPayment?.amount ?? paymentConfig?.amount ?? 0;
   const displayCurrency =
     matchedPayment?.currency ?? paymentConfig?.currency ?? "NGN";
+  const displayFee =
+    displayAmount > 0
+      ? formatFeeWithNote(displayAmount, displayCurrency)
+      : null;
+  const applicationFee = applicationPayment
+    ? formatFeeWithNote(applicationPayment.amount, applicationPayment.currency)
+    : null;
   const displayDescription =
     matchedPayment?.description ??
     paymentConfig?.description ??
@@ -300,10 +309,10 @@ function StudentEnquiryDetailPage() {
                 University Application Fee Pending
               </p>
               <p className="text-xs text-muted-foreground">
-                {formatCurrency(
-                  applicationPayment.amount,
-                  applicationPayment.currency,
-                )}{" "}
+                {applicationFee?.primary}
+                {applicationFee?.original
+                  ? ` (Est. • charged ${applicationFee.original})`
+                  : ""}{" "}
                 — complete payment via Paystack so your advisor can prepare and
                 submit your application.
               </p>
@@ -422,10 +431,15 @@ function StudentEnquiryDetailPage() {
                     {displayDescription}
                   </p>
                   <p className="text-lg font-bold text-foreground">
-                    {displayAmount > 0
-                      ? formatCurrency(displayAmount, displayCurrency)
+                    {displayFee
+                      ? displayFee.primary
                       : "Pending fee confirmation"}
                   </p>
+                  {displayFee?.original && (
+                    <p className="text-[11px] text-muted-foreground">
+                      (Est. • charged {displayFee.original})
+                    </p>
+                  )}
                   {matchedPayment?.reference && (
                     <p className="font-mono text-[11px] text-muted-foreground break-all">
                       Ref: {matchedPayment.reference}
@@ -549,11 +563,13 @@ function StudentEnquiryDetailPage() {
                       "FESHIA Institution Processing Fee"}
                   </p>
                   <p className="text-lg font-bold text-foreground">
-                    {formatCurrency(
-                      applicationPayment.amount,
-                      applicationPayment.currency,
-                    )}
+                    {applicationFee?.primary}
                   </p>
+                  {applicationFee?.original && (
+                    <p className="text-[11px] text-muted-foreground">
+                      (Est. • charged {applicationFee.original})
+                    </p>
+                  )}
                   {applicationPayment.reference && (
                     <p className="font-mono text-[11px] text-muted-foreground break-all">
                       Ref: {applicationPayment.reference}
