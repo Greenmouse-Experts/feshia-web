@@ -16,6 +16,7 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { formatUniversityLocation, toExternalUrl } from "@/lib/utils";
 import { useAuth } from "@/store/authStore";
+import { useUiStore } from "@/store/uiStore";
 import { useUniversityGate } from "@/hooks/useUniversityGate";
 import type { University } from "@/api/types";
 
@@ -25,8 +26,8 @@ interface UniversityCardProps {
 
 export function UniversityCard({ uni }: UniversityCardProps) {
   const { user } = useAuth();
-  const { hasSubmittedEnquiry, handleDetailsClick, handleWebsiteClick } =
-    useUniversityGate();
+  const openEnquiryModal = useUiStore((s) => s.openEnquiryModal);
+  const { hasSubmittedEnquiry, handleWebsiteClick } = useUniversityGate();
 
   const isVerified =
     uni.verificationStatus === "VERIFIED" ||
@@ -144,11 +145,7 @@ export function UniversityCard({ uni }: UniversityCardProps) {
           {/* Identity */}
           <div>
             <h3 className="line-clamp-2 text-base font-bold leading-snug text-foreground transition-colors group-hover:text-accent">
-              <Link
-                to="/universities/$id"
-                params={{ id: uni.id }}
-                onClick={(e) => handleDetailsClick(e, uni)}
-              >
+              <Link to="/universities/$id" params={{ id: uni.id }}>
                 {uni.name}
               </Link>
             </h3>
@@ -293,21 +290,23 @@ export function UniversityCard({ uni }: UniversityCardProps) {
           )}
 
           <div className="flex gap-2">
-            <Button asChild size="sm" variant="outline" className="rounded-full">
-              <Link
-                to="/universities/$id"
-                params={{ id: uni.id }}
-                onClick={(e) => handleDetailsClick(e, uni)}
-              >
-                Know More
-              </Link>
+            <Button
+              size="sm"
+              variant="outline"
+              className="rounded-full"
+              onClick={() =>
+                openEnquiryModal({
+                  source: "UNIVERSITY_KNOW_MORE",
+                  universityId: uni.id,
+                  universityName: uni.name,
+                  destinationCountry: uni.country,
+                })
+              }
+            >
+              Know More
             </Button>
             <Button asChild size="sm" variant="accent" className="rounded-full">
-              <Link
-                to="/universities/$id"
-                params={{ id: uni.id }}
-                onClick={(e) => handleDetailsClick(e, uni)}
-              >
+              <Link to="/universities/$id" params={{ id: uni.id }}>
                 Details
               </Link>
             </Button>
