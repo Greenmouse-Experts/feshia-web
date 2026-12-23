@@ -1,4 +1,3 @@
-import { useEffect, useRef } from "react";
 import { Link, createFileRoute } from "@tanstack/react-router";
 import {
   AlertCircle,
@@ -31,49 +30,12 @@ export const Route = createFileRoute("/_public/universities/$id")({
   component: UniversityDetailPage,
 });
 
-const INSTITUTION_GATE_DELAY_MS = 3000;
-
 function UniversityDetailPage() {
   const { id } = Route.useParams();
   const { data: uni, isLoading, isError, error, refetch } = useUniversity(id);
   const openEnquiryModal = useUiStore((s) => s.openEnquiryModal);
   const { user } = useAuth();
   const { hasSubmittedEnquiry, handleWebsiteClick } = useUniversityGate();
-  const promptedUniIdRef = useRef<string | null>(null);
-  const prevUserRef = useRef(user);
-
-  useEffect(() => {
-    const justLoggedOut = Boolean(prevUserRef.current) && !user;
-    prevUserRef.current = user;
-
-    if (!uni) return;
-
-    // Avoid popping the guest gate immediately after a user signs out.
-    if (justLoggedOut) {
-      promptedUniIdRef.current = uni.id;
-      return;
-    }
-
-    if (user || hasSubmittedEnquiry || promptedUniIdRef.current === uni.id) return;
-    promptedUniIdRef.current = uni.id;
-
-    const timer = window.setTimeout(() => {
-      const state = useUiStore.getState();
-      if (state.hasSubmittedEnquiry || state.enquiryModalOpen) return;
-      openEnquiryModal({
-        source: "UNIVERSITY_KNOW_MORE",
-        universityId: uni.id,
-        universityName: uni.name,
-        destinationCountry: uni.country,
-        gateReason: "INSTITUTION_DETAILS",
-      });
-    }, INSTITUTION_GATE_DELAY_MS);
-
-    return () => window.clearTimeout(timer);
-    // Keyed by institution id so refetches returning a new object identity
-    // do not cancel the pending prompt.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [uni?.id, user, hasSubmittedEnquiry, openEnquiryModal]);
 
   if (isLoading) return <PageLoader label="Loading institution details..." />;
   if (isError || !uni) {
